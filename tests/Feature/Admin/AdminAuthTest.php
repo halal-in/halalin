@@ -1,5 +1,7 @@
 <?php
 
+beforeEach(fn () => $this->withoutVite());
+
 test('guests are redirected from the admin dashboard to the admin login', function () {
     $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
 });
@@ -68,4 +70,21 @@ test('logout clears the admin session', function () {
 
 test('logout via GET is not allowed', function () {
     $this->get('/admin/logout')->assertStatus(405);
+});
+
+test('the login page posts to the login route with csrf protection', function () {
+    $this->get(route('admin.login'))
+        ->assertSee('action="'.route('admin.login.attempt').'"', false)
+        ->assertSee('name="_token"', false)
+        ->assertSee('Panel Moderator');
+});
+
+test('the dashboard shows the moderator sidebar and a logout form', function () {
+    $this->withSession(['admin_logged_in' => true, 'admin_name' => 'Moderator'])
+        ->get(route('admin.dashboard'))
+        ->assertSeeInOrder([
+            'Dashboard', 'Manajemen Pengguna', 'Verifikasi KYC',
+            'Laporan Pengguna', 'Hak Akses &amp; Keamanan', 'Pengaturan', 'Keluar',
+        ], false)
+        ->assertSee('action="'.route('admin.logout').'"', false);
 });
