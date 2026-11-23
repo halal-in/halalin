@@ -54,9 +54,9 @@
         @endforeach
     </section>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+    <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         {{-- KYC queue (FR-03, FR-17) --}}
-        <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+        <section class="min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
             <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-6 py-5">
                 <div>
                     <h2 class="text-lg font-bold text-brand-deep">Antrean Verifikasi KYC</h2>
@@ -68,12 +68,11 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] text-left text-sm">
+                <table class="w-full min-w-[560px] text-left text-sm">
                     <thead class="bg-porcelain text-xs font-semibold tracking-wide text-slate-500 uppercase">
                         <tr>
                             <th scope="col" class="px-6 py-3">Pendaftar</th>
                             <th scope="col" class="px-4 py-3">Dokumen</th>
-                            <th scope="col" class="px-4 py-3">Diajukan</th>
                             <th scope="col" class="px-6 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
@@ -86,8 +85,10 @@
                                             {{ $applicant['initial'] }}
                                         </span>
                                         <div class="min-w-0">
-                                            <p class="font-semibold text-slate-800">{{ $applicant['name'] }}, {{ $applicant['age'] }}</p>
-                                            <p class="text-xs text-slate-500">{{ $applicant['city'] }}</p>
+                                            <p class="font-semibold whitespace-nowrap text-slate-800">{{ $applicant['name'] }}, {{ $applicant['age'] }}</p>
+                                            <p class="inline-flex items-center gap-1 text-xs whitespace-nowrap text-slate-500">
+                                                {{ $applicant['city'] }} · <x-admin.icon name="clock" class="size-3.5" /> {{ $applicant['submitted'] }}
+                                            </p>
                                             @if ($applicant['flag'])
                                                 <p class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-honor">
                                                     <x-admin.icon name="alert" class="size-3.5" /> {{ $applicant['flag'] }}
@@ -97,12 +98,7 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-4">
-                                    <x-admin.badge tone="neutral">{{ $applicant['document'] }}</x-admin.badge>
-                                </td>
-                                <td class="px-4 py-4 text-slate-500">
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <x-admin.icon name="clock" class="size-4" /> {{ $applicant['submitted'] }}
-                                    </span>
+                                    <x-admin.badge tone="neutral" class="whitespace-nowrap">{{ $applicant['document'] }}</x-admin.badge>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="flex justify-end gap-2">
