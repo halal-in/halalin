@@ -31,3 +31,8 @@ test('dashboard shows moderator capacity and the activity log', function () {
         ->assertSee('Kapasitas Moderasi Hari Ini')
         ->assertSee('Aktivitas Terbaru');
 });
+
+test('the dashboard item is marked as the current page in the sidebar', function () {
+    asModerator()->get(route('admin.dashboard'))
+        ->assertSee('aria-current="page"', false);
+});
