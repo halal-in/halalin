@@ -1,1 +1,7 @@
-<h1>Dashboard</h1> Verifikasi KYC
+@extends('layouts.admin')
+
+@section('title', 'Dashboard')
+
+@section('content')
+<h1>Dashboard</h1>
+@endsection

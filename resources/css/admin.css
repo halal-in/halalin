@@ -1,0 +1,29 @@
+/* halal.in — Panel Moderator design tokens (Blade admin only) */
+@import 'tailwindcss';
+
+@source '../views/admin';
+@source '../views/layouts';
+@source '../views/components/admin';
+
+@theme {
+    --font-sans:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+
+    --color-brand: #137547;
+    --color-brand-deep: #093721;
+    --color-mint: #e8f5ee;
+    --color-porcelain: #f8fafc;
+    --color-honor: #d97706;
+    --color-ink: #0f172a;
+}
+
+@layer base {
+    html {
+        @apply bg-porcelain font-sans text-ink antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand;
+    }
+}
