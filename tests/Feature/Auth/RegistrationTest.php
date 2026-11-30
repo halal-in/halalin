@@ -1,25 +1,214 @@
 <?php
 
+use App\Models\PolicyConsent;
+use App\Models\Role;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Contracts\Notifications\Dispatcher;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
+use Symfony\Component\Mailer\Exception\TransportException;
+
+function registrationPayload(array $overrides = []): array
+{
+    return array_replace_recursive([
+        'name' => 'Test User',
+        'email' => 'test@example.test',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'role' => 'user',
+        'date_of_birth' => '2007-11-30',
+        'policies' => [
+            'terms_of_service' => ['accepted' => true, 'version' => 'draft-terms-test'],
+            'privacy_policy' => ['accepted' => true, 'version' => 'draft-privacy-test'],
+            'taaruf_acknowledgement' => ['accepted' => true, 'version' => 'draft-taaruf-test'],
+        ],
+    ], $overrides);
+}
 
 beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::registration());
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00:00', 'UTC'));
+    config(['registration.policies' => [
+        'terms_of_service' => ['version' => 'draft-terms-test', 'status' => 'draft', 'url' => 'https://example.test/terms'],
+        'privacy_policy' => ['version' => 'draft-privacy-test', 'status' => 'draft', 'url' => 'https://example.test/privacy'],
+        'taaruf_acknowledgement' => ['version' => 'draft-taaruf-test', 'status' => 'draft', 'url' => 'https://example.test/taaruf'],
+    ]]);
+    Notification::fake();
 });
 
 test('registration screen can be rendered', function () {
     $response = $this->get(route('register'));
 
-    $response->assertOk();
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('auth/register')
+        ->where('policies.privacy_policy.version', 'draft-privacy-test')
+        ->where('policies.privacy_policy.status', 'draft'));
 });
 
 test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+    $admin = Role::query()->create(['name' => 'admin']);
+    $payload = registrationPayload([
+        'email' => 'TEST@EXAMPLE.TEST',
+        'role_id' => $admin->getKey(),
+        'is_verified' => true,
+        'is_blocked' => true,
+        'email_verified_at' => '2020-01-01 00:00:00',
+        'age' => 99,
+        'accepted_at' => '2020-01-01 00:00:00',
+        'phone_number' => '00012345',
+        'location' => 'Client supplied',
     ]);
+    $response = $this->post(route('register.store'), $payload);
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::query()->sole();
+    expect($user->role->name)->toBe('user')
+        ->and($user->email)->toBe('test@example.test')
+        ->and($user->date_of_birth->toDateString())->toBe('2007-11-30')
+        ->and($user->age)->toBe('19')
+        ->and($user->getRawOriginal('age'))->toBeNull()
+        ->and($user->email_verified_at)->toBeNull()
+        ->and($user->is_verified)->toBeFalse()
+        ->and($user->is_blocked)->toBeFalse()
+        ->and($user->phone_number)->toBeNull()
+        ->and($user->location)->toBeNull()
+        ->and($user->policyConsents()->count())->toBe(3);
+    foreach ($payload['policies'] as $identifier => $acknowledgement) {
+        $this->assertDatabaseHas('policy_consents', [
+            'user_id' => $user->getKey(),
+            'policy_identifier' => $identifier,
+            'policy_version' => $acknowledgement['version'],
+            'accepted_at' => '2026-11-30 12:00:00',
+        ]);
+    }
+    Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+    $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+});
+
+test('a pendamping can register on their eighteenth birthday', function () {
+    $this->post(route('register.store'), registrationPayload([
+        'role' => 'wali', 'date_of_birth' => '2008-11-30',
+    ]))->assertSessionHasNoErrors()->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::query()->sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user->role->name)->toBe('wali')->and($user->age)->toBe('18');
+});
+
+test('invalid registration fields are rejected before an account is created', function (array $invalid, string $field) {
+    $this->postJson(route('register.store'), registrationPayload($invalid))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+
+    $this->assertGuest();
+    $this->assertDatabaseEmpty('users');
+    $this->assertDatabaseEmpty('policy_consents');
+})->with([
+    'too young participant' => [['date_of_birth' => '2007-12-01'], 'date_of_birth'],
+    'too young pendamping' => [['role' => 'wali', 'date_of_birth' => '2008-12-01'], 'date_of_birth'],
+    'impossible date' => [['date_of_birth' => '2007-02-29'], 'date_of_birth'],
+    'incorrect date format' => [['date_of_birth' => '30/11/2007'], 'date_of_birth'],
+    'future date' => [['date_of_birth' => '2026-12-01'], 'date_of_birth'],
+    'admin role' => [['role' => 'admin'], 'role'],
+    'staff role' => [['role' => 'staff'], 'role'],
+    'numeric role' => [['role' => 1], 'role'],
+    'long display name' => [['name' => str_repeat('a', 41)], 'name'],
+    'invalid email' => [['email' => 'no-address'], 'email'],
+    'array email' => [['email' => ['test@example.test']], 'email'],
+    'unconfirmed password' => [['password_confirmation' => 'different'], 'password'],
+    'refused notice' => [['policies' => ['privacy_policy' => ['accepted' => false]]], 'policies.privacy_policy.accepted'],
+    'stale policy' => [['policies' => ['terms_of_service' => ['version' => 'draft-old']]], 'policies.terms_of_service.version'],
+    'nonexact version' => [['policies' => ['terms_of_service' => ['version' => 'draft-terms-test ']]], 'policies.terms_of_service.version'],
+]);
+
+test('a February 29 birthday reaches the age boundary on March 1 of a non-leap year', function () {
+    $payload = registrationPayload(['date_of_birth' => '2008-02-29']);
+
+    $this->travelTo(CarbonImmutable::parse('2027-02-28 23:59:59', 'UTC'));
+    $this->postJson(route('register.store'), $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('date_of_birth');
+
+    $this->travelTo(CarbonImmutable::parse('2027-03-01 00:00:00', 'UTC'));
+    $this->postJson(route('register.store'), $payload)->assertCreated();
+    expect(User::query()->sole()->age)->toBe('19');
+});
+
+test('email uniqueness is enforced after Fortify normalizes the address', function () {
+    User::factory()->create(['email' => 'test@example.test']);
+
+    $this->postJson(route('register.store'), registrationPayload(['email' => 'TEST@EXAMPLE.TEST']))
+        ->assertUnprocessable()->assertJsonValidationErrors('email');
+
+    $this->assertDatabaseCount('users', 1);
+    $this->assertDatabaseEmpty('policy_consents');
+});
+
+test('an omitted acknowledgement is rejected', function () {
+    $payload = registrationPayload();
+    unset($payload['policies']['privacy_policy']);
+
+    $this->postJson(route('register.store'), $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('policies.privacy_policy');
+    $this->assertDatabaseEmpty('users');
+});
+
+test('the account and previously inserted acknowledgements roll back together', function () {
+    Event::listen('eloquent.creating: '.PolicyConsent::class, function (PolicyConsent $consent) {
+        if ($consent->policy_identifier === 'privacy_policy') {
+            expect(PolicyConsent::query()->count())->toBe(1);
+
+            throw new RuntimeException('Synthetic acknowledgement write failure');
+        }
+    });
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->post(route('register.store'), registrationPayload()))
+        ->toThrow(RuntimeException::class, 'Synthetic acknowledgement write failure');
+
+    $this->assertDatabaseEmpty('users');
+    $this->assertDatabaseEmpty('policy_consents');
+    $this->assertGuest();
+    Notification::assertNothingSent();
+});
+
+test('registration is unavailable without all required documents', function () {
+    config(['registration.policies.privacy_policy' => null]);
+    $this->get(route('register'))->assertServiceUnavailable();
+    $this->postJson(route('register.store'), registrationPayload())->assertServiceUnavailable();
+    $this->assertDatabaseEmpty('users');
+});
+
+test('production rejects test-only draft policies', function () {
+    app()->instance('env', 'production');
+    try {
+        $this->withSession(['_token' => 'synthetic-csrf-token']);
+        $this->get(route('register'))->assertServiceUnavailable();
+        $this->postJson(route('register.store'), registrationPayload(), ['X-CSRF-TOKEN' => 'synthetic-csrf-token'])
+            ->assertServiceUnavailable();
+        $this->assertDatabaseEmpty('users');
+    } finally {
+        app()->instance('env', 'testing');
+    }
+});
+
+test('failed initial delivery leaves the account signed in and able to resend', function () {
+    $this->mock(Dispatcher::class)->shouldReceive('send')->once()
+        ->andThrow(new TransportException('Synthetic delivery failure'));
+
+    $this->post(route('register.store'), registrationPayload())->assertRedirect(route('dashboard', absolute: false));
+    $user = User::query()->sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user->policyConsents()->count())->toBe(3);
+    $this->get(route('verification.notice'))->assertOk();
+
+    $this->app->instance(Dispatcher::class, Notification::fake());
+    $this->from(route('verification.notice'))->post(route('verification.send'))
+        ->assertRedirect(route('verification.notice'))->assertSessionHas('status', 'verification-link-sent');
+    Notification::assertSentToTimes($user, VerifyEmail::class, 1);
 });

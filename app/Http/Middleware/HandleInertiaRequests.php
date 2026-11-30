@@ -43,10 +43,7 @@ class HandleInertiaRequests extends Middleware
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
-                    'phone_number' => $request->user()->phone_number,
                     'is_verified' => $request->user()->is_verified,
-                    'age' => $request->user()->age,
-                    'location' => $request->user()->location,
                     'is_blocked' => $request->user()->is_blocked,
 
                     'role' => $request->user()->role ? [

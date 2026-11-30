@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -18,12 +18,12 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        Role::create([
+        $adminRole = Role::firstOrCreate([
             'name' => 'admin',
         ]);
 
         User::factory()->create([
-            'role_id' => 1,
+            'role_id' => $adminRole->getKey(),
             'name' => 'Test User',
             'email' => 'test@example.com',
             'phone_number' => '081122334455',

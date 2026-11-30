@@ -1,7 +1,12 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Pest\Plugins\Parallel;
 use Tests\TestCase;
+
+if (Parallel::isEnabled() || Parallel::isWorker()) {
+    throw new RuntimeException('M01.1 requires serial testing with isolated SQLite.');
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -15,7 +20,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*

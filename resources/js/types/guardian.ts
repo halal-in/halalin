@@ -5,8 +5,8 @@ export interface GuardianParticipant {
     id: number;
     name: string;
     email?: string;
-    age: string;
-    location: string;
+    age: string | null;
+    location: string | null;
 }
 
 export interface GuardianMessageItem {
