@@ -127,14 +127,42 @@ test('invalid registration fields are rejected before an account is created', fu
     'nonexact version' => [['policies' => ['terms_of_service' => ['version' => 'draft-terms-test ']]], 'policies.terms_of_service.version'],
 ]);
 
-test('a February 29 birthday reaches the age boundary on March 1 of a non-leap year', function () {
+test('registration and display age reach the role minimum together at Jakarta midnight', function (string $role, string $birthDate, int $minimumAge) {
+    $existing = User::factory()->create([
+        'role_id' => Role::query()->where('name', $role)->sole()->getKey(),
+        'date_of_birth' => $birthDate,
+    ])->refresh();
+    $payload = registrationPayload(['role' => $role, 'date_of_birth' => $birthDate]);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 16:59:59', 'UTC'));
+    expect($existing->age)->toBe((string) ($minimumAge - 1));
+    $this->postJson(route('register.store'), $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('date_of_birth');
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['email' => $payload['email']]);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 17:00:00', 'UTC'));
+    $this->postJson(route('register.store'), $payload)->assertCreated();
+
+    $registered = User::query()->where('email', $payload['email'])->sole();
+    expect($existing->age)->toBe((string) $minimumAge)
+        ->and($registered->age)->toBe($existing->age)
+        ->and($registered->date_of_birth->toDateString())->toBe($birthDate)
+        ->and($registered->getRawOriginal('created_at'))->toBe('2026-11-30 17:00:00')
+        ->and($registered->policyConsents()->where('accepted_at', '2026-11-30 17:00:00')->count())->toBe(3);
+})->with([
+    'participant turns 19' => ['user', '2007-12-01', 19],
+    'pendamping turns 18' => ['wali', '2008-12-01', 18],
+]);
+
+test('a February 29 birthday reaches the age boundary at Jakarta midnight on March 1 of a non-leap year', function () {
     $payload = registrationPayload(['date_of_birth' => '2008-02-29']);
 
-    $this->travelTo(CarbonImmutable::parse('2027-02-28 23:59:59', 'UTC'));
+    $this->travelTo(CarbonImmutable::parse('2027-02-28 16:59:59', 'UTC'));
     $this->postJson(route('register.store'), $payload)
         ->assertUnprocessable()->assertJsonValidationErrors('date_of_birth');
 
-    $this->travelTo(CarbonImmutable::parse('2027-03-01 00:00:00', 'UTC'));
+    $this->travelTo(CarbonImmutable::parse('2027-02-28 17:00:00', 'UTC'));
     $this->postJson(route('register.store'), $payload)->assertCreated();
     expect(User::query()->sole()->age)->toBe('19');
 });

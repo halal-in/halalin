@@ -112,7 +112,7 @@ class ProfileController extends Controller
             ]);
         }
 
-        if (User::ageOn(CarbonImmutable::parse($birthDate), CarbonImmutable::today()) < $minimumAge) {
+        if (User::ageOn(CarbonImmutable::parse($birthDate), User::ageCalendarDate()) < $minimumAge) {
             throw ValidationException::withMessages([
                 'date_of_birth' => __('You must be at least :age years old for this account role.', ['age' => $minimumAge]),
             ]);

@@ -108,7 +108,7 @@ test('an email-confirmed owner can edit ordinary profile information including a
 });
 
 test('a preliminary date of birth follows the account role age threshold', function (string $role, string $eligibleDate, string $underageDate) {
-    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00:00', 'UTC'));
+    $this->travelTo(CarbonImmutable::parse('2026-11-29 17:00:00', 'UTC'));
     $user = User::factory()->create([
         'role_id' => Role::query()->where('name', $role)->sole()->getKey(),
         'date_of_birth' => null,
