@@ -15,8 +15,8 @@ class GuardianPortalSeeder extends Seeder
 {
     public function run(): void
     {
-        $waliRole = Role::firstOrCreate(['name' => 'wali']);
-        $userRole = Role::firstOrCreate(['name' => 'user']);
+        $waliRole = Role::query()->where('name', 'wali')->sole();
+        $userRole = Role::query()->where('name', 'user')->sole();
 
         // 1. Akun Wali (Login dengan akun ini untuk menguji Portal Wali)
         $waliUser = User::firstOrCreate(

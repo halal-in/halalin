@@ -26,7 +26,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'role_id' => fn () => Role::query()->firstOrCreate(['name' => 'user'])->getKey(),
+            'role_id' => fn () => Role::query()->where('name', 'user')->sole()->getKey(),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
