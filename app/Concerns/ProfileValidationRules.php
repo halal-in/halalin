@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,7 @@ trait ProfileValidationRules
      */
     protected function nameRules(): array
     {
-        return ['required', 'string', 'max:255'];
+        return ['required', 'string', 'max:40'];
     }
 
     /**
@@ -47,5 +48,11 @@ trait ProfileValidationRules
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),
         ];
+    }
+
+    /** @return list<string> */
+    protected function dateOfBirthRules(CarbonImmutable $today): array
+    {
+        return ['bail', 'required', 'string', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:'.$today->toDateString()];
     }
 }

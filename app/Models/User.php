@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -46,6 +47,8 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
+
+    public const MINIMUM_AGES_BY_ROLE = ['user' => 19, 'wali' => 18];
 
     /**
      * Get the attributes that should be cast.
@@ -104,7 +107,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(PolicyConsent::class);
     }
 
-    public function role()
+    /** @return BelongsTo<Role, $this> */
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id');
     }

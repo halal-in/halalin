@@ -19,8 +19,6 @@ class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
-    private const MINIMUM_AGES = ['user' => 19, 'wali' => 18];
-
     /**
      * Validate and create a newly registered user.
      *
@@ -32,10 +30,9 @@ class CreateNewUser implements CreatesNewUsers
         $today = CarbonImmutable::today();
         $rules = [
             ...$this->profileRules(),
-            'name' => ['required', 'string', 'max:40'],
             'password' => $this->passwordRules(),
-            'role' => ['required', 'string', Rule::in(array_keys(self::MINIMUM_AGES))],
-            'date_of_birth' => ['bail', 'required', 'string', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:'.$today->toDateString()],
+            'role' => ['required', 'string', Rule::in(array_keys(User::MINIMUM_AGES_BY_ROLE))],
+            'date_of_birth' => $this->dateOfBirthRules($today),
             'policies' => ['required', 'array:'.implode(',', array_keys($policies))],
         ];
 
@@ -53,7 +50,7 @@ class CreateNewUser implements CreatesNewUsers
         }
 
         $data = Validator::make($input, $rules)->validate();
-        $minimumAge = self::MINIMUM_AGES[$data['role']];
+        $minimumAge = User::MINIMUM_AGES_BY_ROLE[$data['role']];
 
         if (User::ageOn(CarbonImmutable::parse($data['date_of_birth']), $today) < $minimumAge) {
             throw ValidationException::withMessages([

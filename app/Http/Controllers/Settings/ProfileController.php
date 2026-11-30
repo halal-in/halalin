@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,8 +23,31 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $profile = null;
+
+        if ($user->hasVerifiedEmail()) {
+            $role = $user->role?->name;
+            $required = ['name', 'email', 'date_of_birth', 'phone_number', 'location'];
+            $profile = [
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $role,
+                'date_of_birth' => $user->date_of_birth?->toDateString(),
+                'phone_number' => $user->phone_number,
+                'location' => $user->location,
+                'required_fields' => match ($role) {
+                    'user' => [...$required, 'gender'],
+                    'wali' => $required,
+                    default => [],
+                },
+                'can_edit_date_of_birth' => isset(User::MINIMUM_AGES_BY_ROLE[$role ?? '']) && ! $user->is_verified,
+            ];
+        }
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'profile' => $profile,
+            'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -34,7 +59,16 @@ class ProfileController extends Controller
     {
         $emailChanged = DB::transaction(function () use ($request): bool {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            $user->fill($request->validated());
+            $data = $request->validated();
+
+            if (! $user->hasVerifiedEmail() && array_diff_key($data, ['email' => true]) !== []) {
+                abort_if($request->expectsJson(), 403, __('Confirm your email before editing your profile.'));
+
+                throw new HttpResponseException(to_route('verification.notice'));
+            }
+
+            $this->validateOnboardingFields($user, $data);
+            $user->fill($data);
             $emailChanged = $user->isDirty('email');
 
             if ($emailChanged) {
@@ -49,6 +83,40 @@ class ProfileController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
         return to_route($emailChanged ? 'verification.notice' : 'profile.edit');
+    }
+
+    /** @param array<string, mixed> $data */
+    private function validateOnboardingFields(User $user, array $data): void
+    {
+        $onboarding = array_intersect_key($data, array_flip(['date_of_birth', 'phone_number', 'location']));
+        if ($onboarding === []) {
+            return;
+        }
+
+        $minimumAge = User::MINIMUM_AGES_BY_ROLE[$user->role->name ?? ''] ?? null;
+        if ($minimumAge === null) {
+            throw ValidationException::withMessages(array_fill_keys(
+                array_keys($onboarding),
+                __('This field is available to participant and pendamping accounts.'),
+            ));
+        }
+
+        $birthDate = $onboarding['date_of_birth'] ?? null;
+        if ($birthDate === null || $birthDate === $user->date_of_birth?->toDateString()) {
+            return;
+        }
+
+        if ($user->is_verified) {
+            throw ValidationException::withMessages([
+                'date_of_birth' => __('Changing a verified date of birth requires identity reverification.'),
+            ]);
+        }
+
+        if (User::ageOn(CarbonImmutable::parse($birthDate), CarbonImmutable::today()) < $minimumAge) {
+            throw ValidationException::withMessages([
+                'date_of_birth' => __('You must be at least :age years old for this account role.', ['age' => $minimumAge]),
+            ]);
+        }
     }
 
     /**
