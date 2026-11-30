@@ -22,7 +22,7 @@ return new class extends Migration
             $table->timestamp('sender_guardian_approved_at')->nullable();
             $table->timestamp('receiver_guardian_approved_at')->nullable();
             $table->timestamp('serious_proposed_at')->nullable();
-            $table->text('end_reason')->default("");
+            $table->text('end_reason')->nullable();
             
             // persetujuan tahap 4 (4 pihak)
             $table->timestamp('stage4_sender_approved_at')->nullable();
