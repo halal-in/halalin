@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -41,7 +42,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'is_blocked',
 ])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'date_of_birth'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -68,7 +69,33 @@ class User extends Authenticatable
     {
         return Attribute::get(fn (?string $legacyAge): ?string => $this->date_of_birth === null
             ? $legacyAge
-            : (string) $this->date_of_birth->age);
+            : (string) self::ageOn($this->date_of_birth, CarbonImmutable::today()));
+    }
+
+    public static function ageOn(CarbonImmutable $birthDate, CarbonImmutable $date): int
+    {
+        // A February 29 birthday reaches its anniversary on March 1 in non-leap years.
+        return $date->year - $birthDate->year - (int) ($date->format('md') < $birthDate->format('md'));
+    }
+
+    public function markEmailAsVerified(): bool
+    {
+        return $this->getConnection()->transaction(function (): bool {
+            $current = $this->newModelQuery()->whereKey($this->getKey())->lockForUpdate()->first();
+
+            if ($current === null || $current->email !== $this->email || $current->hasVerifiedEmail()) {
+                return false;
+            }
+
+            $verifiedAt = $this->freshTimestamp();
+            if (! $current->forceFill(['email_verified_at' => $verifiedAt])->save()) {
+                return false;
+            }
+
+            $this->forceFill(['email_verified_at' => $verifiedAt])->syncOriginalAttribute('email_verified_at');
+
+            return true;
+        });
     }
 
     /** @return HasMany<PolicyConsent, $this> */
