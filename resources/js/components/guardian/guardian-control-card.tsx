@@ -1,9 +1,6 @@
 import { useForm } from '@inertiajs/react';
-import { ShieldAlert, XCircle } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { terminate } from '@/routes/guardian/interests';
 import type { GuardianInterestItem } from '@/types/guardian';
 
 interface GuardianControlCardProps {
@@ -17,11 +14,15 @@ export function GuardianControlCard({ interest }: GuardianControlCardProps) {
         end_reason: '',
     });
 
+    if (interest.status === 'BERHENTI') {
+        return null;
+    }
+
     const handleTerminate = (e: FormEvent) => {
         e.preventDefault();
         if (!terminateForm.data.end_reason.trim()) return;
 
-        terminateForm.post(`/guardian/interests/${interest.id}/terminate`, {
+        terminateForm.post(terminate(interest.id).url, {
             preserveScroll: true,
             onSuccess: () => {
                 setIsConfirming(false);
@@ -30,60 +31,71 @@ export function GuardianControlCard({ interest }: GuardianControlCardProps) {
         });
     };
 
+    if (!isConfirming) {
+        return (
+            <div className="pt-2 text-center">
+                <button
+                    type="button"
+                    onClick={() => setIsConfirming(true)}
+                    className="text-xs font-medium text-[#8C3B2B] transition-colors hover:text-[#732F22] hover:underline"
+                >
+                    Akhiri ta’aruf secara santun
+                </button>
+            </div>
+        );
+    }
+
     return (
-        <Card className="border-rose-200/70 dark:border-rose-900/40">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base text-rose-600">
-                    <ShieldAlert className="h-4 w-4" />
-                    Kontrol Pengawasan Wali
-                </CardTitle>
-                <CardDescription>
-                    Wali berhak menghentikan proses ta’aruf kapan saja demi kemaslahatan.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                {interest.status === 'BERHENTI' ? (
-                    <div className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-                        Sesi ta’aruf ini telah dihentikan.
-                    </div>
-                ) : !isConfirming ? (
-                    <Button
-                        variant="destructive"
-                        className="w-full"
-                        onClick={() => setIsConfirming(true)}
-                    >
-                        <XCircle className="mr-2 h-4 w-4" />
-                        Akhiri Sesi Ta’aruf
-                    </Button>
-                ) : (
-                    <form onSubmit={handleTerminate} className="space-y-3">
-                        <Input
-                            placeholder="Alasan pengakhiran ta'aruf..."
-                            value={terminateForm.data.end_reason}
-                            onChange={(e) => terminateForm.setData('end_reason', e.target.value)}
-                            required
-                        />
-                        <div className="flex gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="flex-1"
-                                onClick={() => setIsConfirming(false)}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                variant="destructive"
-                                className="flex-1"
-                                disabled={terminateForm.processing}
-                            >
-                                Konfirmasi
-                            </Button>
-                        </div>
-                    </form>
+        <div className="rounded-2xl border border-[#E8D5D1] bg-white p-5">
+            <p className="text-sm font-semibold text-[#8C3B2B]">
+                Akhiri ta’aruf secara santun
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-gray-500">
+                Sampaikan alasan yang baik agar kedua keluarga tetap menjaga
+                silaturahmi.
+            </p>
+
+            <form onSubmit={handleTerminate} className="mt-3.5 space-y-3">
+                <input
+                    type="text"
+                    placeholder="Tuliskan alasan pengakhiran..."
+                    value={terminateForm.data.end_reason}
+                    onChange={(e) =>
+                        terminateForm.setData('end_reason', e.target.value)
+                    }
+                    className="w-full rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-3.5 py-2.5 text-xs text-[#1E322B] placeholder:text-gray-400 focus:border-[#8C3B2B] focus:bg-white focus:outline-none"
+                    required
+                />
+                {terminateForm.errors.end_reason && (
+                    <p className="text-xs text-[#8C3B2B]">
+                        {terminateForm.errors.end_reason}
+                    </p>
                 )}
-            </CardContent>
-        </Card>
+                <div className="flex gap-2.5 pt-0.5">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsConfirming(false);
+                            terminateForm.clearErrors();
+                        }}
+                        className="flex-1 rounded-xl border border-[#E1E7DF] bg-white px-4 py-2.5 text-xs font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={
+                            terminateForm.processing ||
+                            !terminateForm.data.end_reason.trim()
+                        }
+                        className="flex-1 rounded-xl bg-[#8C3B2B] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#732F22] disabled:opacity-50"
+                    >
+                        {terminateForm.processing
+                            ? 'Memproses...'
+                            : 'Akhiri ta’aruf'}
+                    </button>
+                </div>
+            </form>
+        </div>
     );
 }

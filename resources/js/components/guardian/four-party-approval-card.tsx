@@ -1,28 +1,82 @@
 import { router } from '@inertiajs/react';
-import { CheckCircle2, Clock, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Clock, Lock } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { GuardianInterestItem } from '@/types/guardian';
+import { approve, pause } from '@/routes/guardian/interests';
+import type {
+    ApprovalPartyStatus,
+    GuardianInterestItem,
+} from '@/types/guardian';
 
 interface FourPartyApprovalCardProps {
     interest: GuardianInterestItem;
 }
 
-export function FourPartyApprovalCard({ interest }: FourPartyApprovalCardProps) {
+interface PartyRow {
+    label: string;
+    role: string;
+    status: ApprovalPartyStatus;
+    isCurrentUser: boolean;
+}
+
+export function FourPartyApprovalCard({
+    interest,
+}: FourPartyApprovalCardProps) {
     const [submitting, setSubmitting] = useState(false);
 
-    const approvalSteps = [
-        { label: `Calon Pengaju (${interest.counterpart.name})`, approved: interest.approvals.sender },
-        { label: `Calon Penerima (${interest.ward.name})`, approved: interest.approvals.receiver },
-        { label: 'Wali Pengaju', approved: interest.approvals.sender_guardian },
-        { label: 'Wali Penerima (Anda)', approved: interest.approvals.receiver_guardian },
+    const isSenderSide = interest.guardian_side === 'sender';
+    const senderName = isSenderSide
+        ? interest.ward.name
+        : interest.counterpart.name;
+    const receiverName = isSenderSide
+        ? interest.counterpart.name
+        : interest.ward.name;
+
+    const parties: PartyRow[] = [
+        {
+            label: senderName,
+            role: 'Calon pengaju',
+            status: interest.approvals.sender,
+            isCurrentUser: false,
+        },
+        {
+            label: receiverName,
+            role: 'Calon penerima',
+            status: interest.approvals.receiver,
+            isCurrentUser: false,
+        },
+        {
+            label: isSenderSide ? 'Anda (Wali Pengaju)' : 'Wali Pengaju',
+            role: isSenderSide ? 'Wali pengaju · Anda' : 'Wali pengaju',
+            status: interest.approvals.sender_guardian,
+            isCurrentUser: isSenderSide,
+        },
+        {
+            label: !isSenderSide ? 'Anda (Wali Penerima)' : 'Wali Penerima',
+            role: !isSenderSide ? 'Wali penerima · Anda' : 'Wali penerima',
+            status: interest.approvals.receiver_guardian,
+            isCurrentUser: !isSenderSide,
+        },
     ];
+
+    const approvedCount = parties.filter((p) => p.status.approved).length;
+    const progressPercent = (approvedCount / 4) * 100;
 
     const handleApprove = () => {
         setSubmitting(true);
         router.post(
-            `/guardian/interests/${interest.id}/approve`,
+            approve(interest.id).url,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setSubmitting(false),
+            },
+        );
+    };
+
+    const handlePause = () => {
+        setSubmitting(true);
+        router.post(
+            pause(interest.id).url,
             {},
             {
                 preserveScroll: true,
@@ -32,45 +86,126 @@ export function FourPartyApprovalCard({ interest }: FourPartyApprovalCardProps) 
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">Persetujuan Empat Pihak</CardTitle>
-                <CardDescription>
-                    Syarat wajib pembukaan kunci ruang komunikasi ta’aruf.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                {approvalSteps.map((step, idx) => (
-                    <div
-                        key={idx}
-                        className="flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm"
-                    >
-                        <span className="truncate pr-2">{step.label}</span>
-                        {step.approved ? (
-                            <span className="flex shrink-0 items-center font-medium text-emerald-600">
-                                <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                                Setuju
-                            </span>
-                        ) : (
-                            <span className="flex shrink-0 items-center text-amber-600">
-                                <Clock className="mr-1.5 h-4 w-4" />
-                                Menunggu
-                            </span>
-                        )}
-                    </div>
-                ))}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            {/* Kolom Kiri: Progress & Daftar 4 Pihak */}
+            <div className="rounded-2xl border border-[#E1E7DF] bg-white p-4 sm:p-6 lg:col-span-8">
+                <div className="flex items-center justify-between gap-4">
+                    <h2 className="text-sm font-semibold text-[#1E322B]">
+                        Persetujuan bersama
+                    </h2>
+                    <span className="text-xs font-semibold text-[#125B44]">
+                        {approvedCount} dari 4
+                    </span>
+                </div>
 
-                {!interest.has_guardian_approved && interest.status !== 'BERHENTI' && (
-                    <Button
-                        className="mt-2 w-full bg-emerald-600 text-white hover:bg-emerald-700"
-                        disabled={submitting}
-                        onClick={handleApprove}
-                    >
-                        <ShieldCheck className="mr-2 h-4 w-4" />
-                        Berikan Restu & Persetujuan Wali
-                    </Button>
+                {/* Progress Bar */}
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#E1E7DF]">
+                    <div
+                        className="h-full rounded-full bg-[#125B44] transition-all duration-300"
+                        style={{ width: `${progressPercent}%` }}
+                    />
+                </div>
+
+                {/* List 4 Pihak */}
+                <div className="mt-6 space-y-3">
+                    {parties.map((party, idx) => {
+                        const isWaitingHighlight =
+                            !party.status.approved && party.isCurrentUser;
+
+                        return (
+                            <div
+                                key={idx}
+                                className={`flex items-center justify-between rounded-xl px-4 py-3.5 ${
+                                    isWaitingHighlight
+                                        ? 'border border-[#EFE2C8] bg-[#FAF3E6]'
+                                        : 'border border-transparent bg-transparent'
+                                }`}
+                            >
+                                <div className="flex items-center gap-3.5">
+                                    {party.status.approved ? (
+                                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#125B44]" />
+                                    ) : (
+                                        <Clock className="h-5 w-5 shrink-0 text-[#9A6B2F]" />
+                                    )}
+                                    <div>
+                                        <p className="text-sm font-semibold text-[#1E322B]">
+                                            {party.label}
+                                        </p>
+                                        <p className="text-xs text-gray-500">
+                                            {party.role}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <span
+                                    className={`text-xs font-medium ${
+                                        party.status.approved
+                                            ? 'text-[#125B44]'
+                                            : 'text-[#9A6B2F]'
+                                    }`}
+                                >
+                                    {party.status.approved
+                                        ? (party.status.approved_at ?? 'Setuju')
+                                        : 'Menunggu'}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* Kolom Kanan: Info Box & Tombol Restu */}
+            <div className="space-y-4 lg:col-span-4">
+                <div className="flex items-start gap-3 rounded-2xl border border-[#D8E5DC] bg-[#EAF1EC] p-5 text-xs leading-relaxed text-[#1E322B]">
+                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#125B44]" />
+                    <p>
+                        {interest.current_stage >= 4
+                            ? 'Berkas dan tahapan khithbah dibuka setelah kedua calon dan kedua wali menyetujui.'
+                            : 'Ruang obrolan terarah dibuka setelah kedua calon dan kedua wali menyetujui.'}
+                    </p>
+                </div>
+
+                {!interest.has_guardian_approved &&
+                interest.status !== 'BERHENTI' ? (
+                    <div className="space-y-3 pt-1">
+                        <p className="text-xs leading-relaxed text-gray-500">
+                            Persetujuan Anda diperlukan untuk melanjutkan
+                            proses. Musyawarahkan dengan keluarga sebelum
+                            memutuskan.
+                        </p>
+
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={handleApprove}
+                            className="w-full rounded-xl bg-[#125B44] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50"
+                        >
+                            {submitting
+                                ? 'Menyimpan...'
+                                : interest.current_stage >= 4
+                                  ? 'Setujui lanjut ke khithbah'
+                                  : 'Berikan restu & setujui'}
+                        </button>
+
+                        <div className="text-center">
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={handlePause}
+                                className="text-xs font-semibold text-[#125B44] hover:underline disabled:opacity-50"
+                            >
+                                Minta waktu musyawarah keluarga
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="rounded-2xl border border-[#E1E7DF] bg-white p-5 text-xs text-gray-600">
+                        {interest.status === 'BERHENTI'
+                            ? 'Sesi ta’aruf ini telah dihentikan.'
+                            : 'Restu Anda sebagai Wali telah tercatat.'}
+                    </div>
                 )}
-            </CardContent>
-        </Card>
+            </div>
+        </div>
     );
 }

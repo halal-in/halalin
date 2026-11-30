@@ -1,22 +1,24 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\GuardianPortalController;
+use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
-    Route::controller(ChatController::class)->group(function() {
+    Route::controller(ChatController::class)->group(function () {
         Route::get('/chat/{room?}', 'index')->name('chat');
         Route::post('/chat/{room}/messages', 'storeMessage')->name('chat.store');
     });
 
-    Route::prefix('guardian')->name('guardian.')->group(function() {
-        Route::get('/portal', [GuardianPortalController::class, 'index'])->name('portal');
+    Route::middleware('role:guardian')->prefix('guardian')->name('guardian.')->group(function () {
+        Route::get('/portal/{interest?}', [GuardianPortalController::class, 'index'])->name('portal');
         Route::post('/interests/{interest}/approve', [GuardianPortalController::class, 'approve'])->name('interests.approve');
+        Route::post('/interests/{interest}/pause', [GuardianPortalController::class, 'pause'])->name('interests.pause');
+        Route::post('/interests/{interest}/advance-stage', [GuardianPortalController::class, 'advanceStage'])->name('interests.advance-stage');
         Route::post('/chat-rooms/{chatRoom}/guidance', [GuardianPortalController::class, 'sendGuidance'])->name('chat.guidance');
         Route::post('/interests/{interest}/terminate', [GuardianPortalController::class, 'terminate'])->name('interests.terminate');
     });
