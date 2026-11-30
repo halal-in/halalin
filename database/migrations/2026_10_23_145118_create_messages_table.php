@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('room_id')->constrained('chat_rooms');
             $table->foreignId('sender_id')->constrained('users');
+            $table->enum('sender_role', ['candidate', 'guardian', 'system'])->default('candidate');
             $table->text('content');
             $table->timestamps();
         });

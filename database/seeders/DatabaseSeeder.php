@@ -18,8 +18,12 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        Role::create([
-            'name' => 'admin',
+        // Role::create([
+        //     'name' => 'admin',
+        // ]);
+
+        $this->call([
+            HalalinSeeder::class,
         ]);
 
         User::factory()->create([

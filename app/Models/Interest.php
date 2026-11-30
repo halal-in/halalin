@@ -12,11 +12,17 @@ class Interest extends Model
         'sender_id',
         'receiver_id',
         'status', // 'JEDA', 'LANJUT', 'BERHENTI'
+        'current_stage',
         'sender_approved_at',
         'receiver_approved_at',
         'sender_guardian_approved_at',
         'receiver_guardian_approved_at',
+        'serious_proposed_at',
         'end_reason',
+        'stage4_sender_approved_at',
+        'stage4_receiver_approved_at',
+        'stage4_sender_guardian_approved_at',
+        'stage4_receiver_guardian_approved_at',
     ];
 
     protected $casts = [
@@ -25,6 +31,22 @@ class Interest extends Model
         'sender_guardian_approved_at' => 'datetime',
         'receiver_guardian_approved_at' => 'datetime',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'current_stage' => 'integer',
+            'sender_approved_at' => 'datetime',
+            'receiver_approved_at' => 'datetime',
+            'sender_guardian_approved_at' => 'datetime',
+            'receiver_guardian_approved_at' => 'datetime',
+            'serious_proposed_at' => 'datetime',
+            'stage4_sender_approved_at' => 'datetime',
+            'stage4_receiver_approved_at' => 'datetime',
+            'stage4_sender_guardian_approved_at' => 'datetime',
+            'stage4_receiver_guardian_approved_at' => 'datetime',
+        ];
+    }
 
     public function sender(): BelongsTo
     {
@@ -36,9 +58,9 @@ class Interest extends Model
         return $this->belongsTo(User::class, 'receiver_id');
     }
 
-    public function chatRooms(): HasMany
+    public function chatRoom()
     {
-        return $this->hasMany(ChatRoom::class, 'interest_id');
+        return $this->hasOne(ChatRoom::class);
     }
 
     public function isFourPartyApproved(): bool

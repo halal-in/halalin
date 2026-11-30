@@ -16,11 +16,19 @@ return new class extends Migration
             $table->foreignId('sender_id')->constrained('users');
             $table->foreignId('receiver_id')->constrained('users');
             $table->enum('status', ['JEDA', 'LANJUT', 'BERHENTI']);
+            $table->tinyInteger('current_stage')->default(1); // 1, 2, 3, 4
             $table->timestamp('sender_approved_at')->nullable();
             $table->timestamp('receiver_approved_at')->nullable();
             $table->timestamp('sender_guardian_approved_at')->nullable();
             $table->timestamp('receiver_guardian_approved_at')->nullable();
+            $table->timestamp('serious_proposed_at')->nullable();
             $table->text('end_reason')->default("");
+            
+            // persetujuan tahap 4 (4 pihak)
+            $table->timestamp('stage4_sender_approved_at')->nullable();
+            $table->timestamp('stage4_receiver_approved_at')->nullable();
+            $table->timestamp('stage4_sender_guardian_approved_at')->nullable();
+            $table->timestamp('stage4_receiver_guardian_approved_at')->nullable();
             $table->timestamps();
         });
     }

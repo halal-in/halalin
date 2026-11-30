@@ -66,8 +66,14 @@ class User extends Authenticatable
         return $this->hasMany(UserPhoto::class, 'user_id');
     }
 
-    public function guardians() {
-        return $this->hasOne(Guardian::class, 'user_id');
+    public function wards(): HasMany
+    {
+        return $this->hasMany(Guardian::class, 'user_id');
+    }
+
+    public function guardian()
+    {
+        return $this->hasOne(Guardian::class, 'ward_user_id');
     }
 
     public function reportsSent(): HasMany

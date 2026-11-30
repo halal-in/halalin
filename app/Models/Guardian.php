@@ -8,15 +8,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Guardian extends Model
 {
-    protected $fillable = ['user_id'];
+    protected $fillable = ['user_id', 'ward_user_id'];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function chatRooms(): HasMany
+    public function ward(): BelongsTo
     {
-        return $this->hasMany(ChatRoom::class, 'guardian_id');
+        return $this->belongsTo(User::class, 'ward_user_id');
     }
 }
