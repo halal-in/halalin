@@ -119,6 +119,24 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(CvDraft::class);
     }
 
+    /** @return HasOne<PendampingInvitation, $this> */
+    public function pendampingInvitation(): HasOne
+    {
+        return $this->hasOne(PendampingInvitation::class, 'participant_id');
+    }
+
+    /** @return HasOne<PendampingAssociation, $this> */
+    public function pendampingAssociation(): HasOne
+    {
+        return $this->hasOne(PendampingAssociation::class, 'participant_id');
+    }
+
+    /** @return HasMany<PendampingAssociation, $this> */
+    public function pendampingAssignments(): HasMany
+    {
+        return $this->hasMany(PendampingAssociation::class, 'pendamping_id');
+    }
+
     /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {

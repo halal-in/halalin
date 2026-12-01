@@ -32,7 +32,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash('invitation_code');
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*')
+                || $request->routeIs('pendamping.invitation.*')
+                || $request->routeIs('pendamping.association.*')
+                || ($request->routeIs('register.store') && $request->has('invitation_code'))
+                || $request->expectsJson(),
         );
     })->create();
