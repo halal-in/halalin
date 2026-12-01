@@ -48,6 +48,23 @@ class CvPublication extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Token for explicitly reviewed publication, withdrawal, and preference state. */
+    public function stateToken(): string
+    {
+        $desired = $this->desired_visibility;
+        $restrictions = $this->visibility_restrictions;
+        ksort($desired);
+        ksort($restrictions);
+
+        return hash('sha256', json_encode([
+            $this->user_id,
+            $this->publication_version,
+            $this->withdrawn_at?->toISOString(),
+            $desired,
+            $restrictions,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     /**
      * @param  array<string, mixed>  $preferences
      * @param  array<string, mixed>  $systemMaximums
@@ -97,7 +114,7 @@ class CvPublication extends Model
     public function recordSnapshot(array $answers, array $systemMaximums, CarbonImmutable $publishedAt): void
     {
         $this->snapshot = CvPublicationContentValidator::validate(
-            $this->user()->firstOrFail(), $answers, $systemMaximums, $this->desired_visibility,
+            $this->user()->lockForUpdate()->firstOrFail(), $answers, $systemMaximums, $this->desired_visibility,
         );
         $this->publication_version++;
         $this->published_at = $publishedAt;
