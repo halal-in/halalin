@@ -41,6 +41,22 @@ test('a pendamping, blocked participant, or known underage participant cannot au
     $this->assertDatabaseEmpty('cv_drafts');
 })->with(['pendamping', 'blocked', 'underage', 'legacy underage']);
 
+test('CV authoring unlocks at Jakarta midnight on the participant nineteenth birthday', function () {
+    $user = User::factory()->create(['date_of_birth' => '2007-12-01', 'age' => '19']);
+    $payload = ['answers' => [], 'lock_version' => 0];
+    $this->actingAs($user);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 16:59:59', 'UTC'));
+    $this->getJson(route('cv.edit'))->assertForbidden();
+    $this->putJson(route('cv.update'), $payload)->assertForbidden();
+    $this->assertDatabaseEmpty('cv_drafts');
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 17:00:00', 'UTC'));
+    $this->getJson(route('cv.edit'))->assertOk()->assertJsonPath('draft.lock_version', 0);
+    $this->putJson(route('cv.update'), $payload)->assertNoContent();
+    $this->assertDatabaseHas('cv_drafts', ['user_id' => $user->id, 'lock_version' => 1]);
+});
+
 test('an eligible participant can start and save an empty draft before KYC or profile completion', function () {
     $user = User::factory()->create([
         'age' => null,

@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +18,7 @@ class EnsurePrivateCvAuthor
 
         $age = $user->date_of_birth === null
             ? $user->age
-            : User::ageOn($user->date_of_birth, CarbonImmutable::today('Asia/Jakarta'));
+            : User::ageOn($user->date_of_birth, User::ageCalendarDate());
 
         if (is_string($age)) {
             $legacyAge = trim($age);
