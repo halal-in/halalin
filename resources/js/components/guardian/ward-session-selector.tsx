@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import type { GuardianInterestItem } from '@/types/guardian';
 
 interface WardSessionSelectorProps {
@@ -15,17 +14,24 @@ export function WardSessionSelector({
     if (interests.length <= 1) return null;
 
     return (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-            {interests.map((item) => (
-                <Button
-                    key={item.id}
-                    variant={item.id === activeId ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => onSelect(item.id)}
-                >
-                    {item.ward.name} ↔ {item.counterpart.name}
-                </Button>
-            ))}
+        <div className="mb-5 flex flex-wrap gap-2">
+            {interests.map((item) => {
+                const isActive = item.id === activeId;
+                return (
+                    <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onSelect(item.id)}
+                        className={`rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+                            isActive
+                                ? 'bg-[#125B44] text-white'
+                                : 'border border-[#E1E7DF] bg-white text-[#1E322B] hover:bg-[#EAF1EC]'
+                        }`}
+                    >
+                        {item.ward.name} ↔ {item.counterpart.name}
+                    </button>
+                );
+            })}
         </div>
     );
 }

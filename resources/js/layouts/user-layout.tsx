@@ -1,5 +1,5 @@
-import Footer from "@/components/footer";
-import Navbar from "@/components/navbar";
+import Footer from '@/components/footer';
+import Navbar from '@/components/navbar';
 
 export default function UserLayout({
     children,
@@ -7,12 +7,12 @@ export default function UserLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="relative min-h-screen w-full overflow-x-hidden bg-[#F8F9F5]">
+        <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#F8F9F5]">
             <Navbar />
-            <div className="px-6 md:px-20 py-12">
+            <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-20 lg:py-10">
                 {children}
-            </div>
+            </main>
             <Footer />
         </div>
     );
-};
+}
