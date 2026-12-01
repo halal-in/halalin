@@ -14,7 +14,16 @@ class EnsurePrivateCvAuthor
     {
         $user = $request->user();
 
-        abort_unless($user instanceof User && $user->role?->name === 'user' && ! $user->is_blocked, 403);
+        abort_unless($user instanceof User && self::allows($user), 403);
+
+        return $next($request);
+    }
+
+    public static function allows(User $user): bool
+    {
+        if ($user->role?->name !== 'user' || $user->is_blocked) {
+            return false;
+        }
 
         $age = $user->date_of_birth === null
             ? $user->age
@@ -25,8 +34,6 @@ class EnsurePrivateCvAuthor
             $age = ctype_digit($legacyAge) ? (int) $legacyAge : null;
         }
 
-        abort_if($age !== null && $age < User::MINIMUM_AGES_BY_ROLE['user'], 403);
-
-        return $next($request);
+        return $age === null || $age >= User::MINIMUM_AGES_BY_ROLE['user'];
     }
 }

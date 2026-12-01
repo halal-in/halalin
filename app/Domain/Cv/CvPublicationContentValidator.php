@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * @phpstan-type AudienceMap array<string, value-of<CvAudience>>
  * @phpstan-type Snapshot array{answers: array<string, string>, profile: array{displayName: string, city: string}, authorized_visibility: AudienceMap}
- * @phpstan-type CvField array{source: 'answer'|'profile', required: bool, kind: 'select', options: list<string>}|array{source: 'answer'|'profile', required: bool, kind: 'text'|'textarea', max_length: int}
+ * @phpstan-type CvField array{label: string, source: 'answer'|'profile', required: bool, kind: 'select', options: list<string>}|array{label: string, source: 'answer'|'profile', required: bool, kind: 'text'|'textarea', max_length: int}
  */
 final class CvPublicationContentValidator
 {
@@ -99,7 +99,7 @@ final class CvPublicationContentValidator
     }
 
     /** @return array<string, CvField> */
-    private static function fields(): array
+    public static function fields(): array
     {
         /** @var array<string, array{fields: array<string, CvField>}> $sections */
         $sections = Config::array('taaruf_cv.sections');

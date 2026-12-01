@@ -17,7 +17,7 @@ final class CvPublicationLifecycle
     public function publish(User $actor, int $expectedDraftVersion, ?string $expectedPublicationState): CvPublication
     {
         return DB::transaction(function () use ($actor, $expectedDraftVersion, $expectedPublicationState): CvPublication {
-            $owner = $this->lockOwner($actor);
+            $owner = self::lockOwner($actor);
             $maximums = $this->authority->authorizePublication($owner);
             $draft = $owner->cvDraft()->lockForUpdate()->first();
 
@@ -25,7 +25,7 @@ final class CvPublicationLifecycle
                 throw new CvPublicationConflict('The draft is missing or has changed. Reload it before publishing.');
             }
 
-            $publication = $this->lockPublication($owner, $expectedPublicationState);
+            $publication = self::lockPublication($owner, $expectedPublicationState);
             if ($publication === null) {
                 $publication = new CvPublication;
                 $publication->user()->associate($owner);
@@ -41,9 +41,9 @@ final class CvPublicationLifecycle
     public function withdraw(User $actor, string $expectedPublicationState): CvPublication
     {
         return DB::transaction(function () use ($actor, $expectedPublicationState): CvPublication {
-            $owner = $this->lockOwner($actor);
+            $owner = self::lockOwner($actor);
             $this->authority->authorizeWithdrawal($owner);
-            $publication = $this->lockPublication($owner, $expectedPublicationState);
+            $publication = self::lockPublication($owner, $expectedPublicationState);
 
             if ($publication === null || $publication->snapshot === null) {
                 throw new CvPublicationConflict('There is no published snapshot to withdraw.');
@@ -56,12 +56,14 @@ final class CvPublicationLifecycle
         });
     }
 
-    private function lockOwner(User $actor): User
+    /** Lock before reading draft or publication state in a CV write transaction. */
+    public static function lockOwner(User $actor): User
     {
         return User::query()->lockForUpdate()->findOrFail($actor->id);
     }
 
-    private function lockPublication(User $owner, ?string $expectedState): ?CvPublication
+    /** Read and verify the publication state while holding the owner lock. */
+    public static function lockPublication(User $owner, ?string $expectedState): ?CvPublication
     {
         $publication = CvPublication::query()->whereBelongsTo($owner, 'user')->lockForUpdate()->first();
 
