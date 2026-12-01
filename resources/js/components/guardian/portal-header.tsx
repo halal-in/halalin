@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 
 export function PortalHeader() {
     return (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border-[1.5px] border-[#E1E7DF] bg-white p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border-[1.5px] border-border bg-white p-5 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
                     <ShieldCheck className="h-5 w-5" />

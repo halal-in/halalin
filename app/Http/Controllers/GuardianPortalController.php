@@ -73,12 +73,32 @@ class GuardianPortalController extends Controller
 
     public function approve(Request $request, Interest $interest): RedirectResponse
     {
+        if ($interest->current_stage === 4) {
+            $interest->stage4_receiver_guardian_approved_at = now();
+            $interest->save();
+
+            if ($interest->isStage4FourPartyApproved()) {
+                $interest->update([
+                    'serious_proposed_at' => now(),
+                ]);
+
+                ChatRoom::where('interest_id', $interest->id)
+                    ->update(['status' => 'locked']);
+            }
+
+            return back()->with('success', 'Persetujuan Khithbah dari wali berhasil dicatat.');
+        }
+
         $interest->receiver_guardian_approved_at = now();
         $interest->save();
 
         if ($interest->isFourPartyApproved()) {
             $interest->update(['status' => 'LANJUT']);
-            ChatRoom::where('interest_id', $interest->id)->update(['status' => 'unlocked']);
+
+            ChatRoom::firstOrCreate(
+                ['interest_id' => $interest->id],
+                ['status' => 'unlocked']
+            );
         }
 
         return back()->with('success', 'Restu dan persetujuan wali berhasil dicatat.');
