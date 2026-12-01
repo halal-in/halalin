@@ -45,10 +45,10 @@ test('age follows the birth date when present and preserves the stored legacy ag
     $user->update(['date_of_birth' => '2000-11-30']);
     $user->refresh();
 
-    $this->travelTo(CarbonImmutable::parse('2026-11-29'), function () use ($user) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-29 16:59:59', 'UTC'), function () use ($user) {
         expect($user->age)->toBe('25');
     });
-    $this->travelTo(CarbonImmutable::parse('2026-11-30'), function () use ($user) {
+    $this->travelTo(CarbonImmutable::parse('2026-11-29 17:00:00', 'UTC'), function () use ($user) {
         expect($user->age)->toBe('26');
     });
 

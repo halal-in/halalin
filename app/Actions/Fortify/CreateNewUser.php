@@ -27,7 +27,7 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         $policies = RegistrationPolicies::current();
-        $today = CarbonImmutable::today();
+        $today = User::ageCalendarDate();
         $rules = [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),

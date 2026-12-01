@@ -73,7 +73,12 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return Attribute::get(fn (?string $legacyAge): ?string => $this->date_of_birth === null
             ? $legacyAge
-            : (string) self::ageOn($this->date_of_birth, CarbonImmutable::today()));
+            : (string) self::ageOn($this->date_of_birth, self::ageCalendarDate()));
+    }
+
+    public static function ageCalendarDate(): CarbonImmutable
+    {
+        return CarbonImmutable::today('Asia/Jakarta');
     }
 
     public static function ageOn(CarbonImmutable $birthDate, CarbonImmutable $date): int

@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
-use Carbon\CarbonImmutable;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -39,7 +39,7 @@ class ProfileUpdateRequest extends FormRequest
             // A legacy display name over the limit must not block address recovery.
             'name' => ['sometimes', Rule::excludeIf($this->input('name') === $user->name), ...$this->nameRules()],
             'email' => ['sometimes', ...$this->emailRules($user->id)],
-            'date_of_birth' => ['sometimes', ...$this->dateOfBirthRules(CarbonImmutable::today())],
+            'date_of_birth' => ['sometimes', ...$this->dateOfBirthRules(User::ageCalendarDate())],
             'phone_number' => ['sometimes', 'required', 'string', 'max:15', 'regex:/\A\+?[0-9]{7,15}\z/'],
             'location' => ['sometimes', 'required', 'string', 'max:40'],
             ...array_fill_keys([
