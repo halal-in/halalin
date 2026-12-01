@@ -305,8 +305,9 @@ test('the CV migration rolls back independently and can run again on SQLite', fu
     $user = User::factory()->create();
     $user->cvDraft()->create(['answers' => [], 'lock_version' => 1]);
     $migration = 'database/migrations/2026_12_01_000001_create_cv_drafts_table.php';
+    $batch = DB::table('migrations')->where('migration', basename($migration, '.php'))->soleValue('batch');
 
-    $this->artisan('migrate:rollback', ['--path' => $migration, '--step' => 1])->assertSuccessful();
+    $this->artisan('migrate:rollback', ['--path' => $migration, '--batch' => $batch])->assertSuccessful();
     expect(Schema::hasTable('cv_drafts'))->toBeFalse();
     $this->assertDatabaseHas('users', ['id' => $user->id]);
 
