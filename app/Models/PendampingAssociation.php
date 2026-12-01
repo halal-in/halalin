@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $pendamping_id
+ */
 #[Fillable(['pendamping_id', 'accepted_at'])]
 class PendampingAssociation extends Model
 {

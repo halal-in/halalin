@@ -3,10 +3,13 @@
 namespace App\Support;
 
 use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Support\Str;
 use SensitiveParameter;
 
 class PendampingInvitationCredentials
 {
+    public const CODE_RULES = ['required', 'string', 'regex:/\A[0-9a-f]{32}\z/'];
+
     public function __construct(private readonly Encrypter $encrypter) {}
 
     public function generate(): string
@@ -21,7 +24,7 @@ class PendampingInvitationCredentials
 
     public function fingerprint(#[SensitiveParameter] string $email): string
     {
-        return $this->hash('recipient', $email);
+        return $this->hash('recipient', Str::lower(trim($email)));
     }
 
     public function version(#[SensitiveParameter] string $digest): string

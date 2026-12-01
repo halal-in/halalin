@@ -36,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(20)->by('hour:'.$owner),
             ];
         });
+
+        RateLimiter::for('pendamping-invitation-redemption', fn (Request $request) => Limit::perMinute(5)
+            ->by((string) $request->user()?->getAuthIdentifier()));
     }
 
     /**

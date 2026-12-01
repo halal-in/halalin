@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PendampingInvitation;
 use App\Models\User;
 use App\Support\PendampingInvitationCredentials;
+use App\Support\PendampingInvitationEligibility;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Mail\Message;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Mail\Transport\LogTransport;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use SensitiveParameter;
@@ -120,15 +122,7 @@ class PendampingInvitationController extends Controller
         }
 
         $participant = $query->firstOrFail();
-        $age = $participant->age;
-        abort_if(
-            $participant->role?->name !== 'user'
-                || ! $participant->hasVerifiedEmail()
-                || $participant->is_blocked
-                || (is_numeric($age) && (int) $age < User::MINIMUM_AGES_BY_ROLE['user']),
-            403,
-            'This account cannot manage Pendamping invitations.',
-        );
+        abort_unless(PendampingInvitationEligibility::permits($participant, 'user'), 403, 'This account cannot manage Pendamping invitations.');
 
         return $participant;
     }
@@ -194,8 +188,10 @@ class PendampingInvitationController extends Controller
                 return false;
             }
 
+            $entry = rtrim(Config::string('app.url'), '/').route('pendamping.invitation.entry', absolute: false);
+
             return $mailer->raw(
-                "Your Pendamping invitation code is $code.\n\nKeep it private. Save it for redemption when the recipient workflow becomes available.",
+                "Open your Pendamping invitation: $entry#code=$code\n\nYou can also enter the code manually: $code\n\nSign in and confirm your email before accepting. Keep this code private.",
                 fn (Message $message) => $message->to($email)->subject('Zawjan Pendamping invitation'),
             ) !== null;
         } catch (Throwable) {

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * @property int $participant_id
  * @property string $credential_digest
  * @property string $recipient_email_fingerprint
  * @property CarbonImmutable $created_at

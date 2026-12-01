@@ -3,9 +3,11 @@
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\PendampingInvitationController;
+use App\Http\Controllers\PendampingInvitationRedemptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::get('pendamping/invitation/redeem', [PendampingInvitationRedemptionController::class, 'entry'])->name('pendamping.invitation.entry');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
@@ -16,6 +18,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/', 'destroy')->name('destroy');
         Route::post('retry', 'retry')->middleware('throttle:pendamping-invitation-delivery')->name('retry');
     });
+    Route::post('pendamping/invitation/redeem', [PendampingInvitationRedemptionController::class, 'store'])
+        ->middleware('throttle:pendamping-invitation-redemption')->name('pendamping.invitation.accept');
 
     Route::controller(ChatController::class)->group(function () {
         Route::get('/chat', 'index')->name('chat');

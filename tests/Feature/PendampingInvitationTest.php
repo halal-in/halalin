@@ -131,7 +131,7 @@ test('a different participant cannot inspect, cancel or retry another invitation
     $this->assertDatabaseCount('pendamping_invitations', 0);
 });
 
-test('simulated email receives the same code as the issuer without an acceptance URL', function () {
+test('simulated email receives the same code as the issuer and a fragment-only entry link', function () {
     $response = $this->actingAs($this->participant)
         ->postJson(route('pendamping.invitation.store'), [...$this->input, 'recipient_email' => 'INVITEE@example.test', 'method' => 'email'])
         ->assertCreated()
@@ -142,7 +142,7 @@ test('simulated email receives the same code as the issuer without an acceptance
     $message = $transport->messages()->sole()->getOriginalMessage();
     expect($message->getTo()[0]->getAddress())->toBe($this->input['recipient_email'])
         ->and($message->getTextBody())->toContain($response->json('code'))
-        ->and($message->getTextBody())->not->toContain('http');
+        ->and($message->getTextBody())->toContain(rtrim(config('app.url'), '/').route('pendamping.invitation.entry', absolute: false).'#code='.$response->json('code'));
 });
 
 test('failed mail preserves the invitation and does not report the transport exception', function () {
@@ -232,4 +232,20 @@ test('issuance and delivery retry share a per-participant rate limit while cance
     $this->postJson(route('pendamping.invitation.store'), $this->input)->assertStatus(429);
     $this->deleteJson(route('pendamping.invitation.destroy'), ['version' => $version])->assertOk();
     $this->actingAs(User::factory()->create())->postJson(route('pendamping.invitation.store'), $this->input)->assertCreated();
+});
+
+test('the delivery budget remains shared across minute windows', function () {
+    $invite = $this->actingAs($this->participant)->postJson(route('pendamping.invitation.store'), $this->input)->assertCreated();
+    $retry = ['version' => $invite->json('invitation.version'), 'recipient_email' => 'wrong@example.test'];
+    for ($attempt = 1; $attempt < 20; $attempt++) {
+        if ($attempt % 5 === 0) {
+            $this->travel(61)->seconds();
+        }
+        $this->postJson(route('pendamping.invitation.retry'), $retry)->assertUnprocessable();
+    }
+
+    $this->travel(61)->seconds();
+    $this->postJson(route('pendamping.invitation.retry'), $retry)->assertStatus(429);
+    $this->postJson(route('pendamping.invitation.store'), $this->input)->assertStatus(429);
+    $this->getJson(route('pendamping.invitation.show'))->assertJsonPath('invitation.version', $retry['version']);
 });

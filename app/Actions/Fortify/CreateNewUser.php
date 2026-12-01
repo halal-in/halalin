@@ -2,10 +2,12 @@
 
 namespace App\Actions\Fortify;
 
+use App\Actions\RedeemPendampingInvitation;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PendampingInvitationCredentials;
 use App\Support\RegistrationPolicies;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -14,19 +16,32 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
+use SensitiveParameter;
 
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
+
+    public function __construct(private readonly RedeemPendampingInvitation $redemption) {}
 
     /**
      * Validate and create a newly registered user.
      *
      * @param  array<string, mixed>  $input
      */
-    public function create(array $input): User
+    public function create(#[SensitiveParameter] array $input): User
     {
         $policies = RegistrationPolicies::current();
+        if (array_key_exists('invitation_code', $input)) {
+            $data = Validator::make($input, ['invitation_code' => PendampingInvitationCredentials::CODE_RULES])->validate();
+            $email = $input['email'] ?? null;
+            if (! is_string($email) || ! $this->redemption->canRegister($data['invitation_code'], $email)) {
+                throw ValidationException::withMessages(['invitation_code' => RedeemPendampingInvitation::UNAVAILABLE]);
+            }
+
+            $input['role'] = 'wali';
+        }
+
         $today = User::ageCalendarDate();
         $rules = [
             ...$this->profileRules(),
