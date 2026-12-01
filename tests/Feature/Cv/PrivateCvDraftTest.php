@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests cannot read or save a private CV draft', function () {
@@ -263,7 +264,10 @@ test('private CV answers are absent from unrelated Inertia responses and the pen
         ->assertInertia(fn (Assert $page) => $page
             ->missing('draft')->missing('schema')->missing('auth.user.cv_draft')->missing('auth.user.answers'));
 
-    $this->get(route('cv.edit'), ['X-Inertia' => 'true'])->assertNotFound()->assertDontSee($answer);
+    $this->get(route('cv.edit'), [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => Inertia::getVersion(),
+    ])->assertNotFound()->assertDontSee($answer);
 });
 
 test('a storage error returns a generic message without logging private query bindings', function () {

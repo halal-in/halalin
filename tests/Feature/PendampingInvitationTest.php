@@ -8,6 +8,7 @@ use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
@@ -52,6 +53,72 @@ test('a confirmed participant can issue before KYC and stores only purpose keyed
         ->assertDontSee($this->input['recipient_email']);
     $this->get(route('dashboard'))->assertOk()->assertDontSee($code)->assertDontSee($this->input['recipient_email']);
     $response->assertSessionMissing('_old_input');
+});
+
+test('a private CV draft and an invitation coexist without granting guardian or case data', function () {
+    $wali = User::factory()->create([
+        'role_id' => Role::query()->where('name', 'wali')->sole()->id,
+        'email' => $this->input['recipient_email'],
+    ]);
+    $answer = 'Private introduction';
+    $this->actingAs($this->participant)->putJson(route('cv.update'), [
+        'answers' => ['about' => $answer, 'hobbies' => 'Reading'], 'lock_version' => 0,
+    ])->assertNoContent();
+
+    $issued = $this->postJson(route('pendamping.invitation.store'), $this->input)
+        ->assertCreated()->assertJsonPath('status', 'outstanding')
+        ->assertDontSee($answer)->assertSessionMissing('_old_input');
+    $code = $issued->json('code');
+    $status = $this->getJson(route('pendamping.invitation.show'))->assertOk()
+        ->assertExactJson(['status' => 'outstanding', 'invitation' => $issued->json('invitation')])
+        ->assertDontSee($code)->assertDontSee($wali->email)->assertDontSee($answer);
+
+    $this->getJson(route('cv.edit'))->assertOk()
+        ->assertJsonPath('draft.answers', ['about' => $answer, 'hobbies' => 'Reading'])->assertDontSee($code);
+    $this->putJson(route('cv.update'), [
+        'answers' => ['hobbies' => null], 'lock_version' => 1,
+    ])->assertUnprocessable()->assertJsonValidationErrors('answers.hobbies');
+    $this->putJson(route('cv.update'), [
+        'answers' => ['about' => $answer, 'hobbies' => ''], 'lock_version' => 1,
+    ])->assertNoContent();
+    $this->getJson(route('cv.edit'))->assertOk()->assertJsonPath('draft.lock_version', 2)
+        ->assertJsonPath('draft.answers', ['about' => $answer]);
+
+    $guardianId = DB::table('guardians')->insertGetId(['user_id' => User::factory()->create()->id]);
+    $caseId = DB::table('interests')->insertGetId([
+        'sender_id' => User::factory()->create()->id, 'receiver_id' => $this->participant->id, 'status' => 'JEDA',
+    ]);
+    DB::table('chat_rooms')->insert([
+        'guardian_id' => $guardianId, 'interest_id' => $caseId, 'status' => 'locked',
+    ]);
+    $noCases = fn (Assert $page) => $page->component('guardian/portal')->where('interests', []);
+    $this->actingAs($wali)->getJson(route('cv.edit'))->assertForbidden()->assertDontSee($answer);
+    $this->get(route('guardian.portal'))->assertOk()->assertInertia($noCases);
+    $this->putJson(route('cv.update'), [
+        'answers' => ['about' => 'Attempted edit'], 'lock_version' => 2,
+    ])->assertForbidden();
+    $this->post(route('pendamping.invitation.accept'), ['code' => $code.'!'])
+        ->assertUnprocessable()->assertJsonValidationErrors('code')
+        ->assertDontSee($code)->assertSessionMissing('_old_input');
+    $this->assertDatabaseEmpty('pendamping_associations');
+
+    $accepted = $this->postJson(route('pendamping.invitation.accept'), ['code' => $code])
+        ->assertCreated()->assertJsonPath('status', 'pending_eligibility')
+        ->assertDontSee($code)->assertDontSee($answer)->assertSessionMissing('_old_input');
+    foreach ([$issued, $status, $accepted] as $response) {
+        expect($response->headers->hasCacheControlDirective('private'))->toBeTrue()
+            ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+    }
+    $this->assertDatabaseHas('pendamping_associations', [
+        'id' => $accepted->json('assignment_id'), 'participant_id' => $this->participant->id,
+        'pendamping_id' => $wali->id,
+    ]);
+    $this->assertDatabaseEmpty('pendamping_invitations');
+    $this->assertDatabaseMissing('guardians', ['user_id' => $wali->id]);
+    $this->assertDatabaseHas('interests', ['id' => $caseId, 'status' => 'JEDA', 'receiver_guardian_approved_at' => null]);
+    $this->assertDatabaseHas('chat_rooms', ['interest_id' => $caseId, 'guardian_id' => $guardianId, 'status' => 'locked']);
+    $this->get(route('guardian.portal'))->assertOk()->assertInertia($noCases);
+    $this->getJson(route('cv.edit'))->assertForbidden()->assertDontSee($answer);
 });
 
 test('guests cannot manage an invitation', function () {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\PendampingAssociation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -124,12 +125,29 @@ class ProfileController extends Controller
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $id = $request->user()->id;
+
+        DB::transaction(function () use ($id): void {
+            if (DB::getDriverName() === 'sqlite') {
+                // Reserve the SQLite write lock before reading association state.
+                DB::table('users')->where('id', $id)->update(['id' => $id]);
+            }
+
+            // Invitation acceptance locks both account rows before writing the association.
+            $user = User::query()->lockForUpdate()->findOrFail($id);
+            $association = PendampingAssociation::query()->where('participant_id', $id)
+                ->orWhere('pendamping_id', $id)->lockForUpdate()->first(['id']);
+
+            if ($association !== null) {
+                throw ValidationException::withMessages([
+                    'account' => __('Your account cannot be deleted while you have a current Pendamping association.'),
+                ]);
+            }
+
+            abort_unless($user->delete(), 503, __('Your account could not be deleted. Please try again.'));
+        }, 3);
 
         Auth::logout();
-
-        $user->delete();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

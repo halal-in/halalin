@@ -111,6 +111,28 @@ test('missing or incomplete production limits make owner management unavailable'
     $this->assertDatabaseEmpty('cv_publications');
 });
 
+test('an audience outage preserves existing publication restrictions and fails closed', function () {
+    $state = cvVisibilityPublish($this->owner);
+    $this->actingAs($this->owner)->putJson(route('cv.visibility.update'), [
+        'state_token' => $state->stateToken(), 'preferences' => ['hobbies' => 'protected'],
+    ])->assertOk()->assertJsonPath('fields.hobbies.effective_visibility', 'protected');
+
+    $state->refresh();
+    expect($state->desired_visibility)->toBe(['hobbies' => 'protected'])
+        ->and($state->visibility_restrictions)->toBe(['hobbies' => 'protected']);
+    $before = $state->getRawOriginal();
+    Config::set('taaruf_cv_visibility.maximum_visibility', null);
+
+    $this->getJson(route('cv.visibility.edit'))->assertServiceUnavailable()
+        ->assertJsonMissingPath('fields')->assertDontSee('Perkenalan privat untuk fixture');
+    $this->putJson(route('cv.visibility.update'), [
+        'state_token' => $state->stateToken(), 'preferences' => ['hobbies' => 'owner_only'],
+    ])->assertServiceUnavailable();
+
+    expect($state->refresh()->getRawOriginal())->toBe($before)
+        ->and($state->visibilityCeiling('hobbies', null))->toBe(CvAudience::OwnerOnly);
+});
+
 test('an owner can prepare optional preferences before a first publication', function () {
     $this->actingAs($this->owner)->getJson(route('cv.visibility.edit'))->assertOk()
         ->assertJsonPath('status', 'unpublished')
