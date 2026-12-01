@@ -32,7 +32,7 @@ class CreateNewUser implements CreatesNewUsers
     public function create(#[SensitiveParameter] array $input): User
     {
         $policies = RegistrationPolicies::current();
-        if (array_key_exists('invitation_code', $input)) {
+        if (PendampingInvitationCredentials::isSupplied($input['invitation_code'] ?? null)) {
             $data = Validator::make($input, ['invitation_code' => PendampingInvitationCredentials::CODE_RULES])->validate();
             $email = $input['email'] ?? null;
             if (! is_string($email) || ! $this->redemption->canRegister($data['invitation_code'], $email)) {

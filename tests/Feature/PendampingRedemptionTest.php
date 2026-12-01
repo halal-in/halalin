@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\RedeemPendampingInvitation;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\PendampingInvitationCredentials;
@@ -8,6 +9,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Inertia\Inertia;
 
 function seedPendampingRedemption(User $participant, string $email): string
 {
@@ -226,17 +228,15 @@ test('redemption is rate limited per account independently from invitation manag
     $this->assertDatabaseCount('pendamping_associations', 0);
 });
 
-test('invited registration uses Fortify and forces the wali role without consuming the invitation', function () {
-    Notification::fake();
-    $email = 'new-pendamping@example.test';
-    $owner = User::factory()->create();
-    $code = seedPendampingRedemption($owner, $email);
+function pendampingRegistrationPayload(string $email, string $code): array
+{
     config(['registration.policies' => [
         'terms_of_service' => ['version' => 'terms-v1', 'status' => 'approved', 'url' => 'https://example.test/terms'],
         'privacy_policy' => ['version' => 'privacy-v1', 'status' => 'approved', 'url' => 'https://example.test/privacy'],
         'taaruf_acknowledgement' => ['version' => 'taaruf-v1', 'status' => 'approved', 'url' => 'https://example.test/taaruf'],
     ]]);
-    $payload = [
+
+    return [
         'name' => 'Invited Pendamping',
         'email' => strtoupper($email),
         'password' => 'password',
@@ -250,8 +250,43 @@ test('invited registration uses Fortify and forces the wali role without consumi
         ],
         'invitation_code' => $code,
     ];
+}
 
-    $this->post(route('register.store'), [...$payload, 'email' => 'wrong@example.test'])
+test('invited registration returns Inertia validation errors without flashing the credential', function () {
+    $payload = pendampingRegistrationPayload($this->recipient->email, $this->code);
+    $this->get(route('register'))->assertOk();
+    $this->withCookie(config('session.cookie'), session()->getId());
+    $headers = [
+        'Accept' => 'text/html, application/xhtml+xml',
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => Inertia::getVersion(),
+    ];
+
+    $this->from(route('register'))
+        ->post(route('register.store'), [...$payload, 'email' => 'wrong@example.test'], $headers)
+        ->assertRedirect(route('register'))
+        ->assertSessionHasErrors('invitation_code')
+        ->assertSessionHas('_old_input.email', 'wrong@example.test')
+        ->assertSessionMissing('_old_input.invitation_code')
+        ->assertDontSee($this->code);
+    $this->get(route('register'), $headers)->assertOk()->assertHeader('X-Inertia', 'true')
+        ->assertJsonPath('component', 'auth/register')
+        ->assertJsonPath('props.errors.invitation_code', RedeemPendampingInvitation::UNAVAILABLE);
+    $this->assertGuest();
+    $this->assertDatabaseCount('users', 2);
+    $this->assertDatabaseCount('pendamping_invitations', 1);
+    $this->assertDatabaseEmpty('pendamping_associations');
+});
+
+test('invited registration uses Fortify and forces the wali role without consuming the invitation', function () {
+    Notification::fake();
+    $email = 'new-pendamping@example.test';
+    $owner = User::factory()->create();
+    $code = seedPendampingRedemption($owner, $email);
+    $payload = pendampingRegistrationPayload($email, $code);
+
+    $this->postJson(route('register.store'), [...$payload, 'email' => 'wrong@example.test'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('invitation_code')
         ->assertDontSee($code)

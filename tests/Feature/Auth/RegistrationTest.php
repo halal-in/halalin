@@ -8,6 +8,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -89,6 +90,51 @@ test('new users can register', function () {
     }
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+});
+
+test('ordinary registration ignores an absent or blank invitation credential', function (array $fields) {
+    $response = $this->post(route('register.store'), registrationPayload($fields));
+
+    expect([$response->getStatusCode(), RateLimiter::attempts('pendamping-invited-registration:127.0.0.1')])
+        ->toBe([302, 0]);
+    $response->assertRedirect(route('dashboard', absolute: false));
+    $user = User::query()->sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user->role->name)->toBe('user');
+})->with([
+    'absent' => [[]],
+    'empty string' => [['invitation_code' => '']],
+    'null' => [['invitation_code' => null]],
+]);
+
+test('malformed invitation credentials cannot fall back to ordinary registration', function (mixed $credential) {
+    $this->postJson(route('register.store'), registrationPayload(['invitation_code' => $credential]))
+        ->assertUnprocessable()->assertJsonValidationErrors('invitation_code')->assertSessionMissing('_old_input');
+
+    expect(RateLimiter::attempts('pendamping-invited-registration:127.0.0.1'))->toBe(1);
+    $this->assertGuest();
+    $this->assertDatabaseEmpty('users');
+})->with([
+    'malformed string' => ['not-a-code'],
+    'zero string' => ['0'],
+    'false' => [false],
+    'zero integer' => [0],
+    'empty array' => [[]],
+    'nonempty array' => [['not-a-code']],
+]);
+
+test('the invitation throttle still applies to supplied credentials only', function () {
+    $payload = registrationPayload(['invitation_code' => 'not-a-code']);
+    for ($attempt = 0; $attempt < 8; $attempt++) {
+        $this->postJson(route('register.store'), $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('invitation_code');
+    }
+    $this->postJson(route('register.store'), $payload)->assertTooManyRequests()->assertHeader('Retry-After');
+
+    $this->post(route('register.store'), registrationPayload(['invitation_code' => null]))
+        ->assertRedirect(route('dashboard', absolute: false));
+    expect(RateLimiter::attempts('pendamping-invited-registration:127.0.0.1'))->toBe(8);
+    $this->assertAuthenticated();
 });
 
 test('a pendamping can register on their eighteenth birthday', function () {

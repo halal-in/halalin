@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Support\PendampingInvitationCredentials;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +15,7 @@ class RegisterUser extends RegisteredUserController
     public function store(Request $request, CreatesNewUsers $creator): RegisterResponse
     {
         abort_if($request->query->has('invitation_code'), 422, 'Submit the invitation code in the registration form.');
-        $invited = $request->has('invitation_code');
+        $invited = PendampingInvitationCredentials::isSupplied($request->input('invitation_code'));
         if ($invited) {
             $key = 'pendamping-invited-registration:'.$request->ip();
             abort_if(RateLimiter::tooManyAttempts($key, 8), 429, 'Try invited registration again later.', [

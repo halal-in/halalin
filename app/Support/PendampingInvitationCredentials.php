@@ -12,6 +12,11 @@ class PendampingInvitationCredentials
 
     public function __construct(private readonly Encrypter $encrypter) {}
 
+    public static function isSupplied(#[SensitiveParameter] mixed $code): bool
+    {
+        return $code !== null && $code !== '';
+    }
+
     public function generate(): string
     {
         return bin2hex(random_bytes(16));
