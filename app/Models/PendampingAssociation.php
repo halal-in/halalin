@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $pendamping_id
+ * @property int $participant_id
+ * @property CarbonImmutable $accepted_at
  */
 #[Fillable(['pendamping_id', 'accepted_at'])]
 class PendampingAssociation extends Model
