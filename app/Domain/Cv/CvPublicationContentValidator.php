@@ -17,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 final class CvPublicationContentValidator
 {
     /**
+     * Validate snapshot content and resolve the owner's stored preferences.
+     *
      * @param  array<string, mixed>  $answers
      * @param  array<string, mixed>  $systemMaximums
      * @param  array<string, mixed>  $preferences
@@ -47,10 +49,13 @@ final class CvPublicationContentValidator
             ],
         ], $rules)->validate();
 
+        $visibility = self::validateVisibilityShape($systemMaximums, $preferences);
+        $desired = self::normalizeStoredPreferences($visibility['desired_visibility'], $visibility['maximum_visibility']);
+
         return [
             'answers' => array_filter($content['answers'], static fn (string $answer): bool => $answer !== ''),
             'profile' => $content['profile'],
-            'authorized_visibility' => self::validateVisibility($systemMaximums, $preferences)['authorized'],
+            'authorized_visibility' => array_replace($visibility['maximum_visibility'], $desired),
         ];
     }
 
@@ -60,6 +65,51 @@ final class CvPublicationContentValidator
      * @return array{desired: AudienceMap, authorized: AudienceMap}
      */
     public static function validateVisibility(array $systemMaximums, array $preferences): array
+    {
+        $visibility = self::validateVisibilityShape($systemMaximums, $preferences);
+        $desired = $visibility['desired_visibility'];
+        $maximums = $visibility['maximum_visibility'];
+        $normalized = self::normalizeStoredPreferences($desired, $maximums);
+
+        $errors = [];
+        foreach ($desired as $id => $value) {
+            if ($normalized[$id] !== $value) {
+                $errors['desired_visibility.'.$id] = __('The requested audience exceeds the system limit for this field.');
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return [
+            'desired' => $desired,
+            'authorized' => array_replace($maximums, $desired),
+        ];
+    }
+
+    /**
+     * Clamp recorded optional choices using a validated, complete maximum map.
+     *
+     * @param  AudienceMap  $preferences
+     * @param  AudienceMap  $maximums
+     * @return AudienceMap
+     */
+    public static function normalizeStoredPreferences(array $preferences, array $maximums): array
+    {
+        foreach ($preferences as $id => $value) {
+            $preferences[$id] = CvAudience::from($value)->restrictTo(CvAudience::from($maximums[$id]))->value;
+        }
+
+        return $preferences;
+    }
+
+    /**
+     * @param  array<string, mixed>  $systemMaximums
+     * @param  array<string, mixed>  $preferences
+     * @return array{maximum_visibility: AudienceMap, desired_visibility: AudienceMap}
+     */
+    private static function validateVisibilityShape(array $systemMaximums, array $preferences): array
     {
         $fields = self::fields();
         $optionalFields = array_filter($fields, static fn (array $field): bool => ! $field['required']);
@@ -80,22 +130,7 @@ final class CvPublicationContentValidator
             'desired_visibility' => $preferences,
         ], $rules)->validate();
 
-        $errors = [];
-        foreach ($visibility['desired_visibility'] as $id => $value) {
-            $requested = CvAudience::from($value);
-            if ($requested->restrictTo(CvAudience::from($visibility['maximum_visibility'][$id])) !== $requested) {
-                $errors['desired_visibility.'.$id] = __('The requested audience exceeds the system limit for this field.');
-            }
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
-
-        return [
-            'desired' => $visibility['desired_visibility'],
-            'authorized' => array_replace($visibility['maximum_visibility'], $visibility['desired_visibility']),
-        ];
+        return $visibility;
     }
 
     /** @return array<string, CvField> */

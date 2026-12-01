@@ -47,6 +47,7 @@ final class CvVisibilityPreferences
             $publication->setVisibilityPreferences($preferences, $maximums);
 
             if ($restrictionOnly) {
+                $previous = CvPublicationContentValidator::normalizeStoredPreferences($previous, $maximums);
                 foreach ($maximums as $field => $limit) {
                     $current = CvAudience::from($previous[$field] ?? $limit);
                     $requested = CvAudience::from($publication->desired_visibility[$field] ?? $limit);
@@ -94,12 +95,12 @@ final class CvVisibilityPreferences
      */
     private function view(?CvPublication $publication, array $maximums, bool $restrictionOnly): array
     {
-        $preferences = $publication->desired_visibility ?? [];
+        $preferences = CvPublicationContentValidator::normalizeStoredPreferences($publication->desired_visibility ?? [], $maximums);
         $fields = [];
 
         foreach (CvPublicationContentValidator::fields() as $id => $field) {
             $maximum = CvAudience::from($maximums[$id]);
-            $desired = CvAudience::from($preferences[$id] ?? $maximum->value)->restrictTo($maximum);
+            $desired = CvAudience::from($preferences[$id] ?? $maximum->value);
             $effective = $publication?->snapshot === null ? null : $publication->visibilityCeiling($id, $maximum);
             $editingLimit = $restrictionOnly ? $desired : $maximum;
             $options = array_filter(CvAudience::cases(), static fn (CvAudience $choice): bool => $choice->restrictTo($editingLimit) === $choice);

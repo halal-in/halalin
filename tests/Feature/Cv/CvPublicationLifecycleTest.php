@@ -35,18 +35,18 @@ function lifecycleAnswers(): array
     ];
 }
 
-function lifecycleWithTestAuthority(bool $allow = true): CvPublicationLifecycle
+function lifecycleWithTestAuthority(bool $allow = true, ?array $maximums = null): CvPublicationLifecycle
 {
     // This fixture exercises the lifecycle without defining production eligibility.
-    return new CvPublicationLifecycle(new class($allow) implements CvPublicationAuthority
+    return new CvPublicationLifecycle(new class($allow, $maximums ?? lifecycleMaximums()) implements CvPublicationAuthority
     {
-        public function __construct(private readonly bool $allow) {}
+        public function __construct(private readonly bool $allow, private readonly array $maximums) {}
 
         public function authorizePublication(User $owner): array
         {
             $this->requireFixtureAuthorization();
 
-            return lifecycleMaximums();
+            return $this->maximums;
         }
 
         public function authorizeWithdrawal(User $owner): void
@@ -157,6 +157,38 @@ test('explicit republication replaces the snapshot with current profile and draf
         ->and($draft->refresh()->answers)->toBe($answers)
         ->and($draft->lock_version)->toBe(2);
     $this->assertDatabaseCount('cv_publications', 1);
+});
+
+test('authorized republication applies a tightened policy to historical preferences', function () {
+    $draft = $this->owner->cvDraft()->create(['answers' => lifecycleAnswers(), 'lock_version' => 1]);
+    $state = $this->lifecycle->publish($this->owner, 1, null);
+    $oldToken = $state->stateToken();
+    $state->setVisibilityPreferences(['hobbies' => 'catalog', 'education' => 'owner_only'], lifecycleMaximums());
+    $state->save();
+    $state->refresh();
+    $before = $state->getRawOriginal();
+    $token = $state->stateToken();
+    $tightened = [...lifecycleMaximums(), 'hobbies' => 'protected'];
+    $lifecycle = lifecycleWithTestAuthority(maximums: $tightened);
+
+    expect(fn () => lifecycleWithTestAuthority(false, $tightened)->publish($this->owner, 1, $token))
+        ->toThrow(AuthorizationException::class)
+        ->and(fn () => $lifecycle->publish($this->owner, 1, $oldToken))->toThrow(CvPublicationConflict::class)
+        ->and($state->refresh()->getRawOriginal())->toBe($before);
+    $incomplete = $tightened;
+    unset($incomplete['hobbies']);
+    expect(fn () => lifecycleWithTestAuthority(maximums: $incomplete)->publish($this->owner, 1, $token))
+        ->toThrow(ValidationException::class)
+        ->and($state->refresh()->getRawOriginal())->toBe($before);
+
+    $republished = $lifecycle->publish($this->owner, 1, $token)->refresh();
+    expect($republished->publication_version)->toBe(2)
+        ->and($republished->desired_visibility)->toBe(['hobbies' => 'catalog', 'education' => 'owner_only'])
+        ->and($republished->snapshot['authorized_visibility']['hobbies'])->toBe('protected')
+        ->and($republished->snapshot['authorized_visibility']['education'])->toBe('owner_only')
+        ->and($republished->visibilityCeiling('hobbies', CvAudience::Catalog))->toBe(CvAudience::Protected)
+        ->and($draft->refresh()->answers)->toBe(lifecycleAnswers())
+        ->and($draft->lock_version)->toBe(1);
 });
 
 test('invalid republication preserves the old snapshot, version, and privacy restrictions', function () {

@@ -49,6 +49,18 @@ function cvVisibilityPublish(User $owner): CvPublication
     return cvVisibilityLifecycle()->publish($owner, 1, null)->refresh();
 }
 
+function cvVisibilityWithCatalogPreference(User $owner, bool $hasOwnerRestriction = false): CvPublication
+{
+    $state = cvVisibilityPublish($owner);
+    if ($hasOwnerRestriction) {
+        $state->setVisibilityPreferences(['hobbies' => 'owner_only'], cvVisibilityMaximums());
+    }
+    $state->setVisibilityPreferences(['hobbies' => 'catalog'], cvVisibilityMaximums());
+    $state->save();
+
+    return $state->refresh();
+}
+
 beforeEach(function () {
     Config::set('taaruf_cv_visibility.maximum_visibility', cvVisibilityMaximums());
     $this->owner = User::factory()->create(['name' => 'Nama Peserta', 'location' => 'Bandung']);
@@ -163,6 +175,90 @@ test('an owner can prepare optional preferences before a first publication', fun
         ->and($state->published_at)->toBeNull();
     $this->assertDatabaseEmpty('cv_drafts');
 });
+
+test('tightened policy presents consistent historical preferences without changing the snapshot', function (bool $hasOwnerRestriction) {
+    $state = cvVisibilityWithCatalogPreference($this->owner, $hasOwnerRestriction);
+    $before = $state->getRawOriginal();
+    $token = $state->stateToken();
+    Config::set('taaruf_cv_visibility.maximum_visibility', [...cvVisibilityMaximums(), 'hobbies' => 'protected']);
+
+    $this->actingAs($this->owner)->getJson(route('cv.visibility.edit'))->assertOk()
+        ->assertJsonPath('preferences.hobbies', 'protected')
+        ->assertJsonPath('fields.hobbies.desired_visibility', 'protected')
+        ->assertJsonPath('fields.hobbies.maximum_visibility', 'protected')
+        ->assertJsonPath('fields.hobbies.options', ['protected', 'owner_only'])
+        ->assertJsonPath('fields.hobbies.authorized_visibility', 'catalog')
+        ->assertJsonPath('fields.hobbies.effective_visibility', $hasOwnerRestriction ? 'owner_only' : 'protected')
+        ->assertJsonPath('state_token', $token);
+    expect($state->refresh()->getRawOriginal())->toBe($before);
+
+    Config::set('taaruf_cv_visibility.maximum_visibility', cvVisibilityMaximums());
+    $this->getJson(route('cv.visibility.edit'))->assertOk()
+        ->assertJsonPath('preferences.hobbies', 'catalog')
+        ->assertJsonPath('fields.hobbies.effective_visibility', $hasOwnerRestriction ? 'owner_only' : 'catalog')
+        ->assertJsonPath('state_token', $token);
+    expect($state->refresh()->getRawOriginal())->toBe($before);
+})->with([
+    'without an intervening owner restriction' => [false],
+    'with an accumulated owner restriction' => [true],
+]);
+
+test('a returned preference map accepts unrelated edits under a tighter policy', function (bool $restrictionOnly) {
+    $state = cvVisibilityWithCatalogPreference($this->owner);
+    $this->owner->update(['is_blocked' => $restrictionOnly]);
+    $before = $state->getRawOriginal();
+    $token = $state->stateToken();
+    Config::set('taaruf_cv_visibility.maximum_visibility', [...cvVisibilityMaximums(), 'hobbies' => 'protected']);
+    $read = $this->actingAs($this->owner)->getJson(route('cv.visibility.edit'))->assertOk()
+        ->assertJsonPath('restriction_only', $restrictionOnly)
+        ->assertJsonPath('state_token', $token);
+
+    $this->putJson(route('cv.visibility.update'), [
+        'state_token' => $token, 'preferences' => ['hobbies' => 'catalog'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('desired_visibility.hobbies');
+    $this->putJson(route('cv.visibility.update'), [
+        'state_token' => $token, 'preferences' => ['about' => 'owner_only'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('desired_visibility');
+    expect($state->refresh()->getRawOriginal())->toBe($before);
+
+    $saved = $this->putJson(route('cv.visibility.update'), [
+        'state_token' => $token, 'preferences' => [...$read->json('preferences'), 'education' => 'owner_only'],
+    ])->assertOk()
+        ->assertJsonPath('preferences.hobbies', 'protected')
+        ->assertJsonPath('fields.hobbies.effective_visibility', 'protected')
+        ->assertJsonPath('fields.education.effective_visibility', 'owner_only')
+        ->assertJsonPath('publication_version', 1);
+    $state->refresh();
+    expect($state->getRawOriginal('snapshot'))->toBe($before['snapshot'])
+        ->and($state->visibility_restrictions)->toBe(['hobbies' => 'protected', 'education' => 'owner_only']);
+    $after = $state->getRawOriginal();
+
+    Config::set('taaruf_cv_visibility.maximum_visibility', cvVisibilityMaximums());
+    $this->getJson(route('cv.visibility.edit'))->assertOk()
+        ->assertJsonPath('fields.hobbies.effective_visibility', 'protected');
+    $this->putJson(route('cv.visibility.update'), [
+        'state_token' => $token, 'preferences' => ['hobbies' => 'catalog', 'education' => 'owner_only'],
+    ])->assertConflict()->assertJsonValidationErrors('visibility_conflict');
+    expect($state->refresh()->getRawOriginal())->toBe($after);
+
+    $widened = $this->putJson(route('cv.visibility.update'), [
+        'state_token' => $saved->json('state_token'), 'preferences' => ['hobbies' => 'catalog', 'education' => 'owner_only'],
+    ]);
+    if ($restrictionOnly) {
+        $widened->assertForbidden();
+        expect($state->refresh()->getRawOriginal())->toBe($after);
+    } else {
+        $widened->assertOk()
+            ->assertJsonPath('fields.hobbies.desired_visibility', 'catalog')
+            ->assertJsonPath('fields.hobbies.effective_visibility', 'protected')
+            ->assertJsonPath('fields.hobbies.expansion_requires_republication', true);
+        expect($state->refresh()->visibility_restrictions)
+            ->toBe(['hobbies' => 'protected', 'education' => 'owner_only']);
+    }
+})->with([
+    'eligible author' => [false],
+    'restriction-only author' => [true],
+]);
 
 test('failed token and preference validation preserve the previous privacy state', function () {
     $token = $this->actingAs($this->owner)->putJson(route('cv.visibility.update'), [
