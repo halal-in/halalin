@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers\Cv;
+
+use App\Actions\Cv\SaveCvDraft;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Cv\SaveCvDraftRequest;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Log;
+
+class CvDraftController extends Controller
+{
+    public function edit(Request $request): JsonResponse
+    {
+        // The browser view will be enabled when the owner editor is integrated.
+        abort_unless($request->expectsJson(), 404);
+
+        $user = $request->user();
+        $draft = $user->cvDraft()->first();
+
+        return response()->json([
+            'schema' => ['sections' => Config::array('taaruf_cv.sections')],
+            'profile' => ['displayName' => $user->name, 'city' => $user->location],
+            'draft' => [
+                'answers' => (object) ($draft->answers ?? []),
+                'lock_version' => $draft->lock_version ?? 0,
+                'updated_at' => $draft?->updated_at?->toISOString(),
+            ],
+        ]);
+    }
+
+    public function update(SaveCvDraftRequest $request, SaveCvDraft $save): Response|RedirectResponse|JsonResponse
+    {
+        try {
+            $saved = $save->handle($request->user(), $request->answers(), $request->integer('lock_version'));
+        } catch (QueryException) {
+            // Laravel's query exception message may include private SQL bindings.
+            Log::error('Private CV draft storage failed.');
+            abort(503, __('The draft could not be saved. Please try again.'));
+        }
+
+        if ($saved) {
+            return $request->expectsJson() ? response()->noContent() : to_route('cv.edit', status: 303);
+        }
+
+        $message = __('The draft changed. Reload the latest version before saving again.');
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message, 'errors' => ['draft_conflict' => [$message]]], 409);
+        }
+
+        return to_route('cv.edit', status: 303)->withErrors(['draft_conflict' => $message]);
+    }
+}

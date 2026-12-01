@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         $middleware->trimStrings(except: ['policies.*.version']);
+        // Blank CV answers clear a field, while explicit null values are invalid.
+        $middleware->convertEmptyStringsToNull(except: [
+            fn (Request $request) => $request->isMethod('PUT') && $request->is('cv/draft'),
+        ]);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureEmailIsVerified::class);
 
         $middleware->web(append: [
