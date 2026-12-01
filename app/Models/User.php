@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -110,6 +111,24 @@ class User extends Authenticatable implements MustVerifyEmail
     public function policyConsents(): HasMany
     {
         return $this->hasMany(PolicyConsent::class);
+    }
+
+    /** @return HasOne<PendampingInvitation, $this> */
+    public function pendampingInvitation(): HasOne
+    {
+        return $this->hasOne(PendampingInvitation::class, 'participant_id');
+    }
+
+    /** @return HasOne<PendampingAssociation, $this> */
+    public function pendampingAssociation(): HasOne
+    {
+        return $this->hasOne(PendampingAssociation::class, 'participant_id');
+    }
+
+    /** @return HasMany<PendampingAssociation, $this> */
+    public function pendampingAssignments(): HasMany
+    {
+        return $this->hasMany(PendampingAssociation::class, 'pendamping_id');
     }
 
     /** @return BelongsTo<Role, $this> */
