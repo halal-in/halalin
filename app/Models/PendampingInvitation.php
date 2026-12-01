@@ -2,11 +2,18 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property string $credential_digest
+ * @property string $recipient_email_fingerprint
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $expires_at
+ */
 #[Fillable(['recipient_email_fingerprint', 'credential_digest', 'created_at', 'expires_at'])]
 #[Hidden(['recipient_email_fingerprint', 'credential_digest'])]
 class PendampingInvitation extends Model
