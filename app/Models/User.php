@@ -6,11 +6,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -34,7 +36,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'is_verified',
     'age',
     'location',
-    'is_blocked'
+    'is_blocked',
+    'gender',
+    'occupation',
 ])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
@@ -58,11 +62,16 @@ class User extends Authenticatable
         ];
     }
 
-    public function role() {
+    /**
+     * @return BelongsTo<Role, $this>
+     */
+    public function role(): BelongsTo
+    {
         return $this->belongsTo(Role::class, 'role_id');
     }
 
-    public function userPhotos() {
+    public function userPhotos()
+    {
         return $this->hasMany(UserPhoto::class, 'user_id');
     }
 
@@ -71,7 +80,10 @@ class User extends Authenticatable
         return $this->hasMany(Guardian::class, 'user_id');
     }
 
-    public function guardian()
+    /**
+     * @return HasOne<Guardian, $this>
+     */
+    public function guardian(): HasOne
     {
         return $this->hasOne(Guardian::class, 'ward_user_id');
     }

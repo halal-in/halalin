@@ -57,6 +57,44 @@ class InterestPolicy
     }
 
     /**
+     * Determine whether the user may send a new interest.
+     */
+    public function create(User $user): bool
+    {
+        return $user->role?->name === 'candidate'
+            && $user->is_verified
+            && ! $user->is_blocked;
+    }
+
+    /**
+     * Determine whether the user can view the interest as one of its candidates.
+     */
+    public function viewAsCandidate(User $user, Interest $interest): bool
+    {
+        return in_array($user->id, [$interest->sender_id, $interest->receiver_id], true);
+    }
+
+    /**
+     * Determine whether the receiver can still accept or decline the interest.
+     */
+    public function respond(User $user, Interest $interest): bool
+    {
+        return $user->id === $interest->receiver_id
+            && $interest->isAwaitingResponse()
+            && ! $interest->isResponseExpired();
+    }
+
+    /**
+     * Determine whether the sender can still cancel the interest.
+     */
+    public function cancel(User $user, Interest $interest): bool
+    {
+        return $user->id === $interest->sender_id
+            && $interest->isAwaitingResponse()
+            && ! $interest->isResponseExpired();
+    }
+
+    /**
      * Check whether the user is a guardian of either candidate in the interest.
      */
     private function isGuardianOfInterest(User $user, Interest $interest): bool

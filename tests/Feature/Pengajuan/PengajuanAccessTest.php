@@ -1,0 +1,127 @@
+<?php
+
+use App\Models\Guardian;
+use App\Models\Interest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+dataset('endpoints', [
+    'index' => ['get', 'index'],
+    'create' => ['get', 'create'],
+    'show' => ['get', 'show'],
+    'store' => ['post', 'store'],
+    'accept' => ['post', 'accept'],
+    'decline' => ['post', 'decline'],
+    'cancel' => ['post', 'cancel'],
+]);
+
+beforeEach(function () {
+    $this->withoutVite();
+    config(['inertia.ssr.enabled' => false]);
+
+    $this->sender = User::factory()->candidate()->male()->create();
+    $this->receiver = User::factory()->candidate()->female()->create();
+    $this->interest = Interest::create([
+        'sender_id' => $this->sender->id,
+        'receiver_id' => $this->receiver->id,
+        'status' => Interest::STATUS_JEDA,
+        'current_stage' => 1,
+        'sender_approved_at' => now(),
+        'response_expires_at' => now()->addDays(config('taaruf.response_deadline_days')),
+    ]);
+    $this->urlFor = fn (string $name) => match ($name) {
+        'index', 'store' => route("pengajuan.{$name}"),
+        'create' => route('pengajuan.create', $this->receiver),
+        default => route("pengajuan.{$name}", $this->interest),
+    };
+});
+
+test('guests are redirected to login', function (string $method, string $name) {
+    $this->{$method}(($this->urlFor)($name))->assertRedirect(route('login'));
+})->with('endpoints');
+
+test('guardians are forbidden even for their own ward', function (string $method, string $name) {
+    $guardian = User::factory()->guardian()->create();
+    Guardian::create(['user_id' => $guardian->id, 'ward_user_id' => $this->receiver->id]);
+
+    $this->actingAs($guardian)->{$method}(($this->urlFor)($name))->assertForbidden();
+})->with('endpoints');
+
+test('other candidates are forbidden', function (string $method, string $name) {
+    $other = User::factory()->candidate()->create();
+
+    $this->actingAs($other)->{$method}(($this->urlFor)($name))->assertForbidden();
+})->with([
+    ['get', 'show'],
+    ['post', 'accept'],
+    ['post', 'decline'],
+    ['post', 'cancel'],
+]);
+
+test('both candidates can view the interest in their own mode', function () {
+    $this->actingAs($this->sender)->get(($this->urlFor)('show'))
+        ->assertOk()->assertInertia(fn ($page) => $page->component('pengajuan/show')->where('mode', 'sent'));
+
+    $this->actingAs($this->receiver)->get(($this->urlFor)('show'))
+        ->assertOk()->assertInertia(fn ($page) => $page->component('pengajuan/show')->where('mode', 'incoming'));
+});
+
+test('only the receiver can respond and only the sender can cancel', function (string $name, string $allowed, string $denied) {
+    $this->actingAs($this->{$denied})->post(($this->urlFor)($name))->assertForbidden();
+    $this->actingAs($this->{$allowed})->post(($this->urlFor)($name))->assertStatus(501);
+})->with([
+    ['accept', 'receiver', 'sender'],
+    ['decline', 'receiver', 'sender'],
+    ['cancel', 'sender', 'receiver'],
+]);
+
+test('an expired interest can no longer be answered', function (string $name) {
+    $this->interest->update(['response_expires_at' => now()->subSecond()]);
+
+    $this->actingAs($this->receiver)->post(($this->urlFor)($name))->assertForbidden();
+})->with(['accept', 'decline']);
+
+test('an answered interest can no longer be answered or cancelled', function (string $name, string $actor) {
+    $this->interest->update(['receiver_approved_at' => now()]);
+
+    $this->actingAs($this->{$actor})->post(($this->urlFor)($name))->assertForbidden();
+})->with([
+    ['accept', 'receiver'],
+    ['decline', 'receiver'],
+    ['cancel', 'sender'],
+]);
+
+test('sending requires a verified and unblocked candidate', function (array $attributes, int $status) {
+    $user = User::factory()->candidate()->create($attributes);
+
+    $this->actingAs($user)->post(route('pengajuan.store'), ['receiver_id' => $this->receiver->id])
+        ->assertStatus($status);
+    $this->actingAs($user)->get(($this->urlFor)('create'))->assertStatus($status);
+})->with([
+    'boleh' => [[], 501],
+    'belum terverifikasi' => [['is_verified' => false], 403],
+    'diblokir' => [['is_blocked' => true], 403],
+]);
+
+test('cancelling an overdue interest is forbidden and recorded as expired', function () {
+    $this->interest->update(['response_expires_at' => now()->subSecond()]);
+
+    $this->actingAs($this->sender)->post(($this->urlFor)('cancel'), ['end_reason' => 'Batal.'])->assertForbidden();
+
+    $interest = $this->interest->refresh();
+    expect($interest->status)->toBe(Interest::STATUS_BERHENTI)
+        ->and($interest->end_type)->toBe(Interest::END_EXPIRED)
+        ->and($interest->ended_at)->not->toBeNull()
+        ->and($interest->ended_by)->toBeNull()
+        ->and($interest->end_reason)->toBeNull();
+});
+
+test('the cancel policy itself rejects an overdue interest', function () {
+    expect($this->sender->can('cancel', $this->interest))->toBeTrue();
+
+    $this->interest->response_expires_at = now()->subSecond();
+
+    expect($this->sender->can('cancel', $this->interest))->toBeFalse();
+});
