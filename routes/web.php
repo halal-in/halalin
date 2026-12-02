@@ -1,12 +1,9 @@
 <?php
 
 use App\Http\Controllers\ChatController;
-<<<<<<< HEAD
 use App\Http\Controllers\TaarufStatusController;
-=======
 use App\Http\Controllers\GuardianPortalController;
 use Illuminate\Support\Facades\Route;
->>>>>>> fe603f4896480f4120d99d72107843078b787ea8
 
 Route::inertia('/', 'welcome')->name('home');
 

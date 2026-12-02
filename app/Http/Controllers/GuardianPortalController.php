@@ -124,7 +124,6 @@ class GuardianPortalController extends Controller
 
     public function approve(ApproveInterestRequest $request, Interest $interest): RedirectResponse
     {
-<<<<<<< HEAD
         if ($interest->current_stage === 4) {
             $interest->stage4_receiver_guardian_approved_at = now();
             $interest->save();
@@ -151,34 +150,6 @@ class GuardianPortalController extends Controller
                 ['interest_id' => $interest->id],
                 ['status' => 'unlocked']
             );
-=======
-        $user = $request->user();
-        $wardIds = Guardian::where('user_id', $user->id)->pluck('ward_user_id');
-        $isSenderSide = $wardIds->contains($interest->sender_id);
-
-        if ((int) $interest->current_stage === 4) {
-            if ($isSenderSide) {
-                $interest->stage4_sender_guardian_approved_at = now();
-            } else {
-                $interest->stage4_receiver_guardian_approved_at = now();
-            }
-            $interest->save();
-        } else {
-            if ($isSenderSide) {
-                $interest->sender_guardian_approved_at = now();
-            } else {
-                $interest->receiver_guardian_approved_at = now();
-            }
-            $interest->save();
-
-            if ($interest->isFourPartyApproved()) {
-                $interest->update([
-                    'status' => 'LANJUT',
-                    'current_stage' => max(2, (int) $interest->current_stage),
-                ]);
-                ChatRoom::where('interest_id', $interest->id)->update(['status' => 'unlocked']);
-            }
->>>>>>> fe603f4896480f4120d99d72107843078b787ea8
         }
 
         return back()->with('success', 'Restu dan persetujuan wali berhasil dicatat.');

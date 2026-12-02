@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { CheckCircle2, Clock, Lock } from 'lucide-react';
 import { useState } from 'react';
-import { approve, pause } from '@/routes/guardian/interests';
+import { approve } from '@/routes/guardian/interests';
 import type {
     ApprovalPartyStatus,
     GuardianInterestItem,
@@ -88,7 +88,7 @@ export function FourPartyApprovalCard({
     return (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             {/* Kolom Kiri: Progress & Daftar 4 Pihak */}
-            <div className="rounded-2xl border border-[#E1E7DF] bg-white p-4 sm:p-6 lg:col-span-8">
+            <div className="rounded-2xl border border-border bg-white p-4 sm:p-6 lg:col-span-8">
                 <div className="flex items-center justify-between gap-4">
                     <h2 className="text-sm font-semibold text-[#1E322B]">
                         Persetujuan bersama
@@ -99,7 +99,7 @@ export function FourPartyApprovalCard({
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#E1E7DF]">
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border">
                     <div
                         className="h-full rounded-full bg-[#125B44] transition-all duration-300"
                         style={{ width: `${progressPercent}%` }}
@@ -199,7 +199,7 @@ export function FourPartyApprovalCard({
                         </div>
                     </div>
                 ) : (
-                    <div className="rounded-2xl border border-[#E1E7DF] bg-white p-5 text-xs text-gray-600">
+                    <div className="rounded-2xl border border-border bg-white p-5 text-xs text-gray-600">
                         {interest.status === 'BERHENTI'
                             ? 'Sesi ta’aruf ini telah dihentikan.'
                             : 'Restu Anda sebagai Wali telah tercatat.'}
