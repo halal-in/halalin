@@ -94,7 +94,7 @@ export default function GuardianPortal() {
                 />
 
                 {!activeInterest ? (
-                    <div className="rounded-2xl border border-[#E1E7DF] bg-white px-6 py-14 text-center text-sm text-gray-500">
+                    <div className="rounded-2xl border border-border bg-white px-6 py-14 text-center text-sm text-gray-500">
                         Belum ada pengajuan atau sesi ta’aruf aktif dari anggota
                         keluarga yang Anda dampingi.
                     </div>

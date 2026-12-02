@@ -112,7 +112,6 @@ class Interest extends Model
             && ! is_null($this->receiver_guardian_approved_at);
     }
 
-<<<<<<< HEAD
     public function isStage4FourPartyApproved(): bool
     {
         return !is_null($this->stage4_sender_approved_at)
@@ -120,8 +119,7 @@ class Interest extends Model
             && !is_null($this->stage4_sender_guardian_approved_at)
             && !is_null($this->stage4_receiver_guardian_approved_at);
     }
-}
-=======
+
     /**
      * Pengajuan masih menunggu jawaban calon penerima.
      */
@@ -213,4 +211,3 @@ class Interest extends Model
             ->where('response_expires_at', '<=', now());
     }
 }
->>>>>>> d134e818539f4bf3167f9c5a4ff6e0ccbb89f46f
