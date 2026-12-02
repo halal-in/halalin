@@ -3,6 +3,9 @@
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\TaarufStatusController;
 use App\Http\Controllers\GuardianPortalController;
+use App\Http\Controllers\Pengajuan\IncomingInterestController;
+use App\Http\Controllers\Pengajuan\PengajuanController;
+use App\Http\Controllers\Pengajuan\SentInterestController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -22,6 +25,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/interests/{interest}/advance-stage', [GuardianPortalController::class, 'advanceStage'])->name('interests.advance-stage');
         Route::post('/chat-rooms/{chatRoom}/guidance', [GuardianPortalController::class, 'sendGuidance'])->name('chat.guidance');
         Route::post('/interests/{interest}/terminate', [GuardianPortalController::class, 'terminate'])->name('interests.terminate');
+    });
+
+    Route::middleware('role:candidate')->prefix('pengajuan')->name('pengajuan.')->group(function () {
+        Route::get('/', [PengajuanController::class, 'index'])->name('index');
+        Route::get('/konfirmasi/{user}', [SentInterestController::class, 'create'])->whereNumber('user')->name('create');
+        Route::get('/{interest}', [PengajuanController::class, 'show'])->whereNumber('interest')->name('show');
+        Route::post('/', [SentInterestController::class, 'store'])->name('store');
+        Route::post('/{interest}/accept', [IncomingInterestController::class, 'accept'])->whereNumber('interest')->name('accept');
+        Route::post('/{interest}/decline', [IncomingInterestController::class, 'decline'])->whereNumber('interest')->name('decline');
+        Route::post('/{interest}/cancel', [SentInterestController::class, 'cancel'])->whereNumber('interest')->name('cancel');
     });
     
     Route::prefix('taaruf')->name('taaruf.')->group(function () {
