@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -8,96 +8,22 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
-import { home, register } from '@/routes';
+import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
+import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    canRegister: boolean;
 };
 
-function ZawjanWordmark({
-    className,
-    inverse = false,
-}: {
-    className?: string;
-    inverse?: boolean;
-}) {
-    return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight',
-                inverse ? 'text-white' : 'text-[#093721]',
-                className,
-            )}
-        >
-            <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-                <rect
-                    width="32"
-                    height="32"
-                    rx="8"
-                    fill="currentColor"
-                    className={inverse ? 'text-white/15' : 'text-[#137547]'}
-                />
-                <path
-                    d="M10 10h12L10 22h12"
-                    stroke="#fff"
-                    strokeWidth="2.6"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-            </svg>
-            Zawjan
-        </span>
-    );
-}
-
-function LoginAuthLayout({ children }: { children: ReactNode }) {
-    return (
-        <div className="min-h-dvh bg-[#F8FAFC] text-[#0F172A]">
-            <div className="mx-auto grid min-h-dvh max-w-6xl lg:grid-cols-2">
-                <div className="hidden flex-col justify-between bg-[#093721] p-10 text-white lg:flex">
-                    <Link
-                        href={home()}
-                        className="inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-white/40 focus-visible:outline-none"
-                    >
-                        <ZawjanWordmark inverse />
-                    </Link>
-                    <div>
-                        <p className="font-serif text-4xl leading-tight text-white">
-                            Saling mengenal, dengan tenang.
-                        </p>
-                        <p className="mt-3 text-white/75">
-                            Hangat · Terjaga · Terarah
-                        </p>
-                    </div>
-                    <p className="text-sm text-white/60">
-                        Zawjan tidak melangsungkan akad nikah dan bukan layanan
-                        KUA.
-                    </p>
-                </div>
-
-                <main
-                    id="main"
-                    className="flex flex-col px-4 py-8 sm:px-8 lg:justify-center lg:px-14"
-                >
-                    <Link
-                        href={home()}
-                        className="mb-8 inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none lg:hidden"
-                    >
-                        <ZawjanWordmark />
-                    </Link>
-                    <div className="mx-auto w-full max-w-md">{children}</div>
-                </main>
-            </div>
-        </div>
-    );
-}
-
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    canRegister,
+}: Props) {
     return (
         <>
             <Head title="Masuk" />
@@ -139,7 +65,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="email"
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="email"
                                     inputMode="email"
                                     placeholder="nama@contoh.id"
@@ -161,7 +86,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                         <TextLink
                                             href={request()}
                                             className="ml-auto text-sm font-medium text-[#137547] no-underline hover:underline"
-                                            tabIndex={5}
                                         >
                                             Lupa kata sandi?
                                         </TextLink>
@@ -171,7 +95,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                     id="password"
                                     name="password"
                                     required
-                                    tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Kata sandi"
                                     aria-invalid={Boolean(errors.password)}
@@ -184,7 +107,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <Checkbox
                                     id="remember"
                                     name="remember"
-                                    tabIndex={3}
                                     className="size-4 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
                                 />
                                 <Label
@@ -199,7 +121,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                 type="submit"
                                 size="lg"
                                 className="mt-1 min-h-[44px] w-full rounded-[12px] bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
-                                tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
                             >
@@ -208,16 +129,17 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <p className="mt-1 text-sm text-[#475569]">
-                            Belum punya akun?{' '}
-                            <TextLink
-                                href={register()}
-                                tabIndex={6}
-                                className="font-semibold text-[#137547] no-underline hover:underline"
-                            >
-                                Daftar
-                            </TextLink>
-                        </p>
+                        {canRegister && (
+                            <p className="mt-1 text-sm text-[#475569]">
+                                Belum punya akun?{' '}
+                                <TextLink
+                                    href={register()}
+                                    className="font-semibold text-[#137547] no-underline hover:underline"
+                                >
+                                    Daftar
+                                </TextLink>
+                            </p>
+                        )}
                     </>
                 )}
             </Form>
@@ -225,4 +147,4 @@ export default function Login({ status, canResetPassword }: Props) {
     );
 }
 
-Login.layout = (page: ReactNode) => <LoginAuthLayout>{page}</LoginAuthLayout>;
+Login.layout = (page: ReactNode) => <ZawjanAuthLayout>{page}</ZawjanAuthLayout>;

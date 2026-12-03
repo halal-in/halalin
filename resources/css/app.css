@@ -14,9 +14,10 @@
         'Noto Color Emoji';
 
     --font-serif:
-        'Playfair Display', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+        'Playfair Display', ui-serif, Georgia, Cambria, 'Times New Roman',
+        Times, serif;
 
-    --border: #E1E7DF;
+    --border: #e1e7df;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -147,13 +148,23 @@
     }
 }
 
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-textarea:-webkit-autofill,
-select:-webkit-autofill {
+.zawjan-auth {
     color-scheme: light;
+}
+
+.zawjan-auth input:-webkit-autofill {
     -webkit-text-fill-color: #093721;
     -webkit-box-shadow: 0 0 0px 1000px #f2f9f5 inset;
-    transition: background-color 5000s ease-in-out 0s;
+}
+
+.zawjan-auth [data-password-toggle] {
+    color: #64748b;
+}
+
+.zawjan-auth [data-password-toggle]:hover {
+    color: #0f172a;
+}
+
+.zawjan-auth [data-password-toggle]:focus-visible {
+    --tw-ring-color: #137547;
 }

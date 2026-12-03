@@ -2,12 +2,30 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
 
     $response->assertOk();
+});
+
+test('login advertises registration only when policies are available', function () {
+    $this->skipUnlessFortifyHas(Features::registration());
+
+    config(['registration.policies' => []]);
+    $this->get(route('login'))->assertInertia(fn (Assert $page) => $page
+        ->component('auth/login')
+        ->where('canRegister', false));
+
+    config(['registration.policies' => array_fill_keys(
+        ['terms_of_service', 'privacy_policy', 'taaruf_acknowledgement'],
+        ['version' => 'test-version', 'url' => 'https://example.test/policy', 'status' => 'approved'],
+    )]);
+    $this->get(route('login'))->assertInertia(fn (Assert $page) => $page
+        ->component('auth/login')
+        ->where('canRegister', true));
 });
 
 test('users can authenticate using the login screen', function () {
