@@ -12,7 +12,7 @@
         'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
-    
+
     --font-serif:
         'Playfair Display', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 
@@ -145,4 +145,15 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+    color-scheme: light;
+    -webkit-text-fill-color: #093721;
+    -webkit-box-shadow: 0 0 0px 1000px #f2f9f5 inset;
+    transition: background-color 5000s ease-in-out 0s;
 }
