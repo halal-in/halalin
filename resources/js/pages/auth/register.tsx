@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -8,12 +8,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
 import { cn } from '@/lib/utils';
-import { home, login } from '@/routes';
+import { login } from '@/routes';
 import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
+    policies: Record<string, { version: string; url: string }>;
 };
 
 type RegisterRole = 'user' | 'wali';
@@ -23,99 +25,74 @@ const ROLE_OPTIONS: ReadonlyArray<{
     label: string;
     hint: string;
 }> = [
-        {
-            value: 'user',
-            label: "Peserta ta'aruf",
-            hint: 'Mencari calon pasangan untuk menikah (minimal usia 19 tahun).',
-        },
-        {
-            value: 'wali',
-            label: 'Pendamping',
-            hint: 'Orang dewasa terpercaya yang mendampingi peserta (minimal usia 18 tahun).',
-        },
-    ];
+    {
+        value: 'user',
+        label: "Peserta ta'aruf",
+        hint: 'Mencari calon pasangan untuk menikah (minimal usia 19 tahun).',
+    },
+    {
+        value: 'wali',
+        label: 'Pendamping Ta’aruf',
+        hint: 'Orang dewasa terpercaya yang mendampingi peserta (minimal usia 18 tahun).',
+    },
+];
 
-function ZawjanWordmark({
-    className,
-    inverse = false,
-}: {
-    className?: string;
-    inverse?: boolean;
-}) {
-    return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight',
-                inverse ? 'text-white' : 'text-[#093721]',
-                className,
-            )}
-        >
-            <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-                <rect
-                    width="32"
-                    height="32"
-                    rx="8"
-                    fill="currentColor"
-                    className={inverse ? 'text-white/15' : 'text-[#137547]'}
-                />
-                <path
-                    d="M10 10h12L10 22h12"
-                    stroke="#fff"
-                    strokeWidth="2.6"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-            </svg>
-            Zawjan
-        </span>
-    );
+const POLICY_COPY: Record<string, { title: string; acknowledgement: string }> =
+    {
+        terms_of_service: {
+            title: 'Ketentuan Layanan',
+            acknowledgement: 'Saya menyetujui Ketentuan Layanan.',
+        },
+        privacy_policy: {
+            title: 'Pemberitahuan Privasi',
+            acknowledgement: 'Saya telah membaca Pemberitahuan Privasi.',
+        },
+        taaruf_acknowledgement: {
+            title: 'Pernyataan Tujuan Ta’aruf',
+            acknowledgement:
+                'Saya memahami bahwa ta’aruf ditujukan untuk pernikahan.',
+        },
+    };
+
+const REQUIRED_CHARACTERS: Record<string, string> = {
+    lower: 'huruf kecil',
+    upper: 'huruf besar',
+    digit: 'angka',
+    special: 'simbol',
+};
+
+function passwordHintFor(passwordRules: string): string {
+    const rules = passwordRules.split(';').map((rule) => rule.trim());
+    const minimum = rules
+        .find((rule) => rule.startsWith('minlength: '))
+        ?.slice(11);
+    const maximum = rules
+        .find((rule) => rule.startsWith('maxlength: '))
+        ?.slice(11);
+    const characters = Object.entries(REQUIRED_CHARACTERS)
+        .filter(([rule]) => rules.includes('required: ' + rule))
+        .map(([, label]) => label);
+
+    return [
+        minimum && 'Minimal ' + minimum + ' karakter.',
+        maximum && 'Maksimal ' + maximum + ' karakter.',
+        characters.length > 0 &&
+            'Gunakan ' + new Intl.ListFormat('id').format(characters) + '.',
+    ]
+        .filter(Boolean)
+        .join(' ');
 }
 
-function RegisterAuthLayout({ children }: { children: ReactNode }) {
-    return (
-        <div className="min-h-dvh bg-[#F8FAFC] text-[#0F172A]">
-            <div className="mx-auto grid min-h-dvh max-w-6xl lg:grid-cols-2">
-                <div className="hidden flex-col justify-between bg-[#093721] p-10 text-white lg:flex">
-                    <Link
-                        href={home()}
-                        className="inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-white/40 focus-visible:outline-none"
-                    >
-                        <ZawjanWordmark inverse />
-                    </Link>
-                    <div>
-                        <p className="font-serif text-4xl leading-tight text-white">
-                            Saling mengenal, dengan tenang.
-                        </p>
-                        <p className="mt-3 text-white/75">
-                            Hangat · Terjaga · Terarah
-                        </p>
-                    </div>
-                    <p className="text-sm text-white/60">
-                        Zawjan tidak melangsungkan akad nikah dan bukan layanan
-                        KUA.
-                    </p>
-                </div>
-
-                <main
-                    id="main"
-                    className="flex flex-col px-4 py-8 sm:px-8 lg:justify-center lg:px-14"
-                >
-                    <Link
-                        href={home()}
-                        className="mb-8 inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none lg:hidden"
-                    >
-                        <ZawjanWordmark />
-                    </Link>
-                    <div className="mx-auto w-full max-w-md">{children}</div>
-                </main>
-            </div>
-        </div>
-    );
-}
-
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, policies }: Props) {
     const [role, setRole] = useState<RegisterRole>('user');
+    const policyEntries = Object.entries(policies);
+    const policyVersions = JSON.stringify(
+        policyEntries.map(([identifier, policy]) => [
+            identifier,
+            policy.version,
+        ]),
+    );
+    const passwordHint = passwordHintFor(passwordRules);
 
     return (
         <>
@@ -138,305 +115,356 @@ export default function Register({ passwordRules }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
-                                <div className="grid gap-5">
-                                    <fieldset className="grid gap-2">
-                                        <legend className="text-sm font-medium text-[#0F172A]">
-                                            Saya mendaftar sebagai
-                                        </legend>
-                                        <div className="grid gap-2.5 sm:grid-cols-2">
-                                            {ROLE_OPTIONS.map((option) => {
-                                                const selected = role === option.value;
-                                                return (
-                                                    <label
-                                                        key={option.value}
-                                                        className={cn(
-                                                            'flex min-h-[44px] cursor-pointer items-start gap-3 rounded-[12px] border p-3 transition-colors',
-                                                            selected
-                                                                ? 'border-[#137547] bg-[#E8F5EE]'
-                                                                : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8]',
-                                                        )}
-                                                    >
-                                                        <input
-                                                            type="radio"
-                                                            name="role"
-                                                            value={option.value}
-                                                            checked={selected}
-                                                            onChange={() =>
-                                                                setRole(option.value)
-                                                            }
-                                                            required
-                                                            className="mt-0.5 size-4 shrink-0 accent-[#137547]"
-                                                        />
-                                                        <span className="min-w-0">
-                                                            <span className="block text-sm font-semibold text-[#0F172A]">
-                                                                {option.label}
-                                                            </span>
-                                                            <span className="mt-0.5 block text-xs leading-relaxed text-[#475569]">
-                                                                {option.hint}
-                                                            </span>
-                                                        </span>
-                                                    </label>
-                                                );
-                                            })}
-                                        </div>
-                                        <InputError message={errors.role} />
-                                    </fieldset>
-
-                                    <div className="grid gap-1.5">
-                                        <Label
-                                            htmlFor="name"
-                                            className="text-sm font-medium text-[#0F172A]"
-                                        >
-                                            Nama lengkap
-                                        </Label>
-                                        <Input
-                                            id="name"
-                                            type="text"
-                                            name="name"
-                                            required
-                                            autoFocus
-                                            tabIndex={1}
-                                            autoComplete="name"
-                                            placeholder="Nama lengkap Anda"
-                                            aria-invalid={Boolean(errors.name)}
-                                            className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
-                                        />
-                                        <InputError message={errors.name} />
-                                    </div>
-
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="email"
-                                                className="text-sm font-medium text-[#0F172A]"
+                        <div className="grid gap-5">
+                            <fieldset className="grid gap-2">
+                                <legend className="text-sm font-medium text-[#0F172A]">
+                                    Saya mendaftar sebagai
+                                </legend>
+                                <div className="grid gap-2.5 sm:grid-cols-2">
+                                    {ROLE_OPTIONS.map((option) => {
+                                        const selected = role === option.value;
+                                        return (
+                                            <label
+                                                key={option.value}
+                                                className={cn(
+                                                    'flex min-h-[44px] cursor-pointer items-start gap-3 rounded-[12px] border p-3 transition-colors',
+                                                    selected
+                                                        ? 'border-[#137547] bg-[#E8F5EE]'
+                                                        : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8]',
+                                                )}
                                             >
-                                                Email
-                                            </Label>
-                                            <Input
-                                                id="email"
-                                                type="email"
-                                                name="email"
-                                                required
-                                                tabIndex={2}
-                                                autoComplete="email"
-                                                inputMode="email"
-                                                placeholder="nama@contoh.id"
-                                                aria-invalid={Boolean(errors.email)}
-                                                className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                                <input
+                                                    type="radio"
+                                                    name="role"
+                                                    aria-invalid={Boolean(
+                                                        errors.role,
+                                                    )}
+                                                    aria-describedby={
+                                                        errors.role
+                                                            ? 'register-role-error'
+                                                            : undefined
+                                                    }
+                                                    value={option.value}
+                                                    checked={selected}
+                                                    onChange={() =>
+                                                        setRole(option.value)
+                                                    }
+                                                    required
+                                                    className="mt-0.5 size-4 shrink-0 accent-[#137547]"
+                                                />
+                                                <span className="min-w-0">
+                                                    <span className="block text-sm font-semibold text-[#0F172A]">
+                                                        {option.label}
+                                                    </span>
+                                                    <span className="mt-0.5 block text-xs leading-relaxed text-[#475569]">
+                                                        {option.hint}
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                                <InputError
+                                    id="register-role-error"
+                                    message={errors.role}
+                                    role="alert"
+                                    className="dark:text-red-700"
+                                />
+                            </fieldset>
+
+                            <div className="grid gap-1.5">
+                                <Label
+                                    htmlFor="name"
+                                    className="text-sm font-medium text-[#0F172A]"
+                                >
+                                    Nama lengkap
+                                </Label>
+                                <Input
+                                    id="name"
+                                    type="text"
+                                    name="name"
+                                    required
+                                    autoFocus
+                                    autoComplete="name"
+                                    placeholder="Nama lengkap Anda"
+                                    aria-invalid={Boolean(errors.name)}
+                                    aria-describedby={
+                                        errors.name
+                                            ? 'register-name-error'
+                                            : undefined
+                                    }
+                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                />
+                                <InputError
+                                    id="register-name-error"
+                                    message={errors.name}
+                                    role="alert"
+                                    className="dark:text-red-700"
+                                />
+                            </div>
+
+                            <div className="grid gap-1.5">
+                                <Label
+                                    htmlFor="email"
+                                    className="text-sm font-medium text-[#0F172A]"
+                                >
+                                    Email
+                                </Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    required
+                                    autoComplete="email"
+                                    inputMode="email"
+                                    placeholder="nama@contoh.id"
+                                    aria-invalid={Boolean(errors.email)}
+                                    aria-describedby={
+                                        errors.email
+                                            ? 'register-email-error'
+                                            : undefined
+                                    }
+                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                />
+                                <InputError
+                                    id="register-email-error"
+                                    message={errors.email}
+                                    role="alert"
+                                    className="dark:text-red-700"
+                                />
+                            </div>
+
+                            <div className="grid gap-1.5">
+                                <Label
+                                    htmlFor="date_of_birth"
+                                    className="text-sm font-medium text-[#0F172A]"
+                                >
+                                    Tanggal lahir
+                                </Label>
+                                <Input
+                                    id="date_of_birth"
+                                    type="date"
+                                    name="date_of_birth"
+                                    required
+                                    autoComplete="bday"
+                                    aria-describedby={
+                                        errors.date_of_birth
+                                            ? 'date_of_birth-hint register-date_of_birth-error'
+                                            : 'date_of_birth-hint'
+                                    }
+                                    aria-invalid={Boolean(errors.date_of_birth)}
+                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                />
+                                <p
+                                    id="date_of_birth-hint"
+                                    className="text-xs text-[#64748B]"
+                                >
+                                    Peserta minimal 19 tahun dan pendamping
+                                    minimal 18 tahun. Usia dikonfirmasi saat
+                                    verifikasi identitas.
+                                </p>
+                                <InputError
+                                    id="register-date_of_birth-error"
+                                    message={errors.date_of_birth}
+                                    role="alert"
+                                    className="dark:text-red-700"
+                                />
+                            </div>
+
+                            <div className="grid gap-1.5">
+                                <Label
+                                    htmlFor="password"
+                                    className="text-sm font-medium text-[#0F172A]"
+                                >
+                                    Kata sandi
+                                </Label>
+                                <PasswordInput
+                                    id="password"
+                                    name="password"
+                                    required
+                                    autoComplete="new-password"
+                                    placeholder="Kata sandi"
+                                    passwordrules={passwordRules}
+                                    aria-describedby={
+                                        [
+                                            passwordHint && 'password-hint',
+                                            errors.password &&
+                                                'register-password-error',
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ') || undefined
+                                    }
+                                    aria-invalid={Boolean(errors.password)}
+                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                />
+                                {passwordHint && (
+                                    <p
+                                        id="password-hint"
+                                        className="text-xs text-[#64748B]"
+                                    >
+                                        {passwordHint}
+                                    </p>
+                                )}
+                                <InputError
+                                    id="register-password-error"
+                                    message={errors.password}
+                                    role="alert"
+                                    className="dark:text-red-700"
+                                />
+                            </div>
+
+                            <div className="grid gap-1.5">
+                                <Label
+                                    htmlFor="password_confirmation"
+                                    className="text-sm font-medium text-[#0F172A]"
+                                >
+                                    Konfirmasi kata sandi
+                                </Label>
+                                <PasswordInput
+                                    id="password_confirmation"
+                                    name="password_confirmation"
+                                    required
+                                    autoComplete="new-password"
+                                    placeholder="Konfirmasi kata sandi"
+                                    passwordrules={passwordRules}
+                                    aria-invalid={Boolean(
+                                        errors.password_confirmation,
+                                    )}
+                                    aria-describedby={
+                                        errors.password_confirmation
+                                            ? 'register-password_confirmation-error'
+                                            : undefined
+                                    }
+                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                />
+                                <InputError
+                                    id="register-password_confirmation-error"
+                                    message={errors.password_confirmation}
+                                    role="alert"
+                                    className="dark:text-red-700"
+                                />
+                            </div>
+
+                            <fieldset
+                                key={policyVersions}
+                                className="flex flex-col gap-3 rounded-[12px] border border-[#E2E8F0] bg-white p-3.5"
+                            >
+                                <legend className="sr-only">
+                                    Persetujuan pendaftaran
+                                </legend>
+                                <InputError
+                                    message={errors.policies}
+                                    role="alert"
+                                    className="dark:text-red-700"
+                                />
+                                {policyEntries.map(([identifier, policy]) => {
+                                    const name = 'policies.' + identifier;
+                                    const id = 'policy-' + identifier;
+                                    const copy = POLICY_COPY[identifier];
+                                    const title = copy?.title ?? identifier;
+                                    const message = errors[name + '.version']
+                                        ? 'Versi dokumen telah berubah. Baca versi terbaru dan setujui kembali.'
+                                        : (errors[name + '.accepted'] ??
+                                          errors[name]);
+
+                                    return (
+                                        <div
+                                            key={identifier}
+                                            className="grid gap-1"
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name={
+                                                    'policies[' +
+                                                    identifier +
+                                                    '][version]'
+                                                }
+                                                value={policy.version}
                                             />
-                                            <InputError message={errors.email} />
-                                        </div>
-
-                                            <div className="grid gap-1.5">
-                                                <Label
-                                                    htmlFor="date_of_birth"
-                                                    className="text-sm font-medium text-[#0F172A]"
-                                                >
-                                                    Tanggal lahir
-                                                </Label>
-                                                <Input
-                                                    id="date_of_birth"
-                                                    type="date"
-                                                    name="date_of_birth"
+                                            <div className="flex items-start gap-3">
+                                                <Checkbox
+                                                    id={id}
+                                                    name={
+                                                        'policies[' +
+                                                        identifier +
+                                                        '][accepted]'
+                                                    }
+                                                    value="1"
                                                     required
-                                                    tabIndex={3}
-                                                    autoComplete="bday"
-                                                    aria-describedby="date_of_birth-hint"
-                                                    aria-invalid={Boolean(errors.date_of_birth)}
-                                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                                    aria-invalid={Boolean(
+                                                        message,
+                                                    )}
+                                                    aria-describedby={
+                                                        message
+                                                            ? id + '-error'
+                                                            : undefined
+                                                    }
+                                                    className="mt-0.5 size-4 shrink-0 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
                                                 />
-                                                <p
-                                                    id="date_of_birth-hint"
-                                                    className="text-xs text-[#64748B]"
-                                                >
-                                                    Peserta minimal 19 tahun dan pendamping
-                                                    minimal 18 tahun. Usia dikonfirmasi saat
-                                                    verifikasi identitas.
-                                                </p>
-                                                <InputError message={errors.date_of_birth} />
-                                            </div>
-
-                                            <div className="grid gap-1.5">
-                                                <Label
-                                                    htmlFor="password"
-                                                    className="text-sm font-medium text-[#0F172A]"
-                                                >
-                                                    Kata sandi
-                                                </Label>
-                                                <PasswordInput
-                                                    id="password"
-                                                    name="password"
-                                                    required
-                                                    tabIndex={4}
-                                                    autoComplete="new-password"
-                                                    placeholder="Kata sandi"
-                                                    passwordrules={passwordRules}
-                                                    aria-describedby="password-hint"
-                                                    aria-invalid={Boolean(errors.password)}
-                                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
-                                                />
-                                                <p
-                                                    id="password-hint"
-                                                    className="text-xs text-[#64748B]"
-                                                >
-                                                    Minimal 8 karakter.
-                                                </p>
-                                                <InputError message={errors.password} />
-                                            </div>
-
-                                                    <div className="grid gap-1.5">
-                                                        <Label
-                                                            htmlFor="password_confirmation"
-                                                            className="text-sm font-medium text-[#0F172A]"
-                                                        >
-                                                            Konfirmasi kata sandi
-                                                        </Label>
-                                                        <PasswordInput
-                                                            id="password_confirmation"
-                                                            name="password_confirmation"
-                                                            required
-                                                            tabIndex={5}
-                                                            autoComplete="new-password"
-                                                            placeholder="Konfirmasi kata sandi"
-                                                            passwordrules={passwordRules}
-                                                            aria-invalid={Boolean(
-                                                                errors.password_confirmation,
-                                                            )}
-                                                            className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
-                                                        />
-                                                        <InputError
-                                                            message={errors.password_confirmation}
-                                                        />
-                                                    </div>
-
-                                                    <fieldset className="flex flex-col gap-3 rounded-[12px] border border-[#E2E8F0] bg-white p-3.5">
-                                                        <legend className="sr-only">
-                                                            Persetujuan pendaftaran
-                                                        </legend>
-
-                                                        <div className="grid gap-1">
-                                                            <div className="flex items-start space-x-3">
-                                                                <Checkbox
-                                                                    id="accept_purpose"
-                                                                    name="accept_purpose"
-                                                                    required
-                                                                    tabIndex={6}
-                                                                    aria-invalid={Boolean(
-                                                                        errors.accept_purpose,
-                                                                    )}
-                                                                    className="mt-0.5 size-4 shrink-0 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
-                                                                />
-                                                                <Label
-                                                                    htmlFor="accept_purpose"
-                                                                    className="cursor-pointer text-sm leading-snug font-normal text-[#0F172A]"
-                                                                >
-                                                                    Saya memahami bahwa Zawjan
-                                                                    memfasilitasi perkenalan dengan
-                                                                    tujuan pernikahan (ta&apos;aruf),
-                                                                    bukan kencan biasa.
-                                                                </Label>
-                                                            </div>
-                                                            <InputError
-                                                                message={errors.accept_purpose}
-                                                            />
-                                                        </div>
-
-                                                        <div className="grid gap-1">
-                                                            <div className="flex items-start space-x-3">
-                                                                <Checkbox
-                                                                    id="accept_terms"
-                                                                    name="accept_terms"
-                                                                    required
-                                                                    tabIndex={7}
-                                                                    aria-invalid={Boolean(
-                                                                        errors.accept_terms,
-                                                                    )}
-                                                                    className="mt-0.5 size-4 shrink-0 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
-                                                                />
-                                                                <Label
-                                                                    htmlFor="accept_terms"
-                                                                    className="cursor-pointer text-sm leading-snug font-normal text-[#0F172A]"
-                                                                >
-                                                                    <span>
-                                                                        Saya telah membaca dan
-                                                                        menyetujui{' '}
-                                                                        <a
-                                                                            href="#ketentuan-layanan"
-                                                                            className="font-semibold text-[#137547] underline underline-offset-2 hover:text-[#093721]"
-                                                                        >
-                                                                            Ketentuan Layanan
-                                                                        </a>
-                                                                        .
-                                                                    </span>
-                                                                </Label>
-                                                            </div>
-                                                            <InputError message={errors.accept_terms} />
-                                                        </div>
-
-                                                        <div className="grid gap-1">
-                                                            <div className="flex items-start space-x-3">
-                                                                <Checkbox
-                                                                    id="accept_privacy"
-                                                                    name="accept_privacy"
-                                                                    required
-                                                                    tabIndex={8}
-                                                                    aria-invalid={Boolean(
-                                                                        errors.accept_privacy,
-                                                                    )}
-                                                                    className="mt-0.5 size-4 shrink-0 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
-                                                                />
-                                                                <Label
-                                                                    htmlFor="accept_privacy"
-                                                                    className="cursor-pointer text-sm leading-snug font-normal text-[#0F172A]"
-                                                                >
-                                                                    <span>
-                                                                        Saya telah membaca dan
-                                                                        menyetujui{' '}
-                                                                        <a
-                                                                            href="#kebijakan-privasi"
-                                                                            className="font-semibold text-[#137547] underline underline-offset-2 hover:text-[#093721]"
-                                                                        >
-                                                                            Kebijakan Privasi
-                                                                        </a>
-                                                                        .
-                                                                    </span>
-                                                                </Label>
-                                                            </div>
-                                                            <InputError
-                                                                message={errors.accept_privacy}
-                                                            />
-                                                        </div>
-                                                    </fieldset>
-
-                                                    <Button
-                                                        type="submit"
-                                                        size="lg"
-                                                        className="mt-1 min-h-[44px] w-full rounded-[12px] bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
-                                                        tabIndex={9}
-                                                        disabled={processing}
-                                                        data-test="register-user-button"
+                                                <div className="min-w-0 text-sm leading-snug text-[#0F172A]">
+                                                    <Label
+                                                        htmlFor={id}
+                                                        className="inline cursor-pointer font-normal"
                                                     >
-                                                        {processing && <Spinner />}
-                                                        Daftar
-                                                    </Button>
+                                                        {copy?.acknowledgement ??
+                                                            'Saya menyetujui ' +
+                                                                title +
+                                                                '.'}
+                                                    </Label>{' '}
+                                                    <a
+                                                        href={policy.url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        aria-label={
+                                                            'Baca ' +
+                                                            title +
+                                                            ' (tab baru)'
+                                                        }
+                                                        className="font-semibold text-[#137547] underline underline-offset-2 hover:text-[#093721] focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                                    >
+                                                        Baca dokumen
+                                                    </a>
+                                                </div>
                                             </div>
-
-                                                    <p className="mt-1 text-sm text-[#475569]">
-                                                        Sudah punya akun?{' '}
-                                                        <TextLink
-                                                            href={login()}
-                                                            tabIndex={10}
-                                                            className="font-semibold text-[#137547] no-underline hover:underline"
-                                                        >
-                                                            Masuk
-                                                        </TextLink>
-                                                </p>
-                                            </>
-                )}
-                                        </Form>
-                                    </>
+                                            <InputError
+                                                id={id + '-error'}
+                                                message={message}
+                                                role="alert"
+                                                className="dark:text-red-700"
+                                            />
+                                        </div>
                                     );
+                                })}
+                            </fieldset>
+
+                            <Button
+                                type="submit"
+                                size="lg"
+                                className="mt-1 min-h-[44px] w-full rounded-[12px] bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                                disabled={processing}
+                                data-test="register-user-button"
+                            >
+                                {processing && <Spinner />}
+                                Daftar
+                            </Button>
+                        </div>
+
+                        <p className="mt-1 text-sm text-[#475569]">
+                            Sudah punya akun?{' '}
+                            <TextLink
+                                href={login()}
+                                className="font-semibold text-[#137547] no-underline hover:underline"
+                            >
+                                Masuk
+                            </TextLink>
+                        </p>
+                    </>
+                )}
+            </Form>
+        </>
+    );
 }
 
 Register.layout = (page: ReactNode) => (
-                                    <RegisterAuthLayout>{page}</RegisterAuthLayout>
-                                    );
+    <ZawjanAuthLayout>{page}</ZawjanAuthLayout>
+);

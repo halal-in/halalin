@@ -1,46 +1,93 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
+import { MailCheck } from 'lucide-react';
+import type { ReactNode } from 'react';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
+import type { Auth } from '@/types';
 
 export default function VerifyEmail({ status }: { status?: string }) {
+    const { auth } = usePage<{ auth: Auth }>().props;
+
     return (
         <>
-            <Head title="Confirm your email" />
+            <Head title="Konfirmasi email" />
+
+            <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-[#E8F5EE] text-[#137547]">
+                <MailCheck className="size-6" aria-hidden="true" />
+            </div>
+
+            <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
+                Periksa email Anda
+            </h1>
+            <p className="mt-1 text-sm leading-relaxed text-[#475569]">
+                Buka tautan konfirmasi untuk{' '}
+                <strong className="font-semibold [overflow-wrap:anywhere] text-[#093721]">
+                    {auth.user.email}
+                </strong>
+                . Jika tautan belum diterima, Anda dapat mengirim ulang.
+                Verifikasi identitas merupakan langkah terpisah.
+            </p>
 
             {status === 'verification-link-sent' && (
-                <p role="status">A new confirmation link was sent.</p>
+                <p
+                    role="status"
+                    className="mt-5 rounded-[12px] border border-[#137547]/25 bg-[#E8F5EE] px-4 py-3 text-sm font-medium text-[#093721]"
+                >
+                    Tautan konfirmasi baru telah dikirim.
+                </p>
             )}
             {status === 'verification-link-failed' && (
-                <p role="alert">
-                    The email could not be sent. Try again later.
+                <p
+                    role="alert"
+                    className="mt-5 rounded-[12px] border border-red-700/25 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                >
+                    Tautan konfirmasi tidak dapat dikirim. Coba lagi nanti.
                 </p>
             )}
 
-            <Form {...send.form()}>
+            <Form {...send.form()} className="mt-6" disableWhileProcessing>
                 {({ processing }) => (
-                    <Button disabled={processing}>
-                        Send confirmation link
+                    <Button
+                        type="submit"
+                        size="lg"
+                        className="min-h-[44px] w-full rounded-[12px] bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                        disabled={processing}
+                    >
+                        {processing && <Spinner />}
+                        Kirim ulang tautan konfirmasi
                     </Button>
                 )}
             </Form>
 
-            <div className="flex items-center gap-4">
-                <TextLink href={edit()}>Change email address</TextLink>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4">
+                <TextLink
+                    href={edit()}
+                    className="inline-flex min-h-[44px] items-center rounded-[12px] px-2 font-semibold text-[#137547] no-underline hover:underline focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
+                >
+                    Ubah alamat email
+                </TextLink>
                 <Form {...logout.form()}>
-                    <Button variant="link" className="p-0">
-                        Log out
-                    </Button>
+                    {({ processing }) => (
+                        <Button
+                            type="submit"
+                            variant="link"
+                            className="min-h-[44px] rounded-[12px] px-2 font-semibold text-[#137547] focus-visible:ring-[#137547]/30"
+                            disabled={processing}
+                        >
+                            Keluar
+                        </Button>
+                    )}
                 </Form>
             </div>
         </>
     );
 }
 
-VerifyEmail.layout = {
-    title: 'Confirm your email',
-    description:
-        'Open a confirmation link to continue. Request a new link if needed.',
-};
+VerifyEmail.layout = (page: ReactNode) => (
+    <ZawjanAuthLayout>{page}</ZawjanAuthLayout>
+);
