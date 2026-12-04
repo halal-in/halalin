@@ -39,6 +39,7 @@ test('a pendamping, blocked participant, or known underage participant cannot au
 
     $this->actingAs($user)->getJson(route('cv.edit'))->assertForbidden();
     $this->putJson(route('cv.update'), ['answers' => [], 'lock_version' => 0])->assertForbidden();
+    $this->get(route('cv.edit'))->assertForbidden();
     $this->assertDatabaseEmpty('cv_drafts');
 })->with(['pendamping', 'blocked', 'underage', 'legacy underage']);
 
@@ -252,22 +253,63 @@ test('web validation and conflict redirects flash errors only', function () {
         ->assertSessionHasNoErrors()->assertSessionMissing('_old_input');
 });
 
-test('private CV answers are absent from unrelated Inertia responses and the pending browser page', function () {
-    $user = User::factory()->create();
+test('the owner editor uses encrypted history and keeps private data in the JSON response', function () {
+    $user = User::factory()->create(['location' => 'Private CV domicile', 'is_verified' => false]);
     $answer = 'Private CV answer must stay on the owner endpoint';
     $this->actingAs($user)->putJson(route('cv.update'), [
         'answers' => ['about' => $answer],
         'lock_version' => 0,
     ])->assertNoContent();
 
-    $this->withoutVite()->get(route('dashboard'))->assertOk()->assertDontSee($answer)
+    $this->withoutVite()->get(route('dashboard'))->assertOk()->assertDontSee($answer)->assertDontSee($user->location)
         ->assertInertia(fn (Assert $page) => $page
-            ->missing('draft')->missing('schema')->missing('auth.user.cv_draft')->missing('auth.user.answers'));
+            ->where('canEditCv', true)
+            ->missing('draft')->missing('schema')->missing('profile')
+            ->missing('auth.user.cv_draft')->missing('auth.user.answers'));
 
-    $this->get(route('cv.edit'), [
+    $this->get(route('cv.edit'))->assertOk()->assertDontSee('fonts.googleapis.com')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('cv/editor')->missing('draft')->missing('profile'));
+
+    $editor = $this->get(route('cv.edit'), [
         'X-Inertia' => 'true',
         'X-Inertia-Version' => Inertia::getVersion(),
-    ])->assertNotFound()->assertDontSee($answer);
+    ])->assertOk()->assertJsonPath('component', 'cv/editor')->assertJsonPath('encryptHistory', true)
+        ->assertJsonMissingPath('props.draft')->assertJsonMissingPath('props.profile')->assertJsonMissingPath('props.schema')
+        ->assertDontSee($answer)->assertDontSee($user->location);
+
+    expect($editor->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+        ->and($editor->headers->hasCacheControlDirective('private'))->toBeTrue();
+
+    $this->getJson(route('cv.edit'))->assertOk()->assertJsonPath('draft.answers.about', $answer)
+        ->assertJsonPath('profile.city', $user->location);
+
+    $this->post(route('logout'))->assertRedirect();
+    $this->get(route('cv.edit'))->assertRedirect(route('login'))->assertDontSee($answer);
+    $this->getJson(route('cv.edit'))->assertUnauthorized();
+});
+
+test('an open editor cannot read or write with a different account session', function () {
+    $previous = User::factory()->create();
+    $current = User::factory()->create();
+    $current->cvDraft()->create(['answers' => ['about' => 'Current owner only'], 'lock_version' => 1]);
+    $staleEditor = ['X-CV-Editor-Owner' => (string) $previous->id];
+    $payload = ['answers' => ['about' => 'Input from the prior session'], 'lock_version' => 1];
+
+    $this->actingAs($current)->getJson(route('cv.edit'), $staleEditor)->assertForbidden()
+        ->assertDontSee('Current owner only');
+    $this->putJson(route('cv.update'), $payload, $staleEditor)->assertForbidden();
+    $this->assertDatabaseMissing('cv_drafts', ['user_id' => $previous->id]);
+    $this->getJson(route('cv.edit'), ['X-CV-Editor-Owner' => (string) $current->id])
+        ->assertOk()->assertJsonPath('draft.answers.about', 'Current owner only')
+        ->assertJsonPath('draft.lock_version', 1);
+});
+
+test('the dashboard omits the private editor entry for a confirmed ineligible account', function () {
+    $user = User::factory()->create(['role_id' => Role::query()->where('name', 'wali')->sole()->id]);
+
+    $this->withoutVite()->actingAs($user)->get(route('dashboard'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canEditCv', false));
 });
 
 test('a storage error returns a generic message without logging private query bindings', function () {

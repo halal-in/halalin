@@ -5,6 +5,8 @@ use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\PendampingAssociationController;
 use App\Http\Controllers\PendampingInvitationController;
 use App\Http\Controllers\PendampingInvitationRedemptionController;
+use App\Http\Middleware\EnsurePrivateCvAuthor;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -16,7 +18,9 @@ Route::middleware('auth')->name('pendamping.association.')->controller(Pendampin
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', function (Request $request) {
+        return inertia('dashboard', ['canEditCv' => EnsurePrivateCvAuthor::allows($request->user())]);
+    })->name('dashboard');
 
     Route::prefix('pendamping/invitation')->name('pendamping.invitation.')->controller(PendampingInvitationController::class)->group(function () {
         Route::get('/', 'show')->name('show');

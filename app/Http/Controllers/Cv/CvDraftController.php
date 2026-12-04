@@ -12,14 +12,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class CvDraftController extends Controller
 {
-    public function edit(Request $request): JsonResponse
+    public function edit(Request $request): JsonResponse|InertiaResponse
     {
-        // The browser view will be enabled when the owner editor is integrated.
-        abort_unless($request->expectsJson(), 404);
+        if (! $request->expectsJson()) {
+            Inertia::encryptHistory();
 
+            return Inertia::render('cv/editor');
+        }
+
+        $this->ensureEditorOwner($request);
         $user = $request->user();
         $draft = $user->cvDraft()->first();
 
@@ -36,6 +42,8 @@ class CvDraftController extends Controller
 
     public function update(SaveCvDraftRequest $request, SaveCvDraft $save): Response|RedirectResponse|JsonResponse
     {
+        $this->ensureEditorOwner($request);
+
         try {
             $saved = $save->handle($request->user(), $request->answers(), $request->integer('lock_version'));
         } catch (QueryException) {
@@ -55,5 +63,13 @@ class CvDraftController extends Controller
         }
 
         return to_route('cv.edit', status: 303)->withErrors(['draft_conflict' => $message]);
+    }
+
+    private function ensureEditorOwner(Request $request): void
+    {
+        // An open editor must not read or write under a different account after a tab switches sessions.
+        $owner = $request->header('X-CV-Editor-Owner');
+
+        abort_if($owner !== null && $owner !== (string) $request->user()->id, 403);
     }
 }
