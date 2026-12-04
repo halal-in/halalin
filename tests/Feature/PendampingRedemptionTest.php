@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
+use Inertia\Testing\AssertableInertia as Assert;
 
 function seedPendampingRedemption(User $participant, string $email): string
 {
@@ -34,14 +35,38 @@ beforeEach(function () {
 });
 
 test('entry and sign-in leave the invitation open until an explicit authenticated acceptance', function () {
+    $this->withoutVite();
     $this->get(route('pendamping.invitation.entry').'?code='.$this->code)
-        ->assertRedirect(route('login'))
+        ->assertRedirect(route('pendamping.invitation.entry'))
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertDontSee($this->code);
+    $this->get(route('pendamping.invitation.entry'))
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertDontSee('fonts.googleapis.com')
+        ->assertDontSee($this->code)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pendamping/redeem-invitation')
+            ->where('recipientState', 'guest')
+            ->where('recipientAccountContext', null)
+            ->where('canRegister', false)
+            ->missing('invitation')
+            ->missing('code'))
+        ->assertSessionMissing('url.intended');
     $this->postJson(route('pendamping.invitation.accept'), ['code' => $this->code])->assertUnauthorized();
-    $this->postJson(route('login.store'), ['email' => $this->recipient->email, 'password' => 'password'])->assertOk();
+    $this->get(route('pendamping.invitation.entry', ['continue' => 'sign-in']))
+        ->assertRedirect(route('login').'#')
+        ->assertSessionHas('url.intended', route('pendamping.invitation.entry'));
+    $this->post(route('login.store'), ['email' => $this->recipient->email, 'password' => 'password'])
+        ->assertRedirect(route('pendamping.invitation.entry'));
     $this->assertAuthenticatedAs($this->recipient);
-    $this->get(route('pendamping.invitation.entry'))->assertRedirect(route('dashboard'));
+    $this->get(route('pendamping.invitation.entry'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('recipientState', 'ready')
+            ->where('recipientAccountContext', (string) $this->recipient->id)
+            ->missing('code'));
     $this->assertDatabaseCount('pendamping_invitations', 1);
     $this->assertDatabaseCount('pendamping_associations', 0);
 
@@ -62,6 +87,50 @@ test('entry and sign-in leave the invitation open until an explicit authenticate
     $this->assertDatabaseCount('chat_rooms', 0);
     $this->postJson(route('pendamping.invitation.accept'), ['code' => $this->code])->assertUnprocessable();
     $this->assertDatabaseCount('pendamping_associations', 1);
+});
+
+test('a stale redemption account context cannot read assignments or accept a valid invitation for the current account', function () {
+    $previous = User::factory()->create(['role_id' => $this->waliRole->id]);
+    $this->participant->pendampingAssociation()->create([
+        'pendamping_id' => $previous->id,
+        'accepted_at' => now(),
+    ]);
+    $otherParticipant = User::factory()->create();
+    $currentAssignment = $otherParticipant->pendampingAssociation()->create([
+        'pendamping_id' => $this->recipient->id,
+        'accepted_at' => now(),
+    ]);
+    $invitations = DB::table('pendamping_invitations')->orderBy('participant_id')->get()->all();
+    $associations = DB::table('pendamping_associations')->orderBy('id')->get()->all();
+    $header = 'X-Pendamping-Redemption-Account';
+    $stale = [$header => (string) $previous->id];
+
+    $this->actingAs($this->recipient)->getJson(route('pendamping.association.assignments'), $stale)
+        ->assertConflict()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('code', 'account_context_changed')
+        ->assertJsonMissingPath('assignments')
+        ->assertJsonMissingPath('capacity');
+
+    $this->postJson(route('pendamping.invitation.accept'), ['code' => $this->code], $stale)
+        ->assertConflict()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('code', 'account_context_changed')
+        ->assertJsonMissingPath('assignment_id')
+        ->assertDontSee($this->code);
+
+    expect(DB::table('pendamping_invitations')->orderBy('participant_id')->get()->all())->toEqual($invitations)
+        ->and(DB::table('pendamping_associations')->orderBy('id')->get()->all())->toEqual($associations);
+
+    $current = [$header => (string) $this->recipient->id];
+    $this->getJson(route('pendamping.association.assignments'), $current)
+        ->assertOk()
+        ->assertJsonPath('assignments.0.assignment_id', $currentAssignment->id);
+    $this->postJson(route('pendamping.invitation.accept'), ['code' => $this->code], $current)
+        ->assertCreated()
+        ->assertJsonPath('status', 'pending_eligibility');
+    expect($this->participant->pendampingAssociation()->sole()->pendamping_id)->toBe($this->recipient->id);
+    $this->assertDatabaseCount('pendamping_invitations', 0);
 });
 
 test('the current recipient email must be confirmed independently before acceptance', function () {
@@ -318,10 +387,43 @@ test('a valid invitation cannot bypass the public registration closure', functio
     $code = seedPendampingRedemption(User::factory()->create(), $email);
 
     $this->get(route('register'))->assertServiceUnavailable();
+    $this->get(route('register', ['invited' => 1]))->assertServiceUnavailable();
     $this->postJson(route('register.store'), ['email' => $email, 'invitation_code' => $code])
         ->assertServiceUnavailable()->assertDontSee($code)->assertDontSee($email);
     $this->assertGuest();
     $this->assertDatabaseMissing('users', ['email' => $email]);
     $this->assertDatabaseCount('pendamping_invitations', 2);
     $this->assertDatabaseCount('pendamping_associations', 0);
+});
+
+test('invited web registration returns through standard email confirmation to manual redemption', function () {
+    $this->withoutVite();
+    Notification::fake();
+    $email = 'web-invited@example.test';
+    $owner = User::factory()->create();
+    $code = seedPendampingRedemption($owner, $email);
+    $payload = pendampingRegistrationPayload($email, $code);
+
+    $this->get(route('register', ['invited' => 1]))->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertDontSee('fonts.googleapis.com')
+        ->assertInertia(fn (Assert $page) => $page->component('auth/register')->where('invited', true));
+
+    $entry = route('pendamping.invitation.entry');
+    $confirmation = route('pendamping.invitation.entry', ['continue' => 'confirm-email']);
+    $this->post(route('register.store'), $payload)
+        ->assertRedirect($confirmation)
+        ->assertSessionMissing('_old_input.invitation_code');
+    $account = User::query()->where('email', $email)->sole();
+    $this->assertAuthenticatedAs($account);
+    $this->get($confirmation)->assertRedirect(route('verification.notice').'#')->assertSessionHas('url.intended', $entry);
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), [
+        'id' => $account->id,
+        'hash' => sha1($account->email),
+    ]))->assertRedirect($entry);
+    $this->get($entry)->assertOk()->assertInertia(fn (Assert $page) => $page->where('recipientState', 'ready'));
+    expect($account->refresh()->hasVerifiedEmail())->toBeTrue()
+        ->and($owner->pendampingInvitation()->exists())->toBeTrue();
+    $this->assertDatabaseEmpty('pendamping_associations');
 });

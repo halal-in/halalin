@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { entry } from '@/actions/App/Http/Controllers/PendampingInvitationRedemptionController';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -14,6 +15,7 @@ import { login } from '@/routes';
 import { store } from '@/routes/register';
 
 type Props = {
+    invited?: boolean;
     passwordRules: string;
     policies: Record<string, { version: string; url: string }>;
 };
@@ -83,8 +85,23 @@ function passwordHintFor(passwordRules: string): string {
         .join(' ');
 }
 
-export default function Register({ passwordRules, policies }: Props) {
+export default function Register({
+    invited = false,
+    passwordRules,
+    policies,
+}: Props) {
     const [role, setRole] = useState<RegisterRole>('user');
+    const [registrationIssue, setRegistrationIssue] = useState('');
+    const invitation = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (!invited) return;
+        const clearInvitation = () => {
+            if (invitation.current) invitation.current.value = '';
+        };
+        window.addEventListener('pagehide', clearInvitation);
+        return () => window.removeEventListener('pagehide', clearInvitation);
+    }, [invited]);
     const policyEntries = Object.entries(policies);
     const policyVersions = JSON.stringify(
         policyEntries.map(([identifier, policy]) => [
@@ -99,78 +116,177 @@ export default function Register({ passwordRules, policies }: Props) {
             <Head title="Daftar" />
 
             <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
-                Buat akun Zawjan
+                {invited ? 'Daftar sebagai Pendamping' : 'Buat akun Zawjan'}
             </h1>
             <p className="mt-1 text-sm text-[#475569]">
-                Zawjan memfasilitasi perkenalan dengan tujuan pernikahan bagi
-                peserta berusia 19 tahun ke atas dan pendamping berusia 18 tahun
-                ke atas.
+                {invited
+                    ? 'Gunakan kode undangan dan email tujuan undangan. Setelah mengonfirmasi email, buka kembali tautan undangan atau masukkan kodenya untuk menerima.'
+                    : 'Zawjan memfasilitasi perkenalan dengan tujuan pernikahan bagi peserta berusia 19 tahun ke atas dan pendamping berusia 18 tahun ke atas.'}
             </p>
 
             <Form
                 {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
+                resetOnSuccess={[
+                    'password',
+                    'password_confirmation',
+                    'invitation_code',
+                ]}
+                onStart={invited ? () => setRegistrationIssue('') : undefined}
+                onHttpException={
+                    invited
+                        ? (response) => {
+                              if (response.status === 429) {
+                                  setRegistrationIssue(
+                                      'Batas percobaan pendaftaran tercapai. Coba lagi beberapa saat lagi.',
+                                  );
+                              } else if (response.status === 503) {
+                                  setRegistrationIssue(
+                                      'Pendaftaran sedang tidak tersedia. Coba lagi nanti.',
+                                  );
+                              } else if (response.status === 419) {
+                                  setRegistrationIssue(
+                                      'Sesi telah berakhir. Buka kembali halaman pendaftaran untuk melanjutkan.',
+                                  );
+                              } else {
+                                  return;
+                              }
+                              return false;
+                          }
+                        : undefined
+                }
+                onNetworkError={
+                    invited
+                        ? () => {
+                              setRegistrationIssue(
+                                  'Hasil pendaftaran belum dapat dipastikan. Periksa email Anda atau coba masuk sebelum mendaftar kembali.',
+                              );
+                              return false;
+                          }
+                        : undefined
+                }
                 disableWhileProcessing
                 className="mt-6 flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
                     <>
+                        {registrationIssue && (
+                            <p
+                                role="alert"
+                                className="rounded-[12px] border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                            >
+                                {registrationIssue}
+                            </p>
+                        )}
                         <div className="grid gap-5">
-                            <fieldset className="grid gap-2">
-                                <legend className="text-sm font-medium text-[#0F172A]">
-                                    Saya mendaftar sebagai
-                                </legend>
-                                <div className="grid gap-2.5 sm:grid-cols-2">
-                                    {ROLE_OPTIONS.map((option) => {
-                                        const selected = role === option.value;
-                                        return (
-                                            <label
-                                                key={option.value}
-                                                className={cn(
-                                                    'flex min-h-[44px] cursor-pointer items-start gap-3 rounded-[12px] border p-3 transition-colors',
-                                                    selected
-                                                        ? 'border-[#137547] bg-[#E8F5EE]'
-                                                        : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8]',
-                                                )}
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="role"
-                                                    aria-invalid={Boolean(
-                                                        errors.role,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.role
-                                                            ? 'register-role-error'
-                                                            : undefined
-                                                    }
-                                                    value={option.value}
-                                                    checked={selected}
-                                                    onChange={() =>
-                                                        setRole(option.value)
-                                                    }
-                                                    required
-                                                    className="mt-0.5 size-4 shrink-0 accent-[#137547]"
-                                                />
-                                                <span className="min-w-0">
-                                                    <span className="block text-sm font-semibold text-[#0F172A]">
-                                                        {option.label}
-                                                    </span>
-                                                    <span className="mt-0.5 block text-xs leading-relaxed text-[#475569]">
-                                                        {option.hint}
-                                                    </span>
-                                                </span>
-                                            </label>
-                                        );
-                                    })}
+                            {invited ? (
+                                <div className="grid gap-1.5">
+                                    <input
+                                        type="hidden"
+                                        name="role"
+                                        value="wali"
+                                    />
+                                    <Label
+                                        htmlFor="register-invitation-code"
+                                        className="text-sm font-medium text-[#0F172A]"
+                                    >
+                                        Kode undangan
+                                    </Label>
+                                    <Input
+                                        id="register-invitation-code"
+                                        ref={invitation}
+                                        name="invitation_code"
+                                        type="text"
+                                        required
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        pattern="[0-9a-f]{32}"
+                                        title="32 karakter dari kode undangan"
+                                        aria-invalid={Boolean(
+                                            errors.invitation_code,
+                                        )}
+                                        aria-describedby={
+                                            errors.invitation_code
+                                                ? 'register-invitation-error'
+                                                : undefined
+                                        }
+                                        className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 font-mono text-sm text-[#0F172A]"
+                                    />
+                                    <InputError
+                                        id="register-invitation-error"
+                                        message={
+                                            errors.invitation_code
+                                                ? 'Kode undangan tidak dapat digunakan untuk email ini. Periksa kembali undangan Anda.'
+                                                : undefined
+                                        }
+                                        role="alert"
+                                        className="dark:text-red-700"
+                                    />
+                                    <InputError
+                                        message={errors.role}
+                                        role="alert"
+                                        className="dark:text-red-700"
+                                    />
                                 </div>
-                                <InputError
-                                    id="register-role-error"
-                                    message={errors.role}
-                                    role="alert"
-                                    className="dark:text-red-700"
-                                />
-                            </fieldset>
+                            ) : (
+                                <fieldset className="grid gap-2">
+                                    <legend className="text-sm font-medium text-[#0F172A]">
+                                        Saya mendaftar sebagai
+                                    </legend>
+                                    <div className="grid gap-2.5 sm:grid-cols-2">
+                                        {ROLE_OPTIONS.map((option) => {
+                                            const selected =
+                                                role === option.value;
+                                            return (
+                                                <label
+                                                    key={option.value}
+                                                    className={cn(
+                                                        'flex min-h-[44px] cursor-pointer items-start gap-3 rounded-[12px] border p-3 transition-colors',
+                                                        selected
+                                                            ? 'border-[#137547] bg-[#E8F5EE]'
+                                                            : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8]',
+                                                    )}
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        name="role"
+                                                        aria-invalid={Boolean(
+                                                            errors.role,
+                                                        )}
+                                                        aria-describedby={
+                                                            errors.role
+                                                                ? 'register-role-error'
+                                                                : undefined
+                                                        }
+                                                        value={option.value}
+                                                        checked={selected}
+                                                        onChange={() =>
+                                                            setRole(
+                                                                option.value,
+                                                            )
+                                                        }
+                                                        required
+                                                        className="mt-0.5 size-4 shrink-0 accent-[#137547]"
+                                                    />
+                                                    <span className="min-w-0">
+                                                        <span className="block text-sm font-semibold text-[#0F172A]">
+                                                            {option.label}
+                                                        </span>
+                                                        <span className="mt-0.5 block text-xs leading-relaxed text-[#475569]">
+                                                            {option.hint}
+                                                        </span>
+                                                    </span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                    <InputError
+                                        id="register-role-error"
+                                        message={errors.role}
+                                        role="alert"
+                                        className="dark:text-red-700"
+                                    />
+                                </fieldset>
+                            )}
 
                             <div className="grid gap-1.5">
                                 <Label
@@ -259,9 +375,9 @@ export default function Register({ passwordRules, policies }: Props) {
                                     id="date_of_birth-hint"
                                     className="text-xs text-[#64748B]"
                                 >
-                                    Peserta minimal 19 tahun dan pendamping
-                                    minimal 18 tahun. Usia dikonfirmasi saat
-                                    verifikasi identitas.
+                                    {invited
+                                        ? 'Pendamping minimal 18 tahun. Usia dikonfirmasi saat verifikasi identitas.'
+                                        : 'Peserta minimal 19 tahun dan pendamping minimal 18 tahun. Usia dikonfirmasi saat verifikasi identitas.'}
                                 </p>
                                 <InputError
                                     id="register-date_of_birth-error"
@@ -451,12 +567,31 @@ export default function Register({ passwordRules, policies }: Props) {
 
                         <p className="mt-1 text-sm text-[#475569]">
                             Sudah punya akun?{' '}
-                            <TextLink
-                                href={login()}
-                                className="font-semibold text-[#137547] no-underline hover:underline"
-                            >
-                                Masuk
-                            </TextLink>
+                            {invited ? (
+                                <a
+                                    href={entry.url({
+                                        query: { continue: 'sign-in' },
+                                    })}
+                                    className="font-semibold text-[#137547] hover:underline"
+                                >
+                                    Masuk
+                                </a>
+                            ) : (
+                                <TextLink
+                                    href={login()}
+                                    className="font-semibold text-[#137547] no-underline hover:underline"
+                                >
+                                    Masuk
+                                </TextLink>
+                            )}
+                            {invited && (
+                                <a
+                                    href={entry.url()}
+                                    className="mt-2 block font-semibold text-[#137547] hover:underline"
+                                >
+                                    Kembali ke undangan
+                                </a>
+                            )}
                         </p>
                     </>
                 )}

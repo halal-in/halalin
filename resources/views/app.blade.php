@@ -4,6 +4,26 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        @if (request()->routeIs('pendamping.invitation.entry'))
+            <script>
+                (() => {
+                    const fragment = location.hash;
+                    if (!fragment) return;
+                    history.replaceState(history.state, '', location.pathname + location.search);
+                    const match = /^#code=([0-9a-f]{32})$/.exec(fragment);
+                    if (!match) return;
+
+                    window.takePendampingInvitationCode = () => {
+                        delete window.takePendampingInvitationCode;
+                        return match[1];
+                    };
+                    addEventListener('pagehide', () => {
+                        delete window.takePendampingInvitationCode;
+                    }, { once: true });
+                })();
+            </script>
+        @endif
+
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
@@ -36,10 +56,11 @@
 
         @fonts
 
-        <!-- Google Fonts: Plus Jakarta Sans & Playfair Display -->
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+        @unless (request()->routeIs('pendamping.invitation.entry') || (request()->routeIs('register') && request()->boolean('invited')))
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+        @endunless
         
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

@@ -29,14 +29,22 @@ class RegisterUser extends RegisteredUserController
             $request->merge(['email' => '']);
         }
 
-        try {
+        if (! $invited) {
             return parent::store($request, $creator);
-        } catch (QueryException $exception) {
-            if (! $invited) {
-                throw $exception;
-            }
+        }
 
+        try {
+            $response = parent::store($request, $creator);
+        } catch (QueryException) {
             abort(503, 'Invited registration could not be completed. Try again.');
         }
+
+        if (! $request->wantsJson()) {
+            $request->session()->put('url.intended', route('pendamping.invitation.entry', [
+                'continue' => 'confirm-email',
+            ]));
+        }
+
+        return $response;
     }
 }

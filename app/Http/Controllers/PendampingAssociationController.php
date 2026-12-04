@@ -6,6 +6,7 @@ use App\Actions\TerminatePendampingAssociation;
 use App\Models\PendampingAssociation;
 use App\Models\User;
 use App\Support\PendampingInvitationEligibility;
+use App\Support\PendampingRedemptionAccountContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -37,6 +38,8 @@ class PendampingAssociationController extends Controller
     public function assignments(Request $request): JsonResponse
     {
         $account = $this->account($request);
+        PendampingRedemptionAccountContext::ensureMatches($request, $account);
+
         $canViewName = PendampingInvitationEligibility::permits($account, 'wali');
         $query = $account->pendampingAssignments();
         if ($canViewName) {
