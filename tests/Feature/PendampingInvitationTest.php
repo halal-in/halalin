@@ -198,6 +198,46 @@ test('a different participant cannot inspect, cancel or retry another invitation
     $this->assertDatabaseCount('pendamping_invitations', 0);
 });
 
+test('stale invitation account context rejects access and preserves both accounts', function (string $method, string $action) {
+    $this->actingAs($this->participant)
+        ->postJson(route('pendamping.invitation.store'), $this->input)
+        ->assertCreated();
+
+    $activeAccount = User::factory()->create();
+    $this->actingAs($activeAccount);
+    $input = match ($action) {
+        'store' => [...$this->input, 'method' => 'email'],
+        'retry' => ['recipient_email' => $this->input['recipient_email']],
+        default => [],
+    };
+    if ($action !== 'store') {
+        $activeInvitation = $this->postJson(route('pendamping.invitation.store'), $this->input)->assertCreated();
+        if ($action !== 'show') {
+            $input['version'] = $activeInvitation->json('invitation.version');
+        }
+    }
+
+    $before = DB::table('pendamping_invitations')->orderBy('id')->get()->all();
+
+    $this->json($method, route("pendamping.invitation.$action"), $input, [
+        'X-Pendamping-Redemption-Account' => (string) $this->participant->id,
+    ])
+        ->assertConflict()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertExactJson([
+            'code' => 'account_context_changed',
+            'message' => 'The active account changed. Reopen the invitation in the intended session.',
+        ]);
+
+    expect(DB::table('pendamping_invitations')->orderBy('id')->get()->all())->toEqual($before)
+        ->and(Mail::mailer()->getSymfonyTransport()->messages())->toBeEmpty();
+})->with([
+    'status' => ['GET', 'show'],
+    'issuance' => ['POST', 'store'],
+    'rotation' => ['POST', 'retry'],
+    'cancellation' => ['DELETE', 'destroy'],
+]);
+
 test('simulated email receives the same code as the issuer and a fragment-only entry link', function () {
     $response = $this->actingAs($this->participant)
         ->postJson(route('pendamping.invitation.store'), [...$this->input, 'recipient_email' => 'INVITEE@example.test', 'method' => 'email'])

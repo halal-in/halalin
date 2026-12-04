@@ -23,6 +23,7 @@ export type Operation =
     | { kind: 'cancel'; version: string };
 
 export async function invitationRequest(
+    accountContext: string,
     signal: AbortSignal,
     operation?: Operation,
 ) {
@@ -30,7 +31,10 @@ export async function invitationRequest(
         ? { issue: store, retry, cancel: destroy }[operation.kind]()
         : show();
 
-    const headers = new Headers({ Accept: 'application/json' });
+    const headers = new Headers({
+        Accept: 'application/json',
+        'X-Pendamping-Redemption-Account': accountContext,
+    });
     let body: string | undefined;
 
     if (operation) {
@@ -81,6 +85,15 @@ export async function invitationRequest(
             : null;
 
     return { response, payload };
+}
+
+export function isAccountContextChanged(
+    response: Response,
+    payload: Record<string, unknown> | null,
+): boolean {
+    return (
+        response.status === 409 && payload?.code === 'account_context_changed'
+    );
 }
 
 export function readSnapshot(

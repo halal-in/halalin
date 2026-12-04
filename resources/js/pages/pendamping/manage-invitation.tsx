@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { management } from '@/actions/App/Http/Controllers/PendampingAssociationController';
+import { manage } from '@/actions/App/Http/Controllers/PendampingInvitationController';
 import { edit } from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,7 @@ import { Label } from '@/components/ui/label';
 import { login } from '@/routes';
 import {
     invitationRequest,
+    isAccountContextChanged,
     readCredential,
     readSnapshot,
     type Delivery,
@@ -30,7 +32,15 @@ import {
 } from './invitation-api';
 
 type Credential = { code: string; delivery: Delivery; version: string };
-type Access = 'expired-session' | 'denied';
+type Access = 'account-changed' | 'expired-session' | 'denied';
+
+const accessMessages = {
+    'account-changed':
+        'Akun yang sedang masuk telah berubah. Buka kembali halaman undangan untuk melanjutkan.',
+    'expired-session':
+        'Sesi Anda perlu diperbarui. Masuk kembali untuk melanjutkan.',
+    denied: 'Akun ini tidak dapat mengelola undangan Pendamping.',
+};
 
 const statusLabels = {
     none: 'Belum ada undangan',
@@ -66,7 +76,12 @@ function Panel({ children }: { children: ReactNode }) {
     );
 }
 
-export default function ManageInvitation() {
+export default function ManageInvitation({
+    accountContext,
+}: {
+    accountContext: string;
+}) {
+    const [openingAccount] = useState(accountContext);
     const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
     const [credential, setCredential] = useState<Credential | null>(null);
     const [email, setEmail] = useState('');
@@ -82,7 +97,26 @@ export default function ManageInvitation() {
     const [notice, setNotice] = useState('');
     const [copyStatus, setCopyStatus] = useState('');
     const request = useRef<AbortController | null>(null);
+    const accountChanged = useRef(false);
     const emailField = useRef<HTMLInputElement>(null);
+
+    const lockStalePage = useCallback(() => {
+        accountChanged.current = true;
+        request.current?.abort();
+        request.current = null;
+        setAccess('account-changed');
+        setSnapshot(null);
+        setCredential(null);
+        setEmail('');
+        setMethod('code');
+        setPending(null);
+        setReadFailed(false);
+        setExpiresAt(null);
+        setFieldError('');
+        setError('');
+        setNotice('');
+        setCopyStatus('');
+    }, []);
 
     const setResult = useCallback((result: Snapshot, response: Response) => {
         setSnapshot(result);
@@ -107,8 +141,15 @@ export default function ManageInvitation() {
             const { signal } = controller;
             setReadFailed(false);
             try {
-                const { response, payload } = await invitationRequest(signal);
+                const { response, payload } = await invitationRequest(
+                    openingAccount,
+                    signal,
+                );
                 if (signal.aborted) return;
+                if (isAccountContextChanged(response, payload)) {
+                    lockStalePage();
+                    return;
+                }
                 const result = response.ok ? readSnapshot(payload) : null;
                 if (result) {
                     setAccess(null);
@@ -130,11 +171,11 @@ export default function ManageInvitation() {
             setCredential(null);
             setExpiresAt(null);
         },
-        [setResult],
+        [lockStalePage, openingAccount, setResult],
     );
 
     const refresh = useCallback(async () => {
-        if (request.current) return;
+        if (accountChanged.current || request.current) return;
         const controller = new AbortController();
         request.current = controller;
         setPending('read');
@@ -158,6 +199,7 @@ export default function ManageInvitation() {
         };
         const onHide = () => {
             stopRequest();
+            if (accountChanged.current) return;
             flushSync(() => {
                 setCredential(null);
                 setSnapshot(null);
@@ -197,7 +239,7 @@ export default function ManageInvitation() {
     }, [fieldError, pending]);
 
     async function mutate(operation: Operation) {
-        if (request.current) return;
+        if (accountChanged.current || request.current) return;
         const controller = new AbortController();
         request.current = controller;
         const { signal } = controller;
@@ -209,10 +251,15 @@ export default function ManageInvitation() {
 
         try {
             const { response, payload } = await invitationRequest(
+                openingAccount,
                 signal,
                 operation,
             );
             if (signal.aborted) return;
+            if (isAccountContextChanged(response, payload)) {
+                lockStalePage();
+                return;
+            }
             const result = readSnapshot(payload);
             const issued = readCredential(payload);
             const status = response.status;
@@ -324,10 +371,12 @@ export default function ManageInvitation() {
     }
 
     async function copyCode(code: string) {
+        if (accountChanged.current) return;
         try {
             await navigator.clipboard.writeText(code);
-            setCopyStatus('Kode disalin.');
+            if (!accountChanged.current) setCopyStatus('Kode disalin.');
         } catch {
+            if (accountChanged.current) return;
             setCopyStatus(
                 'Kode tidak dapat disalin otomatis. Pilih kode untuk menyalinnya.',
             );
@@ -386,11 +435,14 @@ export default function ManageInvitation() {
 
                 {access ? (
                     <Panel>
-                        <p role="alert">
-                            {access === 'denied'
-                                ? 'Akun ini tidak dapat mengelola undangan Pendamping.'
-                                : 'Sesi Anda perlu diperbarui. Masuk kembali untuk melanjutkan.'}
-                        </p>
+                        <p role="alert">{accessMessages[access]}</p>
+                        {access === 'account-changed' && (
+                            <Button asChild className={primaryButton + ' mt-3'}>
+                                <a href={manage().url}>
+                                    Buka kembali halaman undangan
+                                </a>
+                            </Button>
+                        )}
                         {access === 'expired-session' && (
                             <Button asChild className={primaryButton + ' mt-3'}>
                                 <a href={login().url}>Masuk kembali</a>

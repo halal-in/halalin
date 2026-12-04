@@ -20,6 +20,7 @@ test('a confirmed pre-KYC participant receives a private invitation page without
         ->assertDontSee($code)
         ->assertInertia(fn (Assert $page) => $page
             ->component('pendamping/manage-invitation')
+            ->where('accountContext', (string) $participant->id)
             ->missing('invitation')
             ->missing('code')
             ->missing('delivery'));
