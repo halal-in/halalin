@@ -2,7 +2,10 @@ import { Form, Head } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { assignments } from '@/actions/App/Http/Controllers/PendampingAssociationController';
+import {
+    assignments,
+    management,
+} from '@/actions/App/Http/Controllers/PendampingAssociationController';
 import {
     entry,
     store,
@@ -575,6 +578,16 @@ export default function RedeemInvitation({
                         </div>
                     )}
                 </div>
+
+                {recipientState === 'ready' &&
+                    result?.status !== 'account-changed' &&
+                    result?.status !== 'sign-in' && (
+                        <Button asChild variant="outline" className="w-fit">
+                            <a href={management.url()}>
+                                Lihat peserta dampingan
+                            </a>
+                        </Button>
+                    )}
 
                 {recipientState !== 'guest' && result?.status !== 'sign-in' && (
                     <Form

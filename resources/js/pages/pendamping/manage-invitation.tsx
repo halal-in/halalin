@@ -14,6 +14,7 @@ import {
     type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { management } from '@/actions/App/Http/Controllers/PendampingAssociationController';
 import { edit } from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -343,13 +344,18 @@ export default function ManageInvitation() {
         <main className="min-h-dvh bg-background text-foreground">
             <Head title="Undang Pendamping" />
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-10">
-                <Link
-                    href={edit()}
-                    className="inline-flex min-h-9 w-fit items-center gap-2 rounded-sm text-sm font-medium text-emerald-800 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-emerald-300"
-                >
-                    <ArrowLeft className="size-4" aria-hidden="true" />
-                    Kembali ke akun
-                </Link>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                        href={edit()}
+                        className="inline-flex min-h-9 w-fit items-center gap-2 rounded-sm text-sm font-medium text-emerald-800 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-emerald-300"
+                    >
+                        <ArrowLeft className="size-4" aria-hidden="true" />
+                        Kembali ke akun
+                    </Link>
+                    <Button variant="outline" asChild>
+                        <Link href={management()}>Pendamping saya</Link>
+                    </Button>
+                </div>
 
                 <header className="mb-2 space-y-2">
                     <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">

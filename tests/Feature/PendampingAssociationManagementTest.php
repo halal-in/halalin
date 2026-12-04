@@ -17,6 +17,50 @@ beforeEach(function () {
     ]);
 });
 
+test('eligible participants and pendamping receive the private management shell for their own role', function () {
+    $this->withoutVite();
+
+    foreach ([[$this->participant, 'participant'], [$this->pendamping, 'pendamping']] as [$account, $mode]) {
+        $response = $this->actingAs($account)->get(route('pendamping.management'))
+            ->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('pendamping/association-management')
+                ->where('mode', $mode)
+                ->where('accountContext', (string) $account->id)
+                ->missing('association')
+                ->missing('assignments')
+                ->missing('capacity'));
+
+        expect($response->headers->hasCacheControlDirective('private'))->toBeTrue()
+            ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+    }
+});
+
+test('the management shell requires authentication, email confirmation and ordinary read eligibility', function () {
+    $url = route('pendamping.management');
+    $this->get($url)->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->unverified()->create())->get($url)
+        ->assertRedirect(route('verification.notice'));
+    $this->actingAs(User::factory()->create(['is_blocked' => true]))->get($url)->assertForbidden();
+    $this->actingAs(User::factory()->create(['date_of_birth' => '2020-01-01']))->get($url)->assertForbidden();
+    $otherRole = Role::query()->create(['name' => 'association_test_role']);
+    $this->actingAs(User::factory()->create(['role_id' => $otherRole->id]))->get($url)->assertForbidden();
+});
+
+test('a stale participant page cannot read a different account association', function () {
+    $other = User::factory()->create();
+    $this->actingAs($this->participant)
+        ->getJson(route('pendamping.association.show'), ['X-Pendamping-Redemption-Account' => (string) $other->id])
+        ->assertConflict()
+        ->assertJsonPath('code', 'account_context_changed')
+        ->assertJsonMissingPath('association');
+
+    $this->getJson(route('pendamping.association.show'), ['X-Pendamping-Redemption-Account' => (string) $this->participant->id])
+        ->assertOk()
+        ->assertJsonPath('association.assignment_id', $this->assignment->id);
+});
+
 test('the participant receives only their own pending association and minimum display information', function () {
     $response = $this->actingAs($this->participant)->getJson(route('pendamping.association.show'))
         ->assertOk()->assertExactJson([

@@ -19,6 +19,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
     Route::get('pendamping/invitation/manage', [PendampingInvitationController::class, 'manage'])->name('pendamping.manage');
+    Route::get('pendamping/management', [PendampingAssociationController::class, 'management'])->name('pendamping.management');
 
     Route::prefix('pendamping/invitation')->name('pendamping.invitation.')->controller(PendampingInvitationController::class)->group(function () {
         Route::get('/', 'show')->name('show');
