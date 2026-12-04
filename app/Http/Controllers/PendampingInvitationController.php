@@ -16,7 +16,9 @@ use Illuminate\Mail\Transport\LogTransport;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
 use SensitiveParameter;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Transport\RoundRobinTransport;
 use Throwable;
 
@@ -27,6 +29,18 @@ class PendampingInvitationController extends Controller
     private const VERSION_RULES = ['required', 'string', 'regex:/\A[0-9a-f]{64}\z/'];
 
     public function __construct(private readonly PendampingInvitationCredentials $credentials) {}
+
+    public function manage(Request $request): Response
+    {
+        $this->participant($request);
+        Inertia::encryptHistory();
+
+        $response = Inertia::render('pendamping/manage-invitation')->toResponse($request);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $response;
+    }
 
     public function show(Request $request): JsonResponse
     {
