@@ -36,6 +36,7 @@ export default function ConfirmPassword() {
                                 Kata sandi
                             </Label>
                             <PasswordInput
+                                indonesian
                                 id="password"
                                 name="password"
                                 placeholder="Kata sandi"
@@ -44,7 +45,9 @@ export default function ConfirmPassword() {
                                 aria-invalid={Boolean(errors.password)}
                                 className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                             />
-                            <InputError message={errors.password} />
+                            <InputError
+                                message={errors.password && 'Kata sandi salah.'}
+                            />
                         </div>
 
                         <Button
@@ -54,7 +57,7 @@ export default function ConfirmPassword() {
                             disabled={processing}
                             data-test="confirm-password-button"
                         >
-                            {processing && <Spinner />}
+                            {processing && <Spinner aria-label="Memproses" />}
                             Konfirmasi kata sandi
                         </Button>
                     </div>

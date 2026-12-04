@@ -117,7 +117,7 @@ test('a current association prevents deletion while preserving the session and a
 
     $this->from(route('profile.edit'))->delete(route('profile.destroy'), ['password' => 'password'])
         ->assertRedirect(route('profile.edit'))
-        ->assertSessionHasErrors(['account' => 'Your account cannot be deleted while you have a current Pendamping association.'])
+        ->assertSessionHasErrors(['account' => 'Akun Anda tidak dapat dihapus selama masih terhubung dengan akun Pendamping Ta’aruf atau peserta.'])
         ->assertSessionHas('account_marker', 'still signed in')
         ->assertSessionHas(Auth::guard()->getName(), $account->id);
     $this->assertAuthenticatedAs($account);

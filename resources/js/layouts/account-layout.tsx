@@ -3,7 +3,13 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { dashboard, home, logout } from '@/routes';
 
-export default function AccountLayout({ children }: { children: ReactNode }) {
+export default function AccountLayout({
+    children,
+    logoHref = home(),
+}: {
+    children: ReactNode;
+    logoHref?: ReturnType<typeof home>;
+}) {
     return (
         <div className="min-h-screen bg-[#f8f9f5] text-foreground dark:bg-background">
             <header className="border-b bg-card">
@@ -12,7 +18,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
                     className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6"
                 >
                     <Link
-                        href={home()}
+                        href={logoHref}
                         className="font-serif text-2xl font-semibold text-emerald-900 dark:text-emerald-200"
                     >
                         Zawjan

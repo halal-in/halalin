@@ -82,7 +82,7 @@ class ProfileController extends Controller
             return $emailChanged;
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profil berhasil diperbarui.')]);
 
         return to_route($emailChanged ? 'verification.notice' : 'profile.edit');
     }
@@ -99,7 +99,7 @@ class ProfileController extends Controller
         if ($minimumAge === null) {
             throw ValidationException::withMessages(array_fill_keys(
                 array_keys($onboarding),
-                __('This field is available to participant and pendamping accounts.'),
+                __('Kolom ini tersedia untuk akun peserta dan Pendamping Ta’aruf.'),
             ));
         }
 
@@ -110,13 +110,13 @@ class ProfileController extends Controller
 
         if ($user->is_verified) {
             throw ValidationException::withMessages([
-                'date_of_birth' => __('Changing a verified date of birth requires identity reverification.'),
+                'date_of_birth' => __('Perubahan tanggal lahir memerlukan verifikasi ulang identitas.'),
             ]);
         }
 
         if (User::ageOn(CarbonImmutable::parse($birthDate), User::ageCalendarDate()) < $minimumAge) {
             throw ValidationException::withMessages([
-                'date_of_birth' => __('You must be at least :age years old for this account role.', ['age' => $minimumAge]),
+                'date_of_birth' => __('Anda harus berusia minimal :age tahun untuk peran ini.', ['age' => $minimumAge]),
             ]);
         }
     }
@@ -141,11 +141,11 @@ class ProfileController extends Controller
 
             if ($association !== null) {
                 throw ValidationException::withMessages([
-                    'account' => __('Your account cannot be deleted while you have a current Pendamping association.'),
+                    'account' => __('Akun Anda tidak dapat dihapus selama masih terhubung dengan akun Pendamping Ta’aruf atau peserta.'),
                 ]);
             }
 
-            abort_unless($user->delete(), 503, __('Your account could not be deleted. Please try again.'));
+            abort_unless($user->delete(), 503, __('Akun gagal dihapus. Silakan coba lagi.'));
         }, 3);
 
         Auth::logout();

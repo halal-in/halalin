@@ -48,4 +48,33 @@ class ProfileUpdateRequest extends FormRequest
             ], 'missing'),
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'required' => ':attribute wajib diisi.',
+            'string' => ':attribute harus berupa teks.',
+            'max.string' => ':attribute tidak boleh melebihi :max karakter.',
+            'missing' => ':attribute tidak dapat diubah di sini.',
+            'email.email' => 'Masukkan alamat email yang valid.',
+            'email.unique' => 'Alamat email ini sudah digunakan.',
+            'date_of_birth.date_format' => 'Masukkan tanggal lahir yang valid.',
+            'date_of_birth.after_or_equal' => 'Masukkan tanggal lahir pada tahun 1000 atau setelahnya.',
+            'date_of_birth.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
+            'phone_number.regex' => 'Masukkan 7 hingga 15 digit. Tanda + boleh ditambahkan di awal.',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'Nama tampilan',
+            'email' => 'Alamat email',
+            'date_of_birth' => 'Tanggal lahir',
+            'phone_number' => 'Nomor telepon',
+            'location' => 'Domisili',
+        ];
+    }
 }
