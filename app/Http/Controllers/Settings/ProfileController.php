@@ -29,7 +29,7 @@ class ProfileController extends Controller
 
         if ($user->hasVerifiedEmail()) {
             $role = $user->role?->name;
-            $required = ['name', 'email', 'date_of_birth', 'phone_number', 'location'];
+            $required = $user->requiredOnboardingProfileFields();
             $profile = [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -37,11 +37,7 @@ class ProfileController extends Controller
                 'date_of_birth' => $user->date_of_birth?->toDateString(),
                 'phone_number' => $user->phone_number,
                 'location' => $user->location,
-                'required_fields' => match ($role) {
-                    'user' => [...$required, 'gender'],
-                    'wali' => $required,
-                    default => [],
-                },
+                'required_fields' => $role === 'user' ? [...$required, 'gender'] : $required,
                 'can_edit_date_of_birth' => isset(User::MINIMUM_AGES_BY_ROLE[$role ?? '']) && ! $user->is_verified,
             ];
         }

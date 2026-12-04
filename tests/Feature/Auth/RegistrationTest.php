@@ -50,6 +50,18 @@ test('registration screen can be rendered', function () {
         ->where('policies.privacy_policy.status', 'draft'));
 });
 
+test('welcome offers registration only with the feature and current policies', function () {
+    $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('welcome')->where('canRegister', true));
+
+    $features = config('fortify.features');
+    config(['fortify.features' => array_values(array_diff($features, [Features::registration()]))]);
+    $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canRegister', false));
+
+    config(['fortify.features' => $features, 'registration.policies.privacy_policy' => null]);
+    $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canRegister', false));
+});
+
 test('new users can register', function () {
     $admin = Role::query()->create(['name' => 'admin']);
     $payload = registrationPayload([

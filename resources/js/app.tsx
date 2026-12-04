@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import AccountLayout from '@/layouts/account-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import UserLayout from './layouts/user-layout';
 
@@ -16,6 +17,9 @@ void createInertiaApp({
             case name === 'welcome':
             case name === 'cv/editor':
                 return null;
+            case name === 'dashboard':
+            case name === 'onboarding':
+                return AccountLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):

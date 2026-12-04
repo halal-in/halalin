@@ -4,14 +4,17 @@ import type { ReactNode } from 'react';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useAuth } from '@/hooks/use-auth';
 import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
-import { logout } from '@/routes';
+import { logout, onboarding } from '@/routes';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 import type { Auth } from '@/types';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     const { auth } = usePage<{ auth: Auth }>().props;
+    const { user } = useAuth();
+    const role = user?.role?.name;
 
     return (
         <>
@@ -65,6 +68,14 @@ export default function VerifyEmail({ status }: { status?: string }) {
             </Form>
 
             <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4">
+                {(role === 'user' || role === 'wali') && (
+                    <TextLink
+                        href={onboarding()}
+                        className="inline-flex min-h-11 items-center px-2 font-semibold text-[#137547]"
+                    >
+                        Lihat langkah memulai
+                    </TextLink>
+                )}
                 <TextLink
                     href={edit()}
                     className="inline-flex min-h-[44px] items-center rounded-[12px] px-2 font-semibold text-[#137547] no-underline hover:underline focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"

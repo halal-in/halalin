@@ -1,53 +1,133 @@
-import { Head, usePage } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { VisibilitySettings } from '@/features/cv/visibility-settings';
-import { dashboard } from '@/routes';
-import { edit as editCv } from '@/routes/cv';
+import { progressSteps } from '@/features/onboarding/progress';
+import type { AccountProgress } from '@/features/onboarding/progress';
+import { onboarding } from '@/routes';
+import { edit as editProfile } from '@/routes/profile';
 import type { Auth } from '@/types';
 
 export default function Dashboard({
-    canEditCv,
+    progress,
     canRestrictCv,
 }: {
-    canEditCv: boolean;
+    progress: AccountProgress | null;
     canRestrictCv: boolean;
 }) {
     const { auth } = usePage<{ auth: Auth }>().props;
+    const steps = progress ? progressSteps(progress) : [];
+
     return (
         <>
-            <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                {canEditCv && (
-                    <Button asChild className="self-start">
-                        <a href={editCv.url()}>CV Saya</a>
+            <Head title="Dasbor" />
+            <div className="space-y-6">
+                <header>
+                    {progress && (
+                        <p className="mb-1 text-sm font-medium text-emerald-800 dark:text-emerald-300">
+                            {progress.role === 'wali'
+                                ? 'Pendamping'
+                                : 'Peserta'}
+                        </p>
+                    )}
+                    <h1 className="font-serif text-3xl font-semibold break-words text-emerald-950 sm:text-4xl dark:text-emerald-100">
+                        Assalamu’alaikum, {auth.user.name}
+                    </h1>
+                </header>
+
+                {progress ? (
+                    <>
+                        <section
+                            className="rounded-2xl bg-[#0e4d31] p-5 text-white sm:p-7"
+                            aria-labelledby="next-step"
+                        >
+                            <h2
+                                id="next-step"
+                                className="text-xl font-semibold"
+                            >
+                                Langkah memulai
+                            </h2>
+                            <p className="mt-2 max-w-xl text-white/85">
+                                {progress.role === 'wali'
+                                    ? 'Periksa data akun dan status penugasan Pendamping Anda.'
+                                    : 'Periksa data akun, siapkan CV pribadi, atau kelola undangan Pendamping.'}
+                            </p>
+                            <Button
+                                asChild
+                                variant="secondary"
+                                className="mt-4 min-h-11 bg-white text-[#0e4d31] hover:bg-emerald-50"
+                            >
+                                <Link href={onboarding()}>
+                                    Lihat langkah memulai{' '}
+                                    <ArrowRight aria-hidden />
+                                </Link>
+                            </Button>
+                        </section>
+
+                        <section aria-labelledby="account-status">
+                            <h2
+                                id="account-status"
+                                className="mb-3 text-xl font-semibold"
+                            >
+                                Status akun dan aktivitas
+                            </h2>
+                            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                {steps.map((step) => (
+                                    <li key={step.title}>
+                                        <Card className="h-full py-0">
+                                            <CardContent className="flex h-full flex-col items-start gap-2 p-4">
+                                                <h3 className="font-semibold">
+                                                    {step.title}
+                                                </h3>
+                                                <Badge
+                                                    variant="secondary"
+                                                    className="whitespace-normal"
+                                                >
+                                                    {step.status}
+                                                </Badge>
+                                                <p className="text-sm text-muted-foreground">
+                                                    {step.detail}
+                                                </p>
+                                                {step.action && (
+                                                    <Button
+                                                        asChild
+                                                        variant="link"
+                                                        className="mt-auto min-h-11 px-0 text-emerald-800 dark:text-emerald-300"
+                                                    >
+                                                        <a
+                                                            href={
+                                                                step.action.href
+                                                            }
+                                                        >
+                                                            {step.title ===
+                                                            'CV pribadi'
+                                                                ? 'CV Saya'
+                                                                : step.action
+                                                                      .label}
+                                                            <ArrowRight
+                                                                aria-hidden
+                                                            />
+                                                        </a>
+                                                    </Button>
+                                                )}
+                                            </CardContent>
+                                        </Card>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                        {canRestrictCv && (
+                            <VisibilitySettings owner={auth.user.id} />
+                        )}
+                    </>
+                ) : (
+                    <Button asChild variant="outline">
+                        <Link href={editProfile()}>Buka pengaturan profil</Link>
                     </Button>
                 )}
-                {canRestrictCv && <VisibilitySettings owner={auth.user.id} />}
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
             </div>
         </>
     );
 }
-
-Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
-};

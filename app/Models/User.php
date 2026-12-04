@@ -51,6 +51,14 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const MINIMUM_AGES_BY_ROLE = ['user' => 19, 'wali' => 18];
 
+    /** @return list<string> */
+    public function requiredOnboardingProfileFields(): array
+    {
+        return isset(self::MINIMUM_AGES_BY_ROLE[$this->role->name ?? ''])
+            ? ['name', 'email', 'date_of_birth', 'phone_number', 'location']
+            : [];
+    }
+
     /**
      * Get the attributes that should be cast.
      *

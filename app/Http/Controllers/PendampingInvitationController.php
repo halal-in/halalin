@@ -45,14 +45,9 @@ class PendampingInvitationController extends Controller
     public function show(Request $request): JsonResponse
     {
         $invitation = $this->participant($request)->pendampingInvitation()->first();
-        $status = match (true) {
-            $invitation === null => 'none',
-            $invitation->expires_at->isFuture() => 'outstanding',
-            default => 'expired',
-        };
 
         return $this->reply([
-            'status' => $status,
+            'status' => $invitation?->status() ?? 'none',
             'invitation' => $invitation === null ? null : $this->details($invitation),
         ]);
     }

@@ -25,6 +25,12 @@ class PendampingInvitation extends Model
 
     public $timestamps = false;
 
+    /** @return 'outstanding'|'expired' */
+    public function status(): string
+    {
+        return $this->expires_at->isFuture() ? 'outstanding' : 'expired';
+    }
+
     protected function casts(): array
     {
         return [
