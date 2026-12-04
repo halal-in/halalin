@@ -34,6 +34,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ]);
     })->name('dashboard');
 
+    Route::get('pendamping/invitation/manage', [PendampingInvitationController::class, 'manage'])->name('pendamping.manage');
+    Route::get('pendamping/management', [PendampingAssociationController::class, 'management'])->name('pendamping.management');
+
     Route::prefix('pendamping/invitation')->name('pendamping.invitation.')->controller(PendampingInvitationController::class)->group(function () {
         Route::get('/', 'show')->name('show');
         Route::post('/', 'store')->middleware('throttle:pendamping-invitation-delivery')->name('store');

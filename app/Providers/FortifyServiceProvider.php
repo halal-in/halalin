@@ -88,10 +88,27 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-            'policies' => RegistrationPolicies::current(),
-        ]));
+        Fortify::registerView(function (Request $request) {
+            $policies = RegistrationPolicies::current();
+            $invited = $request->boolean('invited');
+            if ($invited) {
+                Inertia::encryptHistory();
+            }
+
+            $page = Inertia::render('auth/register', [
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+                'policies' => $policies,
+                'invited' => $invited,
+            ]);
+            if (! $invited) {
+                return $page;
+            }
+
+            $response = $page->toResponse($request);
+            $response->headers->add(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
+
+            return $response;
+        });
 
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
             'status' => $request->session()->get('status'),
