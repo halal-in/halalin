@@ -7,6 +7,7 @@ use App\Models\CvPublication;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
+use Inertia\Testing\AssertableInertia as Assert;
 
 function cvVisibilityMaximums(): array
 {
@@ -121,6 +122,38 @@ test('missing or incomplete production limits make owner management unavailable'
         ])->assertServiceUnavailable();
     }
     $this->assertDatabaseEmpty('cv_publications');
+});
+
+test('a stale browser settings dialog cannot read or write for a different session owner', function () {
+    $other = User::factory()->create();
+    $headers = ['X-CV-Editor-Owner' => (string) $this->owner->id];
+    $payload = ['state_token' => null, 'preferences' => ['hobbies' => 'owner_only']];
+
+    $this->actingAs($other)->getJson(route('cv.visibility.edit'), $headers)
+        ->assertForbidden()->assertJsonMissingPath('fields');
+    $this->putJson(route('cv.visibility.update'), $payload, $headers)->assertForbidden();
+    $this->assertDatabaseEmpty('cv_publications');
+
+    $this->putJson(route('cv.visibility.update'), $payload, ['X-CV-Editor-Owner' => (string) $other->id])
+        ->assertOk()->assertJsonPath('preferences.hobbies', 'owner_only');
+    $this->assertDatabaseHas('cv_publications', ['user_id' => $other->id]);
+});
+
+test('visibility entry keeps preferences outside page props and offers recovery for a restricted snapshot owner', function () {
+    $state = cvVisibilityPublish($this->owner);
+    $this->withoutVite()->actingAs($this->owner)->get(route('cv.edit'))
+        ->assertOk()->assertDontSee('Perkenalan privat untuk fixture')
+        ->assertInertia(fn (Assert $page) => $page->component('cv/editor')->missing('preferences')->missing('fields')->missing('state_token'));
+
+    $this->owner->forceFill(['is_blocked' => true])->save();
+    $this->get(route('cv.edit'))->assertForbidden();
+    $this->get(route('dashboard'))->assertOk()->assertDontSee($state->stateToken())
+        ->assertInertia(fn (Assert $page) => $page->component('dashboard')
+            ->where('canEditCv', false)->where('canRestrictCv', true)->missing('preferences')->missing('state_token'));
+
+    $ineligible = User::factory()->create(['is_blocked' => true]);
+    $this->actingAs($ineligible)->get(route('dashboard'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canEditCv', false)->where('canRestrictCv', false));
 });
 
 test('an audience outage preserves existing publication restrictions and fails closed', function () {

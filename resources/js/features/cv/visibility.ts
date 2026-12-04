@@ -1,0 +1,49 @@
+import { edit, update } from '@/routes/cv/visibility';
+import { cvReadOptions, cvWriteOptions } from './request';
+
+export const audienceLabels = {
+    catalog: 'Katalog',
+    protected: 'Akses terbatas',
+    owner_only: 'Hanya Anda',
+};
+
+export type Audience = keyof typeof audienceLabels;
+export type Preferences = Record<string, Audience>;
+
+export type VisibilityField = {
+    label: string;
+    required: boolean;
+    maximum_visibility: Audience;
+    options: Audience[];
+    desired_visibility: Audience;
+    authorized_visibility: Audience | null;
+    effective_visibility: Audience | null;
+    expansion_requires_republication: boolean;
+};
+
+export type VisibilityView = {
+    state_token: string | null;
+    publication_version: number;
+    status: 'unpublished' | 'published' | 'withdrawn';
+    restriction_only: boolean;
+    preferences: Preferences;
+    fields: Record<string, VisibilityField>;
+};
+
+export function readVisibility(owner: number, signal: AbortSignal) {
+    return fetch(edit.url(), cvReadOptions(owner, signal));
+}
+
+export function saveVisibility(
+    owner: number,
+    view: VisibilityView,
+    edits: Preferences,
+) {
+    return fetch(
+        update.url(),
+        cvWriteOptions(owner, {
+            state_token: view.state_token,
+            preferences: { ...view.preferences, ...edits },
+        }),
+    );
+}

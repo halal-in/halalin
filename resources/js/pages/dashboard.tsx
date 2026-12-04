@@ -1,10 +1,19 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { Button } from '@/components/ui/button';
+import { VisibilitySettings } from '@/features/cv/visibility-settings';
 import { dashboard } from '@/routes';
 import { edit as editCv } from '@/routes/cv';
+import type { Auth } from '@/types';
 
-export default function Dashboard({ canEditCv }: { canEditCv: boolean }) {
+export default function Dashboard({
+    canEditCv,
+    canRestrictCv,
+}: {
+    canEditCv: boolean;
+    canRestrictCv: boolean;
+}) {
+    const { auth } = usePage<{ auth: Auth }>().props;
     return (
         <>
             <Head title="Dashboard" />
@@ -14,6 +23,7 @@ export default function Dashboard({ canEditCv }: { canEditCv: boolean }) {
                         <a href={editCv.url()}>CV Saya</a>
                     </Button>
                 )}
+                {canRestrictCv && <VisibilitySettings owner={auth.user.id} />}
                 <div className="grid auto-rows-min gap-4 md:grid-cols-3">
                     <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
                         <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />

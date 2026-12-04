@@ -14,6 +14,7 @@ class CvVisibilityController extends Controller
 {
     public function edit(Request $request, CvVisibilityPreferences $visibility): JsonResponse
     {
+        $this->ensureEditorOwner($request);
         $this->rejectQuery($request);
 
         return response()->json($visibility->read($request->user()));
@@ -21,6 +22,7 @@ class CvVisibilityController extends Controller
 
     public function update(Request $request, CvVisibilityPreferences $visibility): JsonResponse
     {
+        $this->ensureEditorOwner($request);
         $this->rejectQuery($request);
 
         /** @var array{state_token: string|null, preferences: array<string, mixed>} $payload */
@@ -38,6 +40,14 @@ class CvVisibilityController extends Controller
                 'errors' => ['visibility_conflict' => [$exception->getMessage()]],
             ], 409);
         }
+    }
+
+    private function ensureEditorOwner(Request $request): void
+    {
+        // A settings dialog opened under another session must not act for the current account.
+        $owner = $request->header('X-CV-Editor-Owner');
+
+        abort_if($owner !== null && $owner !== (string) $request->user()->id, 403);
     }
 
     private function rejectQuery(Request $request): void

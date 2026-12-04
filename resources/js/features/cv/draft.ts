@@ -1,4 +1,5 @@
 import { edit, update } from '@/routes/cv';
+import { cvReadOptions, cvWriteOptions } from './request';
 
 export type Answers = Record<string, string>;
 
@@ -38,27 +39,11 @@ export function accessDenied(status: number) {
     return [401, 403, 404, 419].includes(status);
 }
 
-function requestOptions(owner: number) {
-    return {
-        cache: 'no-store',
-        credentials: 'same-origin',
-        mode: 'same-origin',
-        redirect: 'error',
-        headers: {
-            Accept: 'application/json',
-            'X-CV-Editor-Owner': String(owner),
-        },
-    } satisfies RequestInit;
-}
-
 export async function readDraft(
     owner: number,
     signal?: AbortSignal,
 ): Promise<DraftPayload> {
-    const response = await fetch(edit.url(), {
-        ...requestOptions(owner),
-        signal,
-    });
+    const response = await fetch(edit.url(), cvReadOptions(owner, signal));
     if (!response.ok) throw new DraftReadError(response.status);
     return response.json();
 }
@@ -68,22 +53,10 @@ export function writeDraft(
     answers: Answers,
     lockVersion: number,
 ) {
-    const xsrf = document.cookie
-        .split('; ')
-        .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
-        ?.slice('XSRF-TOKEN='.length);
-
-    const options = requestOptions(owner);
-    return fetch(update.url(), {
-        ...options,
-        method: 'PUT',
-        headers: {
-            ...options.headers,
-            'Content-Type': 'application/json',
-            ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}),
-        },
-        body: JSON.stringify({ answers, lock_version: lockVersion }),
-    });
+    return fetch(
+        update.url(),
+        cvWriteOptions(owner, { answers, lock_version: lockVersion }),
+    );
 }
 
 export function changedAnswers(baseline: Answers, current: Answers): Answers {

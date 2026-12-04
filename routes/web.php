@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Cv\CvVisibilityPreferences;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\PendampingAssociationController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\PendampingInvitationRedemptionController;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::inertia('/', 'welcome')->name('home');
 Route::get('pendamping/invitation/redeem', [PendampingInvitationRedemptionController::class, 'entry'])->name('pendamping.invitation.entry');
@@ -18,8 +20,18 @@ Route::middleware('auth')->name('pendamping.association.')->controller(Pendampin
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', function (Request $request) {
-        return inertia('dashboard', ['canEditCv' => EnsurePrivateCvAuthor::allows($request->user())]);
+    Route::get('dashboard', function (Request $request, CvVisibilityPreferences $visibility) {
+        $owner = $request->user();
+        $canEditCv = EnsurePrivateCvAuthor::allows($owner);
+        $canRestrictCv = ! $canEditCv && $visibility->canRestrictExisting($owner);
+        if ($canRestrictCv) {
+            Inertia::encryptHistory();
+        }
+
+        return inertia('dashboard', [
+            'canEditCv' => $canEditCv,
+            'canRestrictCv' => $canRestrictCv,
+        ]);
     })->name('dashboard');
 
     Route::prefix('pendamping/invitation')->name('pendamping.invitation.')->controller(PendampingInvitationController::class)->group(function () {

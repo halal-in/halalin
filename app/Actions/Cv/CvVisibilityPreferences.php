@@ -15,6 +15,13 @@ use RuntimeException;
 /** @phpstan-import-type AudienceMap from CvPublicationContentValidator */
 final class CvVisibilityPreferences
 {
+    public function canRestrictExisting(User $owner): bool
+    {
+        return $this->isConfirmedParticipant($owner)
+            && ! EnsurePrivateCvAuthor::allows($owner)
+            && CvPublication::query()->whereBelongsTo($owner, 'user')->whereNotNull('snapshot')->exists();
+    }
+
     /** @return array<string, mixed> */
     public function read(User $owner): array
     {
@@ -65,7 +72,12 @@ final class CvVisibilityPreferences
 
     private function requireParticipant(User $owner): void
     {
-        abort_unless($owner->hasVerifiedEmail() && $owner->role?->name === 'user', 403);
+        abort_unless($this->isConfirmedParticipant($owner), 403);
+    }
+
+    private function isConfirmedParticipant(User $owner): bool
+    {
+        return $owner->hasVerifiedEmail() && $owner->role?->name === 'user';
     }
 
     private function restrictionOnly(User $owner, ?CvPublication $publication): bool

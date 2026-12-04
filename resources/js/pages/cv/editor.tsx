@@ -19,6 +19,7 @@ import {
     FieldControl,
     SectionProgress,
 } from '@/features/cv/questionnaire';
+import { VisibilitySettings } from '@/features/cv/visibility-settings';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import type { Auth } from '@/types';
@@ -442,16 +443,22 @@ function Editor({
                                 Hanya Anda yang dapat melihat draf ini.
                             </p>
                         </div>
-                        {!preview && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setPreview(true)}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {!preview && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setPreview(true)}
+                                    disabled={Boolean(pending)}
+                                >
+                                    <Eye aria-hidden /> Pratinjau
+                                </Button>
+                            )}
+                            <VisibilitySettings
+                                owner={owner}
                                 disabled={Boolean(pending)}
-                            >
-                                <Eye aria-hidden /> Pratinjau
-                            </Button>
-                        )}
+                            />
+                        </div>
                     </div>
                     {notice && (
                         <p
