@@ -56,17 +56,13 @@
 
         @fonts
 
-        @unless (request()->routeIs('cv.edit') || request()->routeIs('pendamping.invitation.entry') || (request()->routeIs('register') && request()->boolean('invited')))
-            <!-- Google Fonts: Plus Jakarta Sans & Playfair Display -->
-            <link rel="preconnect" href="https://fonts.googleapis.com">
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-        @endunless
-        
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
+            @foreach ($page['props']['publicFontLinks'] as $fontLink)
+                {!! $fontLink !!}
+            @endforeach
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

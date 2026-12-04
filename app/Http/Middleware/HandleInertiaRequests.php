@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -53,6 +54,23 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'publicFontLinks' => Inertia::always(fn () => $this->publicFontLinks($request)),
+        ];
+    }
+
+    /** @return list<string> */
+    private function publicFontLinks(Request $request): array
+    {
+        if ($request->user()
+            || $request->routeIs('cv.edit', 'pendamping.invitation.entry')
+            || ($request->routeIs('register') && $request->boolean('invited'))) {
+            return [];
+        }
+
+        return [
+            '<link data-inertia="font-preconnect" rel="preconnect" href="https://fonts.googleapis.com">',
+            '<link data-inertia="font-static-preconnect" rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+            '<link data-inertia="font-stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&amp;family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&amp;display=swap" rel="stylesheet">',
         ];
     }
 }

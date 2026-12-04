@@ -97,7 +97,7 @@ class HomeController extends Controller
         Inertia::encryptHistory();
 
         $response = Inertia::render($page, $props)->toResponse($request);
-        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->add(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
 
         return $response;
     }

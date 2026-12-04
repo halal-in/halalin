@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProfileController extends Controller
 {
@@ -42,11 +42,16 @@ class ProfileController extends Controller
             ];
         }
 
-        return Inertia::render('settings/profile', [
+        Inertia::encryptHistory();
+
+        $response = Inertia::render('settings/profile', [
             'profile' => $profile,
             'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
-        ]);
+        ])->toResponse($request);
+        $response->headers->add(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
+
+        return $response;
     }
 
     /**
@@ -146,6 +151,7 @@ class ProfileController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Inertia::clearHistory();
 
         return redirect('/');
     }

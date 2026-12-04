@@ -7,14 +7,18 @@ use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 
-test('profile page is displayed', function () {
+test('profile settings use encrypted history and private response headers', function () {
     $user = User::factory()->create();
 
     $response = $this
         ->actingAs($user)
         ->get(route('profile.edit'));
 
-    $response->assertOk();
+    $response->assertOk()
+        ->assertViewHas('page.encryptHistory', true)
+        ->assertHeader('Referrer-Policy', 'no-referrer');
+    expect($response->headers->hasCacheControlDirective('private'))->toBeTrue()
+        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
 });
 
 test('profile information can be updated', function () {
@@ -118,6 +122,7 @@ test('a current association prevents deletion while preserving the session and a
         ->assertSessionHas(Auth::guard()->getName(), $account->id);
     $this->assertAuthenticatedAs($account);
     expect(session()->getId())->toBe($sessionId);
+    $this->get(route('profile.edit'))->assertOk()->assertViewMissing('page.clearHistory');
 
     $this->assertModelExists($participant);
     $this->assertModelExists($pendamping);
@@ -151,6 +156,8 @@ test('deleting an unassociated account invalidates the session and cascades its 
         ->assertSessionHasNoErrors()->assertSessionMissing('account_marker');
     $this->assertGuest();
     expect(session()->getId())->not->toBe($sessionId)->and(session()->token())->not->toBe($token);
+    $this->withCookie(config('session.cookie'), session()->getId());
+    $this->get(route('home'))->assertOk()->assertViewHas('page.clearHistory', true);
     $this->assertModelMissing($account);
     $this->assertModelMissing($draft);
     $this->assertModelMissing($publication);

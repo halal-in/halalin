@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
@@ -593,6 +593,7 @@ export default function RedeemInvitation({
                     <Form
                         {...logout.form()}
                         onBefore={() => {
+                            router.flushAll();
                             setCode('');
                         }}
                     >

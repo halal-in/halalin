@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { MailCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import TextLink from '@/components/text-link';
@@ -82,7 +82,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                 >
                     Ubah alamat email
                 </TextLink>
-                <Form {...logout.form()}>
+                <Form {...logout.form()} onBefore={() => router.flushAll()}>
                     {({ processing }) => (
                         <Button
                             type="submit"

@@ -71,7 +71,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('users can logout', function () {
+test('users can logout and the next Inertia page clears history', function () {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('logout'));
@@ -79,6 +79,18 @@ test('users can logout', function () {
     $response->assertRedirect(route('home'));
 
     $this->assertGuest();
+
+    $this->withCookie(config('session.cookie'), session()->getId());
+    $this->get(route('home'))->assertOk()->assertViewHas('page.clearHistory', true);
+    $this->get(route('home'))->assertOk()->assertViewMissing('page.clearHistory');
+});
+
+test('JSON logout retains its no-content response and queues the history clear', function () {
+    $this->actingAs(User::factory()->create())->postJson(route('logout'))->assertNoContent();
+    $this->assertGuest();
+
+    $this->withCookie(config('session.cookie'), session()->getId());
+    $this->get(route('home'))->assertOk()->assertViewHas('page.clearHistory', true);
 });
 
 test('users are rate limited', function () {
