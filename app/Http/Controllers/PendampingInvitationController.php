@@ -6,6 +6,7 @@ use App\Models\PendampingInvitation;
 use App\Models\User;
 use App\Support\PendampingInvitationCredentials;
 use App\Support\PendampingInvitationEligibility;
+use App\Support\PendampingRedemptionAccountContext;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -32,10 +33,12 @@ class PendampingInvitationController extends Controller
 
     public function manage(Request $request): Response
     {
-        $this->participant($request);
+        $participant = $this->participant($request);
         Inertia::encryptHistory();
 
-        $response = Inertia::render('pendamping/manage-invitation')->toResponse($request);
+        $response = Inertia::render('pendamping/manage-invitation', [
+            'accountContext' => (string) $participant->id,
+        ])->toResponse($request);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('Referrer-Policy', 'no-referrer');
 
@@ -124,6 +127,8 @@ class PendampingInvitationController extends Controller
     {
         $account = $request->user();
         abort_unless($account instanceof User, 403, 'This account cannot manage Pendamping invitations.');
+
+        PendampingRedemptionAccountContext::ensureMatches($request, $account);
 
         $query = User::query()->whereKey($account->id);
         if ($lock) {
