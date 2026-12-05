@@ -15,11 +15,17 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class HomeController extends Controller
 {
-    public function welcome(): Response
+    public function welcome(Request $request): Response|HttpResponse
     {
-        return Inertia::render('welcome', [
+        $props = [
             'canRegister' => Features::enabled(Features::registration()) && RegistrationPolicies::available(),
-        ]);
+        ];
+
+        if ($request->user() !== null) {
+            return $this->privatePage($request, 'welcome', $props);
+        }
+
+        return Inertia::render('welcome', $props);
     }
 
     public function onboarding(Request $request): HttpResponse
