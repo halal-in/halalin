@@ -124,32 +124,32 @@ class GuardianPortalController extends Controller
 
     public function approve(ApproveInterestRequest $request, Interest $interest): RedirectResponse
     {
-        $user = $request->user();
-        $wardIds = Guardian::where('user_id', $user->id)->pluck('ward_user_id');
-        $isSenderSide = $wardIds->contains($interest->sender_id);
-
-        if ((int) $interest->current_stage === 4) {
-            if ($isSenderSide) {
-                $interest->stage4_sender_guardian_approved_at = now();
-            } else {
-                $interest->stage4_receiver_guardian_approved_at = now();
-            }
-            $interest->save();
-        } else {
-            if ($isSenderSide) {
-                $interest->sender_guardian_approved_at = now();
-            } else {
-                $interest->receiver_guardian_approved_at = now();
-            }
+        if ($interest->current_stage === 4) {
+            $interest->stage4_receiver_guardian_approved_at = now();
             $interest->save();
 
-            if ($interest->isFourPartyApproved()) {
+            if ($interest->isStage4FourPartyApproved()) {
                 $interest->update([
-                    'status' => 'LANJUT',
-                    'current_stage' => max(2, (int) $interest->current_stage),
+                    'serious_proposed_at' => now(),
                 ]);
-                ChatRoom::where('interest_id', $interest->id)->update(['status' => 'unlocked']);
+
+                ChatRoom::where('interest_id', $interest->id)
+                    ->update(['status' => 'locked']);
             }
+
+            return back()->with('success', 'Persetujuan Khithbah dari wali berhasil dicatat.');
+        }
+
+        $interest->receiver_guardian_approved_at = now();
+        $interest->save();
+
+        if ($interest->isFourPartyApproved()) {
+            $interest->update(['status' => 'LANJUT']);
+
+            ChatRoom::firstOrCreate(
+                ['interest_id' => $interest->id],
+                ['status' => 'unlocked']
+            );
         }
 
         return back()->with('success', 'Restu dan persetujuan wali berhasil dicatat.');

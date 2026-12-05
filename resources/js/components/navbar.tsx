@@ -1,11 +1,16 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
+    ChevronDown,
     Inbox,
     LayoutGrid,
+    LogOut,
     MessageSquareText,
     ShieldCheck,
+    HeartHandshake,
+    Handshake
 } from 'lucide-react';
+import { useState } from "react";
 import { useAuth } from '@/hooks/use-auth';
 import { chat } from '@/routes';
 import { portal } from '@/routes/guardian';
@@ -13,6 +18,7 @@ import { portal } from '@/routes/guardian';
 export default function Navbar() {
     const { url } = usePage();
     const { user } = useAuth();
+    const [menuOpen, setMenuOpen] = useState(false);
 
     const navItems = [
         {
@@ -26,7 +32,12 @@ export default function Navbar() {
             icon: Inbox,
         },
         {
-            name: 'Obrolan',
+            name: "Status Ta'aruf",
+            href: "/taaruf",
+            icon: Handshake,
+        },
+        {
+            name: "Obrolan",
             href: chat().url,
             icon: MessageSquareText,
         },
@@ -42,7 +53,7 @@ export default function Navbar() {
     };
 
     return (
-        <header className="sticky top-0 z-30 w-full border-b border-[#E1E7DF] bg-white">
+        <header className="sticky top-0 z-30 w-full border-b border-border bg-white">
             <div className="mx-auto flex h-14 items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-20">
                 <div className="flex shrink-0 items-center">
                     <Link
@@ -92,14 +103,34 @@ export default function Navbar() {
                         <Bell className="h-5 w-5" strokeWidth={1.8} />
                     </button>
 
-                    <span className="max-w-[130px] truncate text-xs font-semibold text-[#1E322B] sm:max-w-[200px] sm:text-sm">
-                        {user?.name ?? 'Guest'}
-                    </span>
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={() => setMenuOpen((prev) => !prev)}
+                            className="max-w-32.5truncate flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#1E322B] sm:max-w-50 sm:text-sm cursor-pointer transition-colors hover:bg-gray-100"
+                        >
+                            <span>{user?.name ?? 'Guest'}</span>
+                            <ChevronDown className="h-4 w-4 text-gray-500" />
+                        </button>
+
+                        {menuOpen && (
+                            <div className="absolute right-0 z-50 mt-2 w-44 rounded-xl border border-gray-100 bg-white py-1.5 shadow-lg">
+                                <button
+                                    type="button"
+                                    onClick={() => router.post("/logout")}
+                                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-rose-600 cursor-pointer transition-colors hover:bg-rose-50"
+                                >
+                                    <LogOut className="h-4 w-4" />
+                                    Keluar
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
             {/* Navigasi Mobile (Android / Layar Kecil) */}
-            <nav className="grid grid-cols-4 border-t border-[#E1E7DF] bg-white px-2 py-1.5 md:hidden">
+            <nav className="grid grid-cols-4 border-t border-border bg-white px-2 py-1.5 md:hidden">
                 {navItems.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
