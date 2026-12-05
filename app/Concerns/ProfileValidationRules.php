@@ -40,14 +40,17 @@ trait ProfileValidationRules
     protected function emailRules(?int $userId = null): array
     {
         return [
-            'required',
-            'string',
-            'email',
-            'max:255',
+            ...$this->emailFormatRules(),
             $userId === null
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),
         ];
+    }
+
+    /** @return list<string> */
+    protected function emailFormatRules(): array
+    {
+        return ['required', 'string', 'email', 'max:255'];
     }
 
     /** @return list<string> */

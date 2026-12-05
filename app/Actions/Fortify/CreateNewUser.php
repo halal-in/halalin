@@ -11,6 +11,7 @@ use App\Support\PendampingInvitationCredentials;
 use App\Support\RegistrationPolicies;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,8 @@ class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
+    private const INVITATION_UNAVAILABLE = 'Kode undangan tidak dapat digunakan untuk email ini. Periksa kembali undangan Anda.';
+
     public function __construct(private readonly RedeemPendampingInvitation $redemption) {}
 
     /**
@@ -32,16 +35,7 @@ class CreateNewUser implements CreatesNewUsers
     public function create(#[SensitiveParameter] array $input): User
     {
         $policies = RegistrationPolicies::current();
-        if (PendampingInvitationCredentials::isSupplied($input['invitation_code'] ?? null)) {
-            $data = Validator::make($input, ['invitation_code' => PendampingInvitationCredentials::CODE_RULES])->validate();
-            $email = $input['email'] ?? null;
-            if (! is_string($email) || ! $this->redemption->canRegister($data['invitation_code'], $email)) {
-                throw ValidationException::withMessages(['invitation_code' => RedeemPendampingInvitation::UNAVAILABLE]);
-            }
-
-            $input['role'] = 'wali';
-        }
-
+        $invited = PendampingInvitationCredentials::isSupplied($input['invitation_code'] ?? null);
         $today = User::ageCalendarDate();
         $rules = [
             ...$this->profileRules(),
@@ -50,6 +44,12 @@ class CreateNewUser implements CreatesNewUsers
             'date_of_birth' => $this->dateOfBirthRules($today),
             'policies' => ['required', 'array:'.implode(',', array_keys($policies))],
         ];
+
+        if ($invited) {
+            $input['role'] = 'wali';
+            $rules['email'] = $this->emailFormatRules();
+            $rules['invitation_code'] = PendampingInvitationCredentials::CODE_RULES;
+        }
 
         foreach ($policies as $identifier => $policy) {
             $rules["policies.{$identifier}"] = ['required', 'array:accepted,version'];
@@ -73,16 +73,31 @@ class CreateNewUser implements CreatesNewUsers
             ]);
         }
 
-        return DB::transaction(function () use ($data, $policies): User {
+        if ($invited && (
+            ! $this->redemption->canRegister($data['invitation_code'], $data['email'])
+            || Validator::make($data, ['email' => Rule::unique(User::class)])->fails()
+        )) {
+            throw ValidationException::withMessages(['invitation_code' => self::INVITATION_UNAVAILABLE]);
+        }
+
+        return DB::transaction(function () use ($data, $invited, $policies): User {
             $role = Role::query()->where('name', $data['role'])->sole();
-            $user = User::query()->create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'role_id' => $role->getKey(),
-                'date_of_birth' => $data['date_of_birth'],
-                'is_verified' => false,
-            ]);
+            try {
+                $user = User::query()->create([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'role_id' => $role->getKey(),
+                    'date_of_birth' => $data['date_of_birth'],
+                    'is_verified' => false,
+                ]);
+            } catch (UniqueConstraintViolationException $exception) {
+                if (! $invited) {
+                    throw $exception;
+                }
+
+                throw ValidationException::withMessages(['invitation_code' => self::INVITATION_UNAVAILABLE]);
+            }
 
             $acceptedAt = now();
             foreach ($policies as $identifier => $policy) {

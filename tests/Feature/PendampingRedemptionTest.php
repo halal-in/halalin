@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\RedeemPendampingInvitation;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\PendampingInvitationCredentials;
@@ -341,11 +340,82 @@ test('invited registration returns Inertia validation errors without flashing th
         ->assertDontSee($this->code);
     $this->get(route('register'), $headers)->assertOk()->assertHeader('X-Inertia', 'true')
         ->assertJsonPath('component', 'auth/register')
-        ->assertJsonPath('props.errors.invitation_code', RedeemPendampingInvitation::UNAVAILABLE);
+        ->assertJsonPath('props.errors.invitation_code', 'Kode undangan tidak dapat digunakan untuk email ini. Periksa kembali undangan Anda.');
     $this->assertGuest();
     $this->assertDatabaseCount('users', 2);
     $this->assertDatabaseCount('pendamping_invitations', 1);
     $this->assertDatabaseEmpty('pendamping_associations');
+});
+
+test('invited registration reports basic field errors independently of the recipient email', function (array $omitted, array $overrides, array $errors) {
+    $payload = [...pendampingRegistrationPayload($this->recipient->email, $this->code), ...$overrides];
+    $payload = array_diff_key($payload, array_flip($omitted));
+
+    $matching = $this->postJson(route('register.store'), $payload)->assertUnprocessable()
+        ->assertJsonValidationErrors($errors)->assertJsonMissingValidationErrors(['email', 'invitation_code']);
+    $mismatching = $this->postJson(route('register.store'), [...$payload, 'email' => 'wrong@example.test'])
+        ->assertUnprocessable();
+
+    expect($mismatching->json())->toBe($matching->json());
+    $this->assertGuest();
+    $this->assertDatabaseCount('users', 2);
+    $this->assertDatabaseEmpty('policy_consents');
+})->with([
+    'missing registration details' => [['name', 'password', 'password_confirmation', 'role', 'date_of_birth', 'policies'], [], ['name', 'password', 'date_of_birth', 'policies']],
+    'malformed birth date' => [[], ['date_of_birth' => '31/02/2008'], ['date_of_birth']],
+    'below the wali minimum age' => [[], ['date_of_birth' => '2008-12-02'], ['date_of_birth']],
+]);
+
+test('invited registration uses the same rejection for wrong binding and an existing recipient account', function () {
+    $payload = pendampingRegistrationPayload($this->recipient->email, $this->code);
+
+    $existing = $this->postJson(route('register.store'), $payload)->assertUnprocessable();
+    $wrong = $this->postJson(route('register.store'), [...$payload, 'email' => 'wrong@example.test'])
+        ->assertUnprocessable();
+
+    expect(array_keys($existing->json('errors')))->toBe(['invitation_code'])
+        ->and($wrong->json())->toBe($existing->json());
+    $this->assertGuest();
+    $this->assertDatabaseCount('users', 2);
+    $this->assertDatabaseEmpty('policy_consents');
+    $this->assertDatabaseCount('pendamping_invitations', 1);
+});
+
+test('invited registration rejects expired and unknown invitation credentials for an unused email', function () {
+    $owner = User::factory()->create();
+    $email = 'expired-invite@example.test';
+    $code = seedPendampingRedemption($owner, $email);
+    $payload = pendampingRegistrationPayload($email, $code);
+
+    $unknown = $this->postJson(route('register.store'), [...$payload, 'invitation_code' => str_repeat('0', 32)])
+        ->assertUnprocessable()->assertJsonValidationErrors('invitation_code');
+    $this->travel(8)->days();
+    $this->postJson(route('register.store'), $payload)->assertUnprocessable()->assertExactJson($unknown->json());
+
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['email' => $email]);
+    $this->assertDatabaseEmpty('policy_consents');
+    expect($owner->pendampingInvitation()->exists())->toBeTrue();
+});
+
+test('an email uniqueness conflict at the invited account insert has the same validation response', function () {
+    $email = 'concurrent-invite@example.test';
+    $code = seedPendampingRedemption(User::factory()->create(), $email);
+    $payload = pendampingRegistrationPayload($email, $code);
+
+    $wrong = $this->postJson(route('register.store'), [...$payload, 'email' => 'wrong@example.test'])
+        ->assertUnprocessable()->assertJsonValidationErrors('invitation_code');
+
+    $recipientId = $this->recipient->id;
+    User::creating(static function (User $user) use ($recipientId): void {
+        DB::table('users')->where('id', $recipientId)->update(['email' => $user->email]);
+    });
+
+    $this->postJson(route('register.store'), $payload)->assertUnprocessable()->assertExactJson($wrong->json());
+    $this->assertGuest();
+    $this->assertDatabaseHas('users', ['id' => $recipientId, 'email' => $this->recipient->email]);
+    $this->assertDatabaseMissing('users', ['email' => $email]);
+    $this->assertDatabaseEmpty('policy_consents');
 });
 
 test('invited registration uses Fortify and forces the wali role without consuming the invitation', function () {
