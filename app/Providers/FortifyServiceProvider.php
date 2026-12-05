@@ -8,6 +8,7 @@ use App\Actions\Fortify\SendRegistrationVerification;
 use App\Http\Controllers\Auth\RegisterUser;
 use App\Http\Controllers\Auth\ResendVerificationNotification;
 use App\Http\Responses\LogoutResponse;
+use App\Http\Responses\PrivateInertiaPage;
 use App\Support\RegistrationPolicies;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -113,13 +114,13 @@ class FortifyServiceProvider extends ServiceProvider
             return $response;
         });
 
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
+        Fortify::verifyEmailView(fn (Request $request) => PrivateInertiaPage::render($request, 'auth/verify-email', [
             'status' => $request->session()->get('status'),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+        Fortify::confirmPasswordView(fn (Request $request) => PrivateInertiaPage::render($request, 'auth/confirm-password'));
     }
 
     /**

@@ -33,6 +33,7 @@ export async function invitationRequest(
 
     const headers = new Headers({
         Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
         'X-Pendamping-Redemption-Account': accountContext,
     });
     let body: string | undefined;

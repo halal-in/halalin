@@ -59,6 +59,7 @@ async function readAssignmentIds(
         const response = await fetch(assignments.url(), {
             headers: {
                 Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
                 [accountHeader]: accountContext,
             },
             mode: 'same-origin',
@@ -257,6 +258,7 @@ export default function RedeemInvitation({
             }
             const headers = new Headers({
                 Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
                 'Content-Type': 'application/json',
                 [accountHeader]: expectedAccount,
             });

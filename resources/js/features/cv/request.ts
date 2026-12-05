@@ -6,6 +6,7 @@ export function cvReadOptions(owner: number, signal?: AbortSignal) {
         redirect: 'error',
         headers: {
             Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
             'X-CV-Editor-Owner': String(owner),
         },
         signal,

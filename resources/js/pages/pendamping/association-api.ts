@@ -128,6 +128,7 @@ export async function readAssociation(
             referrerPolicy: 'no-referrer',
             headers: {
                 Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
                 'X-Pendamping-Redemption-Account': accountContext,
             },
             signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
