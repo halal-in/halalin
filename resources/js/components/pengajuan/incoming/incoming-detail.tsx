@@ -1,17 +1,105 @@
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowLeft, Lock } from 'lucide-react';
+import InputError from '@/components/input-error';
+import { AcceptDialog } from '@/components/pengajuan/incoming/accept-dialog';
+import { DeclineDialog } from '@/components/pengajuan/incoming/decline-dialog';
+import {
+    counterpartSummary,
+    incomingStatus,
+    isAwaitingResponse,
+    statusToneClass,
+} from '@/components/pengajuan/incoming/incoming-status';
+import { InfoCard } from '@/components/pengajuan/shared/info-card';
 import { PageHeader } from '@/components/pengajuan/shared/page-header';
+import { index } from '@/routes/pengajuan';
 import type { InterestCard } from '@/types/pengajuan';
 
 interface IncomingDetailProps {
     interest: InterestCard;
 }
 
-// Placeholder Fase 0: UI final dikerjakan di Fase 1.
 export function IncomingDetail({ interest }: IncomingDetailProps) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const status = incomingStatus(interest);
+    const awaiting = isAwaitingResponse(interest);
+    const summary = counterpartSummary(interest);
+    const { guardianName } = interest.counterpart;
+
     return (
-        <PageHeader
-            eyebrow="Pengajuan masuk"
-            title={interest.counterpart.displayName}
-            subtitle="Tanggapi dengan tenang dan saling ridha."
-        />
+        <>
+            <Link
+                href={index({ query: { tab: 'masuk' } }).url}
+                className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#125B44]"
+            >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Kembali ke pengajuan
+            </Link>
+
+            <PageHeader
+                eyebrow="Pengajuan masuk"
+                title={interest.counterpart.displayName}
+                subtitle="Tanggapi dengan tenang dan saling ridha."
+            />
+
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <section className="rounded-2xl border border-[#E1E7DF] bg-white p-6 sm:p-8 lg:col-span-8">
+                    <p
+                        className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
+                    >
+                        {status.label}
+                    </p>
+                    {summary && (
+                        <p className="mt-4 text-sm text-gray-500">{summary}</p>
+                    )}
+                    {guardianName && (
+                        <p className="mt-3 text-sm text-[#125B44]">
+                            Didampingi wali: {guardianName}
+                        </p>
+                    )}
+                    {interest.message && (
+                        <blockquote className="mt-5 rounded-xl bg-[#F4F6F2] px-5 py-4 text-sm leading-relaxed text-[#1E322B]">
+                            “{interest.message}”
+                        </blockquote>
+                    )}
+
+                    <InputError message={errors.interest} className="mt-5" />
+
+                    {awaiting && (
+                        <div className="mt-6">
+                            <div className="flex flex-col gap-3 sm:flex-row">
+                                <AcceptDialog
+                                    interest={interest}
+                                    disabled={interest.isLocked}
+                                />
+                                <DeclineDialog interest={interest} />
+                            </div>
+                            {interest.isLocked && (
+                                <p className="mt-3 flex items-start gap-2 text-xs text-gray-500">
+                                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                    Anda sedang menjalani proses ta’aruf lain,
+                                    sehingga pengajuan ini belum bisa diterima.
+                                    Menolak tetap bisa dilakukan.
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </section>
+
+                <aside className="lg:col-span-4">
+                    {awaiting ? (
+                        <InfoCard
+                            title="Satu proses ta’aruf dalam satu waktu"
+                            description="Jika pengajuan ini diterima, pengajuan calon lainnya dikunci sampai proses selesai atau ditolak."
+                        />
+                    ) : (
+                        <InfoCard
+                            icon={Lock}
+                            title="Pendampingan wali"
+                            description="Ruang ta’aruf dibuka setelah kedua wali menyetujui. Zawjan akan memberi tahu Anda."
+                        />
+                    )}
+                </aside>
+            </div>
+        </>
     );
 }

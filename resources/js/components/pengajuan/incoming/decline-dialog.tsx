@@ -1,0 +1,129 @@
+import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { decline } from '@/routes/pengajuan';
+import type { InterestCard } from '@/types/pengajuan';
+
+const MAX_REASON_LENGTH = 500;
+
+interface DeclineDialogProps {
+    interest: InterestCard;
+}
+
+export function DeclineDialog({ interest }: DeclineDialogProps) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ end_reason: '' });
+
+    const handleOpenChange = (value: boolean) => {
+        if (form.processing) return;
+
+        setOpen(value);
+
+        if (!value) {
+            form.clearErrors();
+        }
+    };
+
+    const handleSubmit = (event: FormEvent) => {
+        event.preventDefault();
+
+        if (form.processing) return;
+
+        form.post(decline(interest.id).url, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setOpen(false);
+                form.reset();
+            },
+        });
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogTrigger asChild>
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={form.processing}
+                    className="h-11 flex-1 rounded-xl border-[#E1E7DF] font-semibold text-[#1E322B]"
+                >
+                    Tolak
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="rounded-2xl">
+                <form onSubmit={handleSubmit} className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle className="text-[#1E322B]">
+                            Tolak pengajuan dari{' '}
+                            {interest.counterpart.displayName}?
+                        </DialogTitle>
+                        <DialogDescription>
+                            Sampaikan dengan santun. Alasan bersifat opsional
+                            dan tidak boleh memuat kontak pribadi.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="end_reason">Alasan (opsional)</Label>
+                        <Textarea
+                            id="end_reason"
+                            name="end_reason"
+                            rows={4}
+                            maxLength={MAX_REASON_LENGTH}
+                            value={form.data.end_reason}
+                            onChange={(event) =>
+                                form.setData('end_reason', event.target.value)
+                            }
+                            aria-invalid={Boolean(form.errors.end_reason)}
+                            placeholder="Mohon maaf, saya merasa belum ada kecocokan."
+                        />
+                        <div className="flex items-start justify-between gap-3">
+                            <InputError message={form.errors.end_reason} />
+                            <span className="ml-auto shrink-0 text-xs text-gray-500">
+                                {form.data.end_reason.length}/
+                                {MAX_REASON_LENGTH}
+                            </span>
+                        </div>
+                    </div>
+
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={form.processing}
+                                className="rounded-xl"
+                            >
+                                Batal
+                            </Button>
+                        </DialogClose>
+                        <Button
+                            type="submit"
+                            variant="destructive"
+                            disabled={form.processing}
+                            className="rounded-xl"
+                        >
+                            {form.processing
+                                ? 'Memproses...'
+                                : 'Tolak pengajuan'}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
