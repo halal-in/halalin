@@ -1,0 +1,97 @@
+<?php
+
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Models\Message;
+use App\Models\User;
+use Database\Seeders\HalalinSeeder;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+
+uses(RefreshDatabase::class);
+
+test('IT-AUTH-009: middleware EnsureUserHasRole meneruskan request bila peran user sesuai', function () {
+    $this->seed(HalalinSeeder::class);
+
+    $zayd = User::where('email', 'zayd@halalin.test')->firstOrFail();
+
+    $request = Request::create('/pengajuan', 'GET');
+    $request->setUserResolver(fn () => $zayd);
+
+    $nextCalled = false;
+    $next = function ($req) use (&$nextCalled) {
+        $nextCalled = true;
+        return new Response('OK', 200);
+    };
+
+    $response = (new EnsureUserHasRole)->handle($request, $next, 'candidate');
+
+    expect($nextCalled)->toBeTrue()
+        ->and($response->getStatusCode())->toBe(200);
+});
+
+test('IT-AUTH-010: middleware EnsureUserHasRole menolak user dengan peran tidak sesuai atau kosong', function () {
+    $this->seed(HalalinSeeder::class);
+
+    $waliZayd = User::where('email', 'wali.zayd@halalin.test')->firstOrFail();
+
+    $userTanpaRole = User::factory()->make([
+        'email' => 'tanparole@halalin.test',
+        'role_id' => null,
+    ]);
+
+    $next = fn ($req) => new Response('OK', 200);
+
+    $requestA = Request::create('/pengajuan', 'GET');
+    $requestA->setUserResolver(fn () => $waliZayd);
+
+    expect(fn () => (new EnsureUserHasRole)->handle($requestA, $next, 'candidate'))
+        ->toThrow(function (HttpException $e) {
+            expect($e->getStatusCode())->toBe(403)
+                ->and($e->getMessage())->toBe('Akses ditolak untuk peran akun Anda.');
+        });
+
+    $requestB = Request::create('/pengajuan', 'GET');
+    $requestB->setUserResolver(fn () => $userTanpaRole);
+
+    expect(fn () => (new EnsureUserHasRole)->handle($requestB, $next, 'candidate'))
+        ->toThrow(function (HttpException $e) {
+            expect($e->getStatusCode())->toBe(403)
+                ->and($e->getMessage())->toBe('Akses ditolak untuk peran akun Anda.');
+        });
+});
+
+test('IT-AUTH-011: endpoint kirim pesan tidak bisa dipanggil tanpa login', function () {
+    $this->seed(HalalinSeeder::class);
+
+    $initialMessageCount = Message::where('room_id', 2)->count();
+
+    $response = $this->withSession(['_token' => 'test-token'])
+        ->post('/chat/2/messages', [
+            '_token' => 'test-token',
+            'content' => 'Assalamualaikum',
+        ]);
+
+    $response->assertRedirect('/login');
+    expect(Message::where('room_id', 2)->count())->toBe($initialMessageCount);
+});
+
+test('IT-AUTH-012: user tanpa role ditolak pada rute berbasis peran', function () {
+    $userTanpaRole = User::factory()->make([
+        'id' => 9999,
+        'name' => 'Siti Rahma',
+        'email' => 'siti@halalin.test',
+        'role_id' => null,
+    ]);
+
+    $this->actingAs($userTanpaRole);
+
+    $responseCandidate = $this->get('/pengajuan');
+    $responseCandidate->assertStatus(403);
+
+    $responseGuardian = $this->get('/guardian/portal');
+    $responseGuardian->assertStatus(403);
+});
