@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Pengajuan;
 
+use App\Models\Interest;
+use App\Rules\NoContactInfo;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -16,6 +18,19 @@ class DeclineInterestRequest extends FormRequest
     }
 
     /**
+     * Berjalan sebelum authorize(), agar pengajuan yang lewat batas tercatat
+     * kedaluwarsa dan bukan ditolak.
+     */
+    protected function prepareForValidation(): void
+    {
+        $interest = $this->route('interest');
+
+        if ($interest instanceof Interest) {
+            $interest->markExpiredIfNeeded();
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -23,7 +38,17 @@ class DeclineInterestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'end_reason' => ['nullable', 'string', 'max:500'],
+            'end_reason' => ['nullable', 'string', 'max:500', new NoContactInfo],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'end_reason' => 'alasan',
         ];
     }
 }
