@@ -29,12 +29,21 @@ const setCookie = (name: string, value: string, days = 365): void => {
     document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
 };
 
-const getStoredAppearance = (): Appearance => {
-    if (typeof window === 'undefined') {
-        return 'system';
+const getStoredAppearance = (): Appearance | null => {
+    try {
+        return window.localStorage.getItem('appearance') as Appearance | null;
+    } catch {
+        return null;
     }
+};
 
-    return (localStorage.getItem('appearance') as Appearance) || 'system';
+const storeAppearance = (appearance: Appearance): void => {
+    try {
+        window.localStorage.setItem('appearance', appearance);
+    } catch {
+        // Apply the appearance even when browser storage is unavailable.
+    }
+    setCookie('appearance', appearance);
 };
 
 const isDarkMode = (appearance: Appearance): boolean => {
@@ -75,12 +84,12 @@ export function initializeTheme(): void {
         return;
     }
 
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
+    const storedAppearance = getStoredAppearance();
+    if (!storedAppearance) {
+        storeAppearance('system');
     }
 
-    currentAppearance = getStoredAppearance();
+    currentAppearance = storedAppearance || 'system';
     applyTheme(currentAppearance);
 
     // Set up system theme change listener
@@ -101,11 +110,7 @@ export function useAppearance(): UseAppearanceReturn {
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
-
-        // Store in cookie for SSR...
-        setCookie('appearance', mode);
+        storeAppearance(mode);
 
         applyTheme(mode);
         notify();

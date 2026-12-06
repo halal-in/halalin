@@ -5,9 +5,12 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import AuthLayout from '@/layouts/auth-layout';
 import AccountLayout from '@/layouts/account-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { initializeCrossTabHistory } from '@/lib/cross-tab-history';
 import UserLayout from './layouts/user-layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+initializeCrossTabHistory();
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
