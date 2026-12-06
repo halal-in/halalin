@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Responses\PrivateInertiaPage;
 use App\Models\PendampingInvitation;
 use App\Models\User;
 use App\Support\PendampingInvitationCredentials;
@@ -17,7 +18,6 @@ use Illuminate\Mail\Transport\LogTransport;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Inertia\Inertia;
 use SensitiveParameter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Transport\RoundRobinTransport;
@@ -34,15 +34,10 @@ class PendampingInvitationController extends Controller
     public function manage(Request $request): Response
     {
         $participant = $this->participant($request);
-        Inertia::encryptHistory();
 
-        $response = Inertia::render('pendamping/manage-invitation', [
+        return PrivateInertiaPage::render($request, 'pendamping/manage-invitation', [
             'accountContext' => (string) $participant->id,
-        ])->toResponse($request);
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-
-        return $response;
+        ]);
     }
 
     public function show(Request $request): JsonResponse

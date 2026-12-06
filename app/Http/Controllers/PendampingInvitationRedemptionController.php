@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\RedeemPendampingInvitation;
+use App\Http\Responses\PrivateInertiaPage;
 use App\Models\User;
 use App\Support\PendampingInvitationCredentials;
 use App\Support\PendampingInvitationEligibility;
@@ -11,7 +12,6 @@ use App\Support\RegistrationPolicies;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Inertia\Inertia;
 use Laravel\Fortify\Features;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -44,17 +44,13 @@ class PendampingInvitationRedemptionController extends Controller
             return redirect()->to(route($destination).'#', 302, $private);
         }
 
-        Inertia::encryptHistory();
-        $response = Inertia::render('pendamping/redeem-invitation', [
+        return PrivateInertiaPage::render($request, 'pendamping/redeem-invitation', [
             'recipientState' => $state,
             'recipientAccountContext' => $account instanceof User ? (string) $account->id : null,
             'canRegister' => $state === 'guest'
                 && Features::enabled(Features::registration())
                 && RegistrationPolicies::available(),
-        ])->toResponse($request);
-        $response->headers->add($private);
-
-        return $response;
+        ]);
     }
 
     public function store(Request $request, RedeemPendampingInvitation $redemption): JsonResponse

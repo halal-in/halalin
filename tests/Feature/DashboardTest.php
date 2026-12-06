@@ -82,7 +82,10 @@ test('participant summaries reflect owner data without exposing private module d
             ->missing('auth.user.date_of_birth')
             ->missing('auth.user.phone_number'));
 
-        $response->assertDontSee('Private draft sentinel')->assertDontSee('Private counterpart sentinel')
+        $response->assertViewHas('page.encryptHistory', true)
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertDontSee('Private draft sentinel')->assertDontSee('Private counterpart sentinel')
             ->assertDontSee(str_repeat('b', 64));
         expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
     }

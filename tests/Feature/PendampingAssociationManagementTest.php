@@ -23,6 +23,7 @@ test('eligible participants and pendamping receive the private management shell 
     foreach ([[$this->participant, 'participant'], [$this->pendamping, 'pendamping']] as [$account, $mode]) {
         $response = $this->actingAs($account)->get(route('pendamping.management'))
             ->assertOk()
+            ->assertViewHas('page.encryptHistory', true)
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('pendamping/association-management')

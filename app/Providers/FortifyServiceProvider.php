@@ -98,23 +98,16 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::registerView(function (Request $request) {
             $policies = RegistrationPolicies::current();
             $invited = $request->boolean('invited');
-            if ($invited) {
-                Inertia::encryptHistory();
-            }
 
-            $page = Inertia::render('auth/register', [
+            $props = [
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
                 'policies' => $policies,
                 'invited' => $invited,
-            ]);
-            if (! $invited) {
-                return $page;
-            }
+            ];
 
-            $response = $page->toResponse($request);
-            $response->headers->add(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
-
-            return $response;
+            return $invited
+                ? PrivateInertiaPage::render($request, 'auth/register', $props)
+                : Inertia::render('auth/register', $props);
         });
 
         Fortify::verifyEmailView(fn (Request $request) => PrivateInertiaPage::render($request, 'auth/verify-email', [

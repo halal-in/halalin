@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Cv;
 use App\Actions\Cv\SaveCvDraft;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cv\SaveCvDraftRequest;
+use App\Http\Responses\PrivateInertiaPage;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -12,17 +13,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
-use Inertia\Inertia;
-use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class CvDraftController extends Controller
 {
-    public function edit(Request $request): JsonResponse|InertiaResponse
+    public function edit(Request $request): HttpResponse
     {
         if (! $request->expectsJson()) {
-            Inertia::encryptHistory();
-
-            return Inertia::render('cv/editor');
+            return PrivateInertiaPage::render($request, 'cv/editor');
         }
 
         $this->ensureEditorOwner($request);

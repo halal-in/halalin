@@ -268,6 +268,9 @@ test('the owner editor uses encrypted history and keeps private data in the JSON
             ->missing('auth.user.cv_draft')->missing('auth.user.answers'));
 
     $this->get(route('cv.edit'))->assertOk()->assertDontSee('fonts.googleapis.com')
+        ->assertViewHas('page.encryptHistory', true)
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertInertia(fn (Assert $page) => $page
             ->component('cv/editor')->missing('draft')->missing('profile'));
 
@@ -275,6 +278,7 @@ test('the owner editor uses encrypted history and keeps private data in the JSON
         'X-Inertia' => 'true',
         'X-Inertia-Version' => Inertia::getVersion(),
     ])->assertOk()->assertJsonPath('component', 'cv/editor')->assertJsonPath('encryptHistory', true)
+        ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertJsonMissingPath('props.draft')->assertJsonMissingPath('props.profile')->assertJsonMissingPath('props.schema')
         ->assertDontSee($answer)->assertDontSee($user->location);
 

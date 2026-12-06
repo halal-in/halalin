@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Cv\CvVisibilityPreferences;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
+use App\Http\Responses\PrivateInertiaPage;
 use App\Models\User;
 use App\Support\PendampingInvitationEligibility;
 use App\Support\RegistrationPolicies;
@@ -22,7 +23,7 @@ class HomeController extends Controller
         ];
 
         if ($request->user() !== null) {
-            return $this->privatePage($request, 'welcome', $props);
+            return PrivateInertiaPage::render($request, 'welcome', $props);
         }
 
         return Inertia::render('welcome', $props);
@@ -36,7 +37,7 @@ class HomeController extends Controller
 
         $canEditCv = $owner->hasVerifiedEmail() && EnsurePrivateCvAuthor::allows($owner);
 
-        return $this->privatePage($request, 'onboarding', [
+        return PrivateInertiaPage::render($request, 'onboarding', [
             'progress' => $this->progress($owner, $role, $canEditCv),
         ]);
     }
@@ -47,7 +48,7 @@ class HomeController extends Controller
         $role = $owner->role?->name;
         $canEditCv = EnsurePrivateCvAuthor::allows($owner);
 
-        return $this->privatePage($request, 'dashboard', [
+        return PrivateInertiaPage::render($request, 'dashboard', [
             'canEditCv' => $canEditCv,
             'canRestrictCv' => ! $canEditCv && $visibility->canRestrictExisting($owner),
             'progress' => $role === 'user' || $role === 'wali' ? $this->progress($owner, $role, $canEditCv) : null,
@@ -95,16 +96,5 @@ class HomeController extends Controller
                 default => 'none',
             },
         ];
-    }
-
-    /** @param array<string, mixed> $props */
-    private function privatePage(Request $request, string $page, array $props): HttpResponse
-    {
-        Inertia::encryptHistory();
-
-        $response = Inertia::render($page, $props)->toResponse($request);
-        $response->headers->add(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
-
-        return $response;
     }
 }

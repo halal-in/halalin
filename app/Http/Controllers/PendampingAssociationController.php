@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\TerminatePendampingAssociation;
+use App\Http\Responses\PrivateInertiaPage;
 use App\Models\PendampingAssociation;
 use App\Models\User;
 use App\Support\PendampingInvitationEligibility;
@@ -11,7 +12,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
-use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class PendampingAssociationController extends Controller
@@ -27,14 +27,10 @@ class PendampingAssociationController extends Controller
             403,
         );
 
-        Inertia::encryptHistory();
-        $response = Inertia::render('pendamping/association-management', [
+        return PrivateInertiaPage::render($request, 'pendamping/association-management', [
             'mode' => $role === 'user' ? 'participant' : 'pendamping',
             'accountContext' => (string) $account->id,
-        ])->toResponse($request);
-        $response->headers->add(self::PRIVATE_HEADERS + ['Referrer-Policy' => 'no-referrer']);
-
-        return $response;
+        ]);
     }
 
     public function show(Request $request): JsonResponse

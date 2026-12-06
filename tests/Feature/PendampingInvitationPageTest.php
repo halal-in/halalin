@@ -15,6 +15,7 @@ test('a confirmed pre-KYC participant receives a private invitation page without
 
     $this->get(route('pendamping.manage'))
         ->assertOk()
+        ->assertViewHas('page.encryptHistory', true)
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertDontSee($code)

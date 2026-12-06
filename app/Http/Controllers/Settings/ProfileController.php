@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Http\Responses\PrivateInertiaPage;
 use App\Models\PendampingAssociation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -42,16 +43,11 @@ class ProfileController extends Controller
             ];
         }
 
-        Inertia::encryptHistory();
-
-        $response = Inertia::render('settings/profile', [
+        return PrivateInertiaPage::render($request, 'settings/profile', [
             'profile' => $profile,
             'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
-        ])->toResponse($request);
-        $response->headers->add(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
-
-        return $response;
+        ]);
     }
 
     /**

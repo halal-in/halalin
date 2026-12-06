@@ -41,6 +41,7 @@ test('entry and sign-in leave the invitation open until an explicit authenticate
         ->assertDontSee($this->code);
     $this->get(route('pendamping.invitation.entry'))
         ->assertOk()
+        ->assertViewHas('page.encryptHistory', true)
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertDontSee('fonts.googleapis.com')
@@ -475,6 +476,7 @@ test('invited web registration returns through standard email confirmation to ma
     $payload = pendampingRegistrationPayload($email, $code);
 
     $this->get(route('register', ['invited' => 1]))->assertOk()
+        ->assertViewHas('page.encryptHistory', true)
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertDontSee('fonts.googleapis.com')
