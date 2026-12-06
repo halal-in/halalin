@@ -166,7 +166,7 @@ test('index exposes the tab, lock, and guardian state', function (string $viewer
             ->where('tab', $expected['tab'])
             ->where('hasActiveProcess', $expected['active'])
             ->where('hasGuardian', $expected['guardian'])
-            ->where('incoming', [])
+            ->has('incoming', $viewer === 'receiver' ? 1 : 0)
             ->where('sent', []));
 })->with([
     ['sender', '?tab=terkirim', ['tab' => 'terkirim', 'active' => true, 'guardian' => false]],
@@ -174,6 +174,17 @@ test('index exposes the tab, lock, and guardian state', function (string $viewer
     ['receiver', '?tab=ngawur', ['tab' => 'masuk', 'active' => false, 'guardian' => true]],
     ['receiver', '?tab[]=terkirim', ['tab' => 'masuk', 'active' => false, 'guardian' => true]],
 ]);
+
+test('the receiver index carries the masked incoming card', function (string $status) {
+    $this->interest->update(['status' => $status]);
+
+    $this->actingAs($this->receiver)->get(route('pengajuan.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('incoming', 1)
+            ->where('incoming.0.id', $this->interest->id)
+            ->where('incoming.0.counterpart.displayName', 'Akh R.M.'));
+})->with(['JEDA', 'LANJUT']);
 
 test('the card tells which side the viewer is on', function () {
     expect(($this->present)($this->sender)['viewerRole'])->toBe('sender')

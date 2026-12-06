@@ -72,9 +72,17 @@ test('only the receiver can respond and only the sender can cancel', function (s
     $this->actingAs($this->{$denied})->post(($this->urlFor)($name))->assertForbidden();
     $this->actingAs($this->{$allowed})->post(($this->urlFor)($name))->assertStatus(501);
 })->with([
-    ['accept', 'receiver', 'sender'],
-    ['decline', 'receiver', 'sender'],
     ['cancel', 'sender', 'receiver'],
+]);
+
+test('only the receiver can accept or decline', function (string $name, string $redirect) {
+    $this->actingAs($this->sender)->post(($this->urlFor)($name))->assertForbidden();
+    $this->actingAs($this->receiver)->post(($this->urlFor)($name))->assertRedirect($redirect === 'show'
+        ? route('pengajuan.show', $this->interest)
+        : route('pengajuan.index', ['tab' => 'masuk']));
+})->with([
+    ['accept', 'show'],
+    ['decline', 'index'],
 ]);
 
 test('an expired interest can no longer be answered', function (string $name) {
