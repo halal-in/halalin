@@ -1,4 +1,5 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Eye } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 export type PortalViewMode = 'overview' | 'approvals' | 'transcript';
 
@@ -70,7 +71,6 @@ export function PortalHeader({
     }
 
     return (
-<<<<<<< HEAD
         <div className="flex flex-col justify-between gap-3 rounded-xl border-[1.5px] border-border bg-white p-5 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
@@ -93,18 +93,5 @@ export function PortalHeader({
                 Mode Pengawasan Aktif
             </Badge>
         </div>
-=======
-        <header className="mb-6">
-            <p className="text-xs font-bold tracking-wider text-[#125B44] uppercase">
-                PORTAL WALI
-            </p>
-            <h1 className="mt-1 font-serif text-2xl font-bold tracking-tight text-[#1E322B] sm:text-3xl lg:text-4xl">
-                Mendampingi setiap langkah.
-            </h1>
-            <p className="mt-1.5 text-sm text-gray-500">
-                {guardianName} · Wali Pendamping
-            </p>
-        </header>
->>>>>>> fe603f4896480f4120d99d72107843078b787ea8
     );
 }
