@@ -18,6 +18,11 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'phone_number' => $this->phoneNumberRules(),
+            'age' => $this->ageRules(),
+            'location' => $this->locationRules(),
+            'gender' => $this->genderRules(),
+            'occupation' => $this->occupationRules(),
         ];
     }
 
@@ -47,5 +52,45 @@ trait ProfileValidationRules
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),
         ];
+    }
+
+    /**
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function phoneNumberRules(): array
+    {
+        return ['required', 'string', 'max:15'];
+    }
+
+    /**
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function ageRules(): array
+    {
+        return ['required', 'string', 'max:2'];
+    }
+
+    /**
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function locationRules(): array
+    {
+        return ['required', 'string'];
+    }
+
+    /**
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function genderRules(): array
+    {
+        return ['nullable', 'string', 'in:male,female'];
+    }
+
+    /**
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function occupationRules(): array
+    {
+        return ['nullable', 'string', 'max:255'];
     }
 }
