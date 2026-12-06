@@ -6,7 +6,7 @@ beforeEach(fn () => $this->withoutVite());
 
 function dashboardPage()
 {
-    return test()->withSession(['admin_logged_in' => true, 'admin_name' => 'Moderator'])
+    return test()->withSession(['admin_logged_in' => true, 'admin_name' => 'Sari Hidayah'])
         ->get(route('admin.dashboard'));
 }
 
@@ -14,31 +14,37 @@ test('dashboard sends the four stat cards in order', function () {
     dashboardPage()->assertInertia(fn (Assert $page) => $page
         ->component('admin/dashboard')
         ->has('stats', 4)
-        ->where('stats.0.label', 'Antrean KYC')
-        ->where('stats.1.label', 'Laporan Terbuka')
-        ->where('stats.2.label', 'Pengguna Aktif')
-        ->where('stats.3.label', "Ta'aruf Berjalan"));
+        ->where('stats.0.label', 'Pendaftar Baru')
+        ->where('stats.1.label', 'KYC Pending')
+        ->where('stats.2.label', 'Laporan')
+        ->where('stats.3.label', "Ta'aruf Aktif"));
 });
 
-test('dashboard sends the KYC queue', function () {
+test('dashboard sends growth data for the three ranges', function () {
     dashboardPage()->assertInertia(fn (Assert $page) => $page
-        ->has('kycQueue', 5)
-        ->has('kycQueue.0', fn (Assert $row) => $row
-            ->hasAll(['name', 'initial', 'age', 'city', 'document', 'submitted', 'flag'])));
+        ->has('growth.ranges', 3)
+        ->has('growth.ranges.0', fn (Assert $range) => $range
+            ->hasAll(['key', 'label', 'labels', 'ikhwan', 'akhwat', 'totals', 'average'])));
 });
 
-test('urgent reports are ordered from most to least urgent', function () {
+test('dashboard sends the four ta\'aruf stages', function () {
     dashboardPage()->assertInertia(fn (Assert $page) => $page
-        ->has('reports', 4)
-        ->where('reports.0.urgency', 'kritis')
-        ->where('reports.1.urgency', 'tinggi')
-        ->where('reports.2.urgency', 'sedang')
-        ->where('reports.3.urgency', 'sedang'));
+        ->has('taarufStages', 4)
+        ->where('taarufStages.0.label', 'Pengajuan & Tukar Biodata')
+        ->where('taarufStages.3.label', 'Khitbah / Menuju Akad'));
 });
 
-test('dashboard sends moderator capacity and the activity log', function () {
+test('dashboard sends recent activity and pending requests', function () {
     dashboardPage()->assertInertia(fn (Assert $page) => $page
-        ->where('capacity.reviewed', 38)
-        ->where('capacity.limit', 60)
-        ->has('activities', 4));
+        ->has('activities', 4)
+        ->has('kycRequests', 2)
+        ->has('reportRequests', 1));
+});
+
+test('the moderator identity and sidebar badges are shared with every admin page', function () {
+    dashboardPage()->assertInertia(fn (Assert $page) => $page
+        ->where('admin.name', 'Sari Hidayah')
+        ->where('admin.role', 'Ustazah / Moderator')
+        ->where('admin.badges.kyc', 12)
+        ->where('admin.badges.reports', 5));
 });

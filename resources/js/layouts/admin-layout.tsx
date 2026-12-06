@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AdminHeader } from '@/components/admin/admin-header';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { DeviceGate } from '@/components/admin/device-gate';
 
@@ -9,8 +10,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <DeviceGate />
             <div className="admin-desktop-only">
                 <AdminSidebar />
-                <div className="pl-[280px]">
-                    <main className="mx-auto max-w-[1360px] px-8 py-8">
+                <div className="pl-66">
+                    <AdminHeader />
+                    <main className="mx-auto max-w-[1440px] px-8 py-7">
                         {children}
                     </main>
                 </div>

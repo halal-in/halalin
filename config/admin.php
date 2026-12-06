@@ -8,5 +8,6 @@
 return [
     'email' => env('ADMIN_EMAIL', 'moderator@zawjan.id'),
     'password' => env('ADMIN_PASSWORD', 'password'),
-    'name' => env('ADMIN_NAME', 'Moderator'),
+    'name' => env('ADMIN_NAME', 'Sari Hidayah'),
+    'role' => env('ADMIN_ROLE', 'Ustazah / Moderator'),
 ];

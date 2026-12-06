@@ -99,7 +99,7 @@ test('a logged-in moderator gets the inertia dashboard page', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/dashboard')
-            ->where('adminName', 'Moderator'));
+            ->where('admin.name', 'Moderator'));
 });
 
 test('too many failed logins show a form error instead of a raw 429 page', function () {
