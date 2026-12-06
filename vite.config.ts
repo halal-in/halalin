@@ -5,9 +5,26 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
+import { resolve } from 'node:path';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+const cvTestDirectory = process.env.CV_TEST_WORK_DIRECTORY;
+if (cvTestDirectory && !/^storage\/logs\/cv-testing\/run-[a-zA-Z0-9]{6}\/work$/.test(cvTestDirectory)) {
+    throw new Error('Expected a disposable CV test build directory.');
+}
+
 export default defineConfig({
+    ...(cvTestDirectory && {
+        envDir: cvTestDirectory,
+        build: { outDir: resolve(cvTestDirectory, 'public/build') },
+        resolve: {
+            alias: {
+                '@/actions': resolve(cvTestDirectory, 'wayfinder/actions'),
+                '@/routes': resolve(cvTestDirectory, 'wayfinder/routes'),
+                '@/wayfinder': resolve(cvTestDirectory, 'wayfinder/wayfinder'),
+            },
+        },
+    }),
     plugins: lazyPlugins(() => [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
@@ -26,6 +43,10 @@ export default defineConfig({
         tailwindcss(),
         wayfinder({
             formVariants: true,
+            ...(cvTestDirectory && {
+                command: 'php tests/Browser/Cv/fixture.php wayfinder:generate',
+                path: `${cvTestDirectory}/wayfinder`,
+            }),
         }),
     ]),
     server: {
