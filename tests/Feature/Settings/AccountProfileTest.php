@@ -62,7 +62,7 @@ test('an unconfirmed account has email recovery without private profile access o
         'location' => 'Bandung',
     ]);
 
-    $this->actingAs($user)->get(route('profile.edit'))->assertOk()
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->get(route('profile.edit'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('profile', null)
             ->where('auth.user.email', $user->email)
@@ -94,7 +94,7 @@ test('an email-confirmed owner can edit ordinary profile information including a
     $name = str_repeat('a', 40);
     $location = str_repeat('b', 40);
 
-    $this->actingAs($user)->patch(route('profile.update'), [
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->patch(route('profile.update'), [
         'name' => " {$name} ", 'phone_number' => ' +62 (812)-3456 7890 ', 'location' => " {$location} ",
     ])->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
 
@@ -116,7 +116,7 @@ test('a preliminary date of birth follows the account role age threshold', funct
         'location' => null,
     ]);
 
-    $this->actingAs($user)->patchJson(route('profile.update'), ['date_of_birth' => $underageDate])
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->patchJson(route('profile.update'), ['date_of_birth' => $underageDate])
         ->assertUnprocessable()->assertJsonValidationErrors('date_of_birth');
     expect($user->refresh()->date_of_birth)->toBeNull();
 
@@ -135,7 +135,7 @@ test('ordinary settings cannot change or add a date of birth after KYC', functio
     $user = User::factory()->create(['date_of_birth' => $originalBirthDate, 'is_verified' => true]);
     $originalLocation = $user->location;
 
-    $this->actingAs($user)->get(route('profile.edit'))
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->get(route('profile.edit'))
         ->assertInertia(fn (Assert $page) => $page->where('profile.can_edit_date_of_birth', false));
 
     $this->patchJson(route('profile.update'), ['date_of_birth' => '2000-04-29', 'location' => 'Changed city'])
@@ -150,7 +150,7 @@ test('profile validation rejects malformed and excessive input', function (array
     $user = User::factory()->create()->refresh();
     $before = $user->getAttributes();
 
-    $this->actingAs($user)->patchJson(route('profile.update'), $payload)
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->patchJson(route('profile.update'), $payload)
         ->assertUnprocessable()->assertJsonValidationErrors($fields);
     expect($user->refresh()->getAttributes())->toBe($before);
 })->with([
@@ -187,7 +187,7 @@ test('profile updates reject owner ids and protected or unsupported account fiel
         'marital_status' => 'unapproved-value',
     ];
 
-    $this->actingAs($user)->patchJson(route('profile.update'), $protected + ['name' => 'Changed name'])
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->patchJson(route('profile.update'), $protected + ['name' => 'Changed name'])
         ->assertUnprocessable()->assertJsonValidationErrors(array_keys($protected));
     expect($user->refresh()->getAttributes())->toBe($before)
         ->and($other->refresh()->getAttributes())->toBe($otherBefore);
@@ -197,7 +197,7 @@ test('an unrelated role retains basic settings without public onboarding fields'
     $role = Role::query()->create(['name' => 'admin']);
     $user = User::factory()->create(['role_id' => $role->getKey()]);
 
-    $this->actingAs($user)->get(route('profile.edit'))
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->get(route('profile.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('profile.required_fields', [])
             ->where('profile.can_edit_date_of_birth', false));

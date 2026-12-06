@@ -20,6 +20,7 @@ test('an unconfirmed legacy account can reach recovery and verification but not 
     $user = User::factory()->unverified()->create(['is_verified' => true]);
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect();
     $this->assertAuthenticatedAs($user);
+    $this->withHeader('X-Account-Context', (string) $user->id);
 
     foreach (['dashboard', 'chat', 'guardian.portal', 'security.edit', 'appearance.edit'] as $route) {
         $this->get(route($route))->assertRedirect(route('verification.notice'));
@@ -70,11 +71,12 @@ test('expired links and tampered signatures cannot confirm an email', function (
 test('resending is authenticated, limited and unnecessary for confirmed accounts', function () {
     Notification::fake();
     $this->post(route('verification.send'))->assertRedirect(route('login'));
-    $this->actingAs(User::factory()->create())->postJson(route('verification.send'))->assertNoContent();
+    $confirmed = User::factory()->create();
+    $this->actingAs($confirmed)->withHeader('X-Account-Context', (string) $confirmed->id)->postJson(route('verification.send'))->assertNoContent();
     Notification::assertNothingSent();
 
     $user = User::factory()->unverified()->create();
-    $this->actingAs($user)->from(route('verification.notice'));
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->from(route('verification.notice'));
     for ($attempt = 0; $attempt < 6; $attempt++) {
         $this->post(route('verification.send'))->assertRedirect(route('verification.notice'))
             ->assertSessionHas('status', 'verification-link-sent');
@@ -88,7 +90,7 @@ test('a resend delivery failure returns to the notice with a failure status', fu
         ->andThrow(new TransportException('Synthetic delivery failure'));
     $user = User::factory()->unverified()->create();
 
-    $this->actingAs($user)->post(route('verification.send'))
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->post(route('verification.send'))
         ->assertRedirect(route('verification.notice'))
         ->assertSessionHas('status', 'verification-link-failed');
     expect($user->refresh()->hasVerifiedEmail())->toBeFalse();
@@ -99,7 +101,7 @@ test('correcting an address invalidates prior confirmation and links', function 
     $user = User::factory()->create();
     $oldLink = emailVerificationLink($user);
 
-    $this->actingAs($user)->patch(route('profile.update'), [
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->patch(route('profile.update'), [
         'name' => $user->name, 'email' => 'updated@example.test',
     ])->assertRedirect(route('verification.notice'));
     $user->refresh();
@@ -116,7 +118,7 @@ test('a verification request holding the previous address cannot verify the new 
     $user = User::factory()->unverified()->create();
     $stale = $user->fresh();
 
-    $this->actingAs($user)->patch(route('profile.update'), [
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->patch(route('profile.update'), [
         'name' => $user->name, 'email' => 'corrected@example.test',
     ])->assertRedirect(route('verification.notice'));
 

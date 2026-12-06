@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\SendRegistrationVerification;
 use App\Http\Controllers\Auth\RegisterUser;
 use App\Http\Controllers\Auth\ResendVerificationNotification;
+use App\Http\Middleware\EnsureAccountContext;
 use App\Http\Responses\LogoutResponse;
 use App\Http\Responses\PrivateInertiaPage;
 use App\Support\RegistrationPolicies;
@@ -56,7 +57,9 @@ class FortifyServiceProvider extends ServiceProvider
 
             foreach (Route::getRoutes()->getRoutes() as $route) {
                 if (in_array($route->getName(), $twoFactorManagement, true)) {
-                    $route->middleware('verified');
+                    $route->middleware([EnsureAccountContext::class, 'verified']);
+                } elseif (in_array($route->getName(), ['verification.send', 'password.confirm.store'], true)) {
+                    $route->middleware(EnsureAccountContext::class);
                 }
             }
         });

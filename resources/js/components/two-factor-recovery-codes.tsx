@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useAccountContext } from '@/components/account-context-boundary';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,13 +24,18 @@ export default function TwoFactorRecoveryCodes({
     fetchRecoveryCodes,
     errors,
 }: Props) {
+    const accountContext = useAccountContext();
     const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
     const codesSectionRef = useRef<HTMLDivElement | null>(null);
     const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
 
     const toggleCodesVisibility = useCallback(async () => {
-        if (!codesAreVisible && !recoveryCodesList.length) {
+        if (!codesAreVisible) {
             await fetchRecoveryCodes();
+        }
+
+        if (!accountContext.isCurrent()) {
+            return;
         }
 
         setCodesAreVisible(!codesAreVisible);
@@ -42,13 +48,7 @@ export default function TwoFactorRecoveryCodes({
                 });
             });
         }
-    }, [codesAreVisible, recoveryCodesList.length, fetchRecoveryCodes]);
-
-    useEffect(() => {
-        if (!recoveryCodesList.length) {
-            void fetchRecoveryCodes();
-        }
-    }, [recoveryCodesList.length, fetchRecoveryCodes]);
+    }, [accountContext, codesAreVisible, fetchRecoveryCodes]);
 
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
@@ -83,8 +83,13 @@ export default function TwoFactorRecoveryCodes({
                     {canRegenerateCodes && (
                         <Form
                             {...regenerateRecoveryCodes.form()}
+                            {...accountContext.visitOptions}
                             options={{ preserveScroll: true }}
-                            onSuccess={fetchRecoveryCodes}
+                            onSuccess={(page) => {
+                                if (accountContext.isCurrent(page)) {
+                                    return fetchRecoveryCodes();
+                                }
+                            }}
                         >
                             {({ processing }) => (
                                 <Button
@@ -118,33 +123,36 @@ export default function TwoFactorRecoveryCodes({
                                     role="list"
                                     aria-label="Kode pemulihan"
                                 >
-                                    {recoveryCodesList.length ? (
-                                        recoveryCodesList.map((code, index) => (
-                                            <div
-                                                key={index}
-                                                role="listitem"
-                                                className="select-text"
-                                            >
-                                                {code}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div
-                                            className="space-y-2"
-                                            aria-label="Memuat kode pemulihan"
-                                        >
-                                            {Array.from(
-                                                { length: 8 },
-                                                (_, index) => (
+                                    {codesAreVisible &&
+                                        (recoveryCodesList.length ? (
+                                            recoveryCodesList.map(
+                                                (code, index) => (
                                                     <div
                                                         key={index}
-                                                        className="h-4 animate-pulse rounded bg-muted-foreground/20"
-                                                        aria-hidden="true"
-                                                    />
+                                                        role="listitem"
+                                                        className="select-text"
+                                                    >
+                                                        {code}
+                                                    </div>
                                                 ),
-                                            )}
-                                        </div>
-                                    )}
+                                            )
+                                        ) : (
+                                            <div
+                                                className="space-y-2"
+                                                aria-label="Memuat kode pemulihan"
+                                            >
+                                                {Array.from(
+                                                    { length: 8 },
+                                                    (_, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="h-4 animate-pulse rounded bg-muted-foreground/20"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ),
+                                                )}
+                                            </div>
+                                        ))}
                                 </div>
 
                                 <div className="text-xs text-muted-foreground select-none">

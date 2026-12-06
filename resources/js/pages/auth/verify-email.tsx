@@ -1,6 +1,9 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import { MailCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
+import AccountContextBoundary, {
+    useAccountContext,
+} from '@/components/account-context-boundary';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -12,14 +15,24 @@ import { send } from '@/routes/verification';
 import type { Auth } from '@/types';
 
 export default function VerifyEmail({ status }: { status?: string }) {
+    return (
+        <>
+            <Head title="Konfirmasi email" />
+            <AccountContextBoundary>
+                <VerifyEmailForm status={status} />
+            </AccountContextBoundary>
+        </>
+    );
+}
+
+function VerifyEmailForm({ status }: { status?: string }) {
     const { auth } = usePage<{ auth: Auth }>().props;
+    const accountContext = useAccountContext();
     const { user } = useAuth();
     const role = user?.role?.name;
 
     return (
         <>
-            <Head title="Konfirmasi email" />
-
             <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-[#E8F5EE] text-[#137547]">
                 <MailCheck className="size-6" aria-hidden="true" />
             </div>
@@ -53,7 +66,12 @@ export default function VerifyEmail({ status }: { status?: string }) {
                 </p>
             )}
 
-            <Form {...send.form()} className="mt-6" disableWhileProcessing>
+            <Form
+                {...send.form()}
+                {...accountContext.visitOptions}
+                className="mt-6"
+                disableWhileProcessing
+            >
                 {({ processing }) => (
                     <Button
                         type="submit"

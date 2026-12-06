@@ -26,6 +26,7 @@ test('profile information can be updated', function () {
 
     $response = $this
         ->actingAs($user)
+        ->withHeader('X-Account-Context', (string) $user->id)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -47,6 +48,7 @@ test('email verification status is unchanged when the email address is unchanged
 
     $response = $this
         ->actingAs($user)
+        ->withHeader('X-Account-Context', (string) $user->id)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => $user->email,
@@ -64,6 +66,7 @@ test('user can delete their account', function () {
 
     $response = $this
         ->actingAs($user)
+        ->withHeader('X-Account-Context', (string) $user->id)
         ->delete(route('profile.destroy'), [
             'password' => 'password',
         ]);
@@ -81,6 +84,7 @@ test('correct password must be provided to delete account', function () {
 
     $response = $this
         ->actingAs($user)
+        ->withHeader('X-Account-Context', (string) $user->id)
         ->from(route('profile.edit'))
         ->delete(route('profile.destroy'), [
             'password' => 'wrong-password',
@@ -99,6 +103,7 @@ test('a current association prevents deletion while preserving the session and a
     $account = $role === 'user' ? $participant : $pendamping;
     $account->load(['pendampingAssociation', 'pendampingAssignments']);
     Auth::login($account);
+    $this->withHeader('X-Account-Context', (string) $account->id);
     $this->withSession(['account_marker' => 'still signed in']);
     $sessionId = session()->getId();
     $this->withCookie(config('session.cookie'), $sessionId);
@@ -135,6 +140,7 @@ test('a current association prevents deletion while preserving the session and a
 test('deleting an unassociated account invalidates the session and cascades its private records', function () {
     $account = User::factory()->create();
     Auth::login($account);
+    $this->withHeader('X-Account-Context', (string) $account->id);
     $this->withSession(['account_marker' => 'clear after deletion']);
     $sessionId = session()->getId();
     $token = session()->token();
@@ -171,7 +177,7 @@ test('an unrelated delete constraint is surfaced and does not log out the accoun
         'sender_id' => $account->id, 'receiver_id' => User::factory()->create()->id, 'status' => 'JEDA',
     ]);
 
-    $this->actingAs($account)->withoutExceptionHandling();
+    $this->actingAs($account)->withHeader('X-Account-Context', (string) $account->id)->withoutExceptionHandling();
     expect(fn () => $this->delete(route('profile.destroy'), ['password' => 'password']))
         ->toThrow(QueryException::class, 'FOREIGN KEY constraint failed');
 

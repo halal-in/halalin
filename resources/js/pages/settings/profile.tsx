@@ -1,6 +1,9 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { ChangeEvent, ComponentProps, FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import AccountContextBoundary, {
+    useAccountContext,
+} from '@/components/account-context-boundary';
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -104,8 +107,21 @@ function ProfileField({
     );
 }
 
-export default function Profile({ profile }: Props) {
+export default function Profile(props: Props) {
+    return (
+        <>
+            <Head title="Pengaturan profil" />
+            <h1 className="sr-only">Pengaturan profil</h1>
+            <AccountContextBoundary>
+                <ProfileForm {...props} />
+            </AccountContextBoundary>
+        </>
+    );
+}
+
+function ProfileForm({ profile }: Props) {
     const { auth } = usePage().props;
+    const accountContext = useAccountContext();
     const persisted = profileValues(profile, auth.user.email);
     const form = useForm(persisted);
     const role = profile?.role;
@@ -157,8 +173,13 @@ export default function Profile({ profile }: Props) {
 
         form.transform(() => changes);
         form.submit(ProfileController.update(), {
+            ...accountContext.visitOptions,
             preserveScroll: true,
             onSuccess: (page) => {
+                if (!accountContext.isCurrent(page)) {
+                    return;
+                }
+
                 const updated = (page.props as Partial<Props>).profile;
 
                 if (updated) {
@@ -172,9 +193,6 @@ export default function Profile({ profile }: Props) {
 
     return (
         <>
-            <Head title="Pengaturan profil" />
-            <h1 className="sr-only">Pengaturan profil</h1>
-
             <div className="space-y-6">
                 <Heading
                     variant="small"

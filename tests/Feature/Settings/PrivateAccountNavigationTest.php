@@ -18,7 +18,8 @@ beforeEach(function () {
 });
 
 test('password confirmation without a referrer stays on the form until the password is correct', function () {
-    $this->actingAs(User::factory()->create());
+    $user = User::factory()->create();
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id);
     $this->get(route('profile.edit'))->assertOk();
     $this->get(route('security.edit'), $this->inertiaHeaders)->assertRedirect(route('password.confirm'));
     $this->get(route('password.confirm'), $this->inertiaHeaders)->assertOk();
@@ -36,7 +37,7 @@ test('password confirmation without a referrer stays on the form until the passw
 
 test('password updates without a referrer return to security with validation or success feedback', function () {
     $user = User::factory()->create();
-    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->withSession(['auth.password_confirmed_at' => time()]);
     $this->get(route('profile.edit'))->assertOk();
     $this->get(route('security.edit'), $this->inertiaHeaders)->assertOk();
 
@@ -56,7 +57,7 @@ test('password updates without a referrer return to security with validation or 
 
 test('two factor setup without a referrer returns to security and rejects invalid confirmation', function () {
     $user = User::factory()->create();
-    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->withSession(['auth.password_confirmed_at' => time()]);
     $this->get(route('profile.edit'))->assertOk();
     $this->get(route('security.edit'), $this->inertiaHeaders)->assertOk();
 
@@ -75,7 +76,7 @@ test('two factor setup without a referrer returns to security and rejects invali
 
 test('background reads leave profile as the validation redirect after leaving invitation management', function () {
     $user = User::factory()->create();
-    $this->actingAs($user);
+    $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id);
     $this->get(route('pendamping.manage'))->assertOk();
     $jsonHeaders = [
         'Accept' => 'application/json',

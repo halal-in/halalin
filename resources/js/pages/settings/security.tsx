@@ -1,6 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import AccountContextBoundary, {
+    useAccountContext,
+} from '@/components/account-context-boundary';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -16,15 +19,24 @@ type Props = {
     ManageTwoFactorProps;
 
 export default function Security(props: Props) {
+    return (
+        <>
+            <Head title="Pengaturan keamanan" />
+            <h1 className="sr-only">Pengaturan keamanan</h1>
+            <AccountContextBoundary>
+                <SecurityForms {...props} />
+            </AccountContextBoundary>
+        </>
+    );
+}
+
+function SecurityForms(props: Props) {
+    const accountContext = useAccountContext();
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
     return (
         <>
-            <Head title="Pengaturan keamanan" />
-
-            <h1 className="sr-only">Pengaturan keamanan</h1>
-
             <div className="space-y-6">
                 <Heading
                     variant="small"
@@ -34,6 +46,7 @@ export default function Security(props: Props) {
 
                 <Form
                     {...SecurityController.update.form()}
+                    {...accountContext.visitOptions}
                     options={{
                         preserveScroll: true,
                     }}

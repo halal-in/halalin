@@ -1,6 +1,8 @@
 import { useHttp } from '@inertiajs/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useAccountContext } from '@/components/account-context-boundary';
 import { qrCode, recoveryCodes, secretKey } from '@/routes/two-factor';
+import type { TwoFactorSecretKey, TwoFactorSetupData } from '@/types';
 
 export type UseTwoFactorAuthReturn = {
     qrCodeSvg: string | null;
@@ -8,11 +10,8 @@ export type UseTwoFactorAuthReturn = {
     recoveryCodesList: string[];
     hasSetupData: boolean;
     errors: string[];
-    clearErrors: () => void;
     clearSetupData: () => void;
     clearTwoFactorAuthData: () => void;
-    fetchQrCode: () => Promise<void>;
-    fetchSetupKey: () => Promise<void>;
     fetchSetupData: () => Promise<void>;
     fetchRecoveryCodes: () => Promise<void>;
 };
@@ -20,7 +19,15 @@ export type UseTwoFactorAuthReturn = {
 export const OTP_MAX_LENGTH = 6;
 
 export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
-    const { submit } = useHttp();
+    const {
+        isCurrent,
+        visitOptions: { headers, onHttpException },
+    } = useAccountContext();
+    const { submit: submitQrCode } = useHttp<object, TwoFactorSetupData>();
+    const { submit: submitSecretKey } = useHttp<object, TwoFactorSecretKey>();
+    const { submit: submitRecoveryCodes } = useHttp<object, string[]>();
+    const setupRequest = useRef(0);
+    const recoveryRequest = useRef(0);
 
     const [qrCodeSvg, setQrCodeSvg] = useState<string | null>(null);
     const [manualSetupKey, setManualSetupKey] = useState<string | null>(null);
@@ -29,70 +36,69 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
 
     const hasSetupData = qrCodeSvg !== null && manualSetupKey !== null;
 
-    const clearErrors = useCallback((): void => {
-        setErrors([]);
-    }, []);
-
     const clearSetupData = useCallback((): void => {
+        setupRequest.current += 1;
         setManualSetupKey(null);
         setQrCodeSvg(null);
         setErrors([]);
     }, []);
 
     const clearTwoFactorAuthData = useCallback((): void => {
-        setManualSetupKey(null);
-        setQrCodeSvg(null);
-        setErrors([]);
+        clearSetupData();
+        recoveryRequest.current += 1;
         setRecoveryCodesList([]);
-    }, []);
-
-    const fetchQrCode = useCallback(async (): Promise<void> => {
-        try {
-            const { svg } = (await submit(qrCode())) as {
-                svg: string;
-                url: string;
-            };
-
-            setQrCodeSvg(svg);
-        } catch {
-            setErrors((prev) => [...prev, 'Kode QR gagal dimuat.']);
-            setQrCodeSvg(null);
-        }
-    }, [submit]);
-
-    const fetchSetupKey = useCallback(async (): Promise<void> => {
-        try {
-            const { secretKey: key } = (await submit(secretKey())) as {
-                secretKey: string;
-            };
-
-            setManualSetupKey(key);
-        } catch {
-            setErrors((prev) => [...prev, 'Kunci pengaturan gagal dimuat.']);
-            setManualSetupKey(null);
-        }
-    }, [submit]);
-
-    const fetchRecoveryCodes = useCallback(async (): Promise<void> => {
-        try {
-            setErrors([]);
-            const codes = (await submit(recoveryCodes())) as string[];
-            setRecoveryCodesList(codes);
-        } catch {
-            setErrors((prev) => [...prev, 'Kode pemulihan gagal dimuat.']);
-            setRecoveryCodesList([]);
-        }
-    }, [submit]);
+    }, [clearSetupData]);
 
     const fetchSetupData = useCallback(async (): Promise<void> => {
-        try {
-            setErrors([]);
-            await Promise.all([fetchQrCode(), fetchSetupKey()]);
-        } catch {
-            setQrCodeSvg(null);
-            setManualSetupKey(null);
+        if (!isCurrent()) {
+            return;
         }
-    }, [fetchQrCode, fetchSetupKey]);
+
+        const request = ++setupRequest.current;
+        setErrors([]);
+        const [qr, key] = await Promise.allSettled([
+            submitQrCode(qrCode(), { headers, onHttpException }),
+            submitSecretKey(secretKey(), { headers, onHttpException }),
+        ]);
+
+        if (!isCurrent() || request !== setupRequest.current) {
+            return;
+        }
+
+        const svg = qr.status === 'fulfilled' ? qr.value?.svg : undefined;
+        const secret =
+            key.status === 'fulfilled' ? key.value?.secretKey : undefined;
+        setQrCodeSvg(svg ?? null);
+        setManualSetupKey(secret ?? null);
+        setErrors([
+            ...(!svg ? ['Kode QR gagal dimuat.'] : []),
+            ...(!secret ? ['Kunci pengaturan gagal dimuat.'] : []),
+        ]);
+    }, [headers, isCurrent, onHttpException, submitQrCode, submitSecretKey]);
+
+    const fetchRecoveryCodes = useCallback(async (): Promise<void> => {
+        if (!isCurrent()) {
+            return;
+        }
+
+        const request = ++recoveryRequest.current;
+        setErrors([]);
+
+        try {
+            const codes = await submitRecoveryCodes(recoveryCodes(), {
+                headers,
+                onHttpException,
+            });
+            if (isCurrent() && request === recoveryRequest.current) {
+                setRecoveryCodesList(codes ?? []);
+            }
+        } catch {
+            if (isCurrent() && request === recoveryRequest.current) {
+                setErrors(['Kode pemulihan gagal dimuat.']);
+                setRecoveryCodesList([]);
+            }
+        }
+    }, [headers, isCurrent, onHttpException, submitRecoveryCodes]);
 
     return {
         qrCodeSvg,
@@ -100,11 +106,8 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         recoveryCodesList,
         hasSetupData,
         errors,
-        clearErrors,
         clearSetupData,
         clearTwoFactorAuthData,
-        fetchQrCode,
-        fetchSetupKey,
         fetchSetupData,
         fetchRecoveryCodes,
     };

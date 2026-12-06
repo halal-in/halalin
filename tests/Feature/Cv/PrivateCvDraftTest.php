@@ -341,7 +341,7 @@ test('account deletion cascades only the deleted account draft', function () {
     $first->cvDraft()->create(['answers' => [], 'lock_version' => 1]);
     $second->cvDraft()->create(['answers' => [], 'lock_version' => 1]);
 
-    $this->actingAs($first)->delete(route('profile.destroy'), ['password' => 'password'])->assertRedirect('/');
+    $this->actingAs($first)->delete(route('profile.destroy'), ['password' => 'password'], ['X-Account-Context' => (string) $first->id])->assertRedirect('/');
 
     $this->assertDatabaseMissing('cv_drafts', ['user_id' => $first->id]);
     $this->assertDatabaseHas('cv_drafts', ['user_id' => $second->id]);

@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useAccountContext } from '@/components/account-context-boundary';
 import Heading from '@/components/heading';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
@@ -15,6 +16,7 @@ export type Props = {
 };
 
 export default function ManageTwoFactor(props: Props) {
+    const accountContext = useAccountContext();
     const requiresConfirmation = props.requiresConfirmation ?? false;
     const twoFactorEnabled = props.twoFactorEnabled ?? false;
 
@@ -55,7 +57,10 @@ export default function ManageTwoFactor(props: Props) {
                     </p>
 
                     <div className="relative inline">
-                        <Form {...disable.form()}>
+                        <Form
+                            {...disable.form()}
+                            {...accountContext.visitOptions}
+                        >
                             {({ processing }) => (
                                 <Button
                                     variant="destructive"
@@ -90,7 +95,12 @@ export default function ManageTwoFactor(props: Props) {
                         ) : (
                             <Form
                                 {...enable.form()}
-                                onSuccess={() => setShowSetupModal(true)}
+                                {...accountContext.visitOptions}
+                                onSuccess={(page) => {
+                                    if (accountContext.isCurrent(page)) {
+                                        setShowSetupModal(true);
+                                    }
+                                }}
                             >
                                 {({ processing }) => (
                                     <Button type="submit" disabled={processing}>

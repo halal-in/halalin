@@ -294,7 +294,7 @@ test('failed initial delivery leaves the account signed in and able to resend', 
     $this->get(route('verification.notice'))->assertOk();
 
     $this->app->instance(Dispatcher::class, Notification::fake());
-    $this->from(route('verification.notice'))->post(route('verification.send'))
+    $this->from(route('verification.notice'))->post(route('verification.send'), [], ['X-Account-Context' => (string) $user->id])
         ->assertRedirect(route('verification.notice'))->assertSessionHas('status', 'verification-link-sent');
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
 });

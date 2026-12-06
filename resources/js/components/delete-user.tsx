@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { useAccountContext } from '@/components/account-context-boundary';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -17,6 +18,7 @@ import {
 import { Label } from '@/components/ui/label';
 
 export default function DeleteUser() {
+    const accountContext = useAccountContext();
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
@@ -52,6 +54,7 @@ export default function DeleteUser() {
 
                         <Form
                             {...ProfileController.destroy.form()}
+                            {...accountContext.visitOptions}
                             options={{
                                 preserveScroll: true,
                             }}

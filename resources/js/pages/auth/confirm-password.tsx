@@ -1,5 +1,8 @@
 import { Form, Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import AccountContextBoundary, {
+    useAccountContext,
+} from '@/components/account-context-boundary';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -12,7 +15,18 @@ export default function ConfirmPassword() {
     return (
         <>
             <Head title="Konfirmasi kata sandi" />
+            <AccountContextBoundary>
+                <ConfirmPasswordForm />
+            </AccountContextBoundary>
+        </>
+    );
+}
 
+function ConfirmPasswordForm() {
+    const accountContext = useAccountContext();
+
+    return (
+        <>
             <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
                 Konfirmasi kata sandi
             </h1>
@@ -23,6 +37,7 @@ export default function ConfirmPassword() {
 
             <Form
                 {...store.form()}
+                {...accountContext.visitOptions}
                 resetOnSuccess={['password']}
                 className="mt-6 flex flex-col gap-5"
             >

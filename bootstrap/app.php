@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountContext;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->isMethod('PUT') && $request->is('cv/draft'),
         ]);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureEmailIsVerified::class);
+        // Keep the guard after authentication and throttling, ahead of Fortify's password challenge.
+        $middleware->prependToPriorityList(EnsureEmailIsVerified::class, EnsureAccountContext::class);
+        $middleware->appendToPriorityList(EnsureEmailIsVerified::class, RequirePassword::class);
 
         $middleware->web(append: [
             HandleAppearance::class,

@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import { useAccountContext } from '@/components/account-context-boundary';
 import { confirm } from '@/routes/two-factor';
 
 function GridScanIcon() {
@@ -151,6 +152,7 @@ function TwoFactorVerificationStep({
     onBack: () => void;
 }) {
     const [code, setCode] = useState<string>('');
+    const accountContext = useAccountContext();
     const pinInputContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -162,7 +164,12 @@ function TwoFactorVerificationStep({
     return (
         <Form
             {...confirm.form()}
-            onSuccess={() => onClose()}
+            {...accountContext.visitOptions}
+            onSuccess={(page) => {
+                if (accountContext.isCurrent(page)) {
+                    onClose();
+                }
+            }}
             resetOnError
             resetOnSuccess
         >
