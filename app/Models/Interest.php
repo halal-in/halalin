@@ -112,6 +112,14 @@ class Interest extends Model
             && ! is_null($this->receiver_guardian_approved_at);
     }
 
+    public function isStage4FourPartyApproved(): bool
+    {
+        return !is_null($this->stage4_sender_approved_at)
+            && !is_null($this->stage4_receiver_approved_at)
+            && !is_null($this->stage4_sender_guardian_approved_at)
+            && !is_null($this->stage4_receiver_guardian_approved_at);
+    }
+
     /**
      * Pengajuan masih menunggu jawaban calon penerima.
      */

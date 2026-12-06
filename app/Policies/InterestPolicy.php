@@ -2,13 +2,51 @@
 
 namespace App\Policies;
 
+<<<<<<< HEAD
+=======
 use App\Models\Guardian;
+>>>>>>> fe603f4896480f4120d99d72107843078b787ea8
 use App\Models\Interest;
 use App\Models\User;
 
 class InterestPolicy
 {
     /**
+<<<<<<< HEAD
+     * Determine whether the user can view any models.
+     */
+    public function viewAny(User $user): bool
+    {
+        return false;
+    }
+
+    /**
+     * Determine whether the user can view the model.
+     */
+    public function view(User $user, Interest $interest): bool
+    {
+        return $user->id === $interest->sender_id
+            || $user->id === $interest->receiver_id;
+    }
+
+    public function approveStage4(User $user, Interest $interest): bool
+    {
+        return ($user->id === $interest->sender_id || $user->id === $interest->receiver_id)
+            && $interest->current_stage === 4
+            && $interest->status === 'LANJUT';
+    }
+
+    public function pause(User $user, Interest $interest): bool
+    {
+        return ($user->id === $interest->sender_id || $user->id === $interest->receiver_id)
+            && $interest->status !== 'BERHENTI';
+    }
+
+    public function terminate(User $user, Interest $interest): bool
+    {
+        return ($user->id === $interest->sender_id || $user->id === $interest->receiver_id)
+            && $interest->status !== 'BERHENTI';
+=======
      * Determine whether the user can view the interest.
      */
     public function view(User $user, Interest $interest): bool
@@ -102,5 +140,6 @@ class InterestPolicy
         return Guardian::where('user_id', $user->id)
             ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
             ->exists();
+>>>>>>> fe603f4896480f4120d99d72107843078b787ea8
     }
 }

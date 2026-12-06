@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\TaarufStatusController;
 use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\Pengajuan\IncomingInterestController;
 use App\Http\Controllers\Pengajuan\PengajuanController;
@@ -34,6 +35,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{interest}/accept', [IncomingInterestController::class, 'accept'])->whereNumber('interest')->name('accept');
         Route::post('/{interest}/decline', [IncomingInterestController::class, 'decline'])->whereNumber('interest')->name('decline');
         Route::post('/{interest}/cancel', [SentInterestController::class, 'cancel'])->whereNumber('interest')->name('cancel');
+    });
+    
+    Route::prefix('taaruf')->name('taaruf.')->group(function () {
+        Route::get('/', [TaarufStatusController::class, 'index'])->name('index');
+        Route::post('/{interest}/approve-stage4', [TaarufStatusController::class, 'approveStage4'])->name('approve-stage4');
+        Route::post('/{interest}/pause', [TaarufStatusController::class, 'pause'])->name('pause');
+        Route::post('/{interest}/terminate', [TaarufStatusController::class, 'terminate'])->name('terminate');
     });
 });
 
