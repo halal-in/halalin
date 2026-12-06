@@ -27,21 +27,38 @@ export function AdminSidebar() {
     const { admin } = usePage<{ admin: SharedAdmin }>().props;
 
     const items: AdminNavItem[] = [
-        { label: 'Dashboard', icon: LayoutGrid, href: dashboard().url },
-        { label: 'Manajemen Pengguna', icon: Users, href: users().url },
+        {
+            label: 'Dashboard',
+            icon: LayoutGrid,
+            href: dashboard().url,
+            permission: 'dashboard',
+        },
+        {
+            label: 'Manajemen Pengguna',
+            icon: Users,
+            href: users().url,
+            permission: 'dashboard',
+        },
         {
             label: 'Verifikasi KYC',
             icon: ShieldCheck,
             href: kyc().url,
+            permission: 'kyc_view',
             badge: { value: admin.badges.kyc, tone: 'amber' },
         },
         {
             label: 'Laporan Pengguna',
             icon: Flag,
             href: reports().url,
+            permission: 'reports',
             badge: { value: admin.badges.reports, tone: 'red' },
         },
-        { label: 'Hak Akses & Keamanan', icon: ShieldHalf, href: access().url },
+        {
+            label: 'Hak Akses & Keamanan',
+            icon: ShieldHalf,
+            href: access().url,
+            permission: 'rbac',
+        },
         // Not designed yet: rendered as unavailable, not as a dead link.
         { label: 'Pengaturan', icon: Settings, href: null },
     ];
@@ -60,68 +77,82 @@ export function AdminSidebar() {
                     Menu Utama
                 </p>
                 <ul className="space-y-1">
-                    {items.map(({ label, icon: Icon, href, badge }) => {
-                        if (href === null) {
+                    {items.map(
+                        ({ label, icon: Icon, href, badge, permission }) => {
+                            const allowed =
+                                !permission ||
+                                admin.permissions.includes(permission);
+
+                            if (href === null || !allowed) {
+                                return (
+                                    <li key={label}>
+                                        <span
+                                            aria-disabled="true"
+                                            title={
+                                                href === null
+                                                    ? 'Segera hadir'
+                                                    : 'Peran Anda tidak memiliki akses'
+                                            }
+                                            className={cn(
+                                                itemClass,
+                                                'cursor-not-allowed border-transparent text-slate-500',
+                                            )}
+                                        >
+                                            <Icon
+                                                className="size-5"
+                                                strokeWidth={1.75}
+                                            />
+                                            <span className="flex-1 whitespace-nowrap">
+                                                {label}
+                                            </span>
+                                        </span>
+                                    </li>
+                                );
+                            }
+
+                            const active = isCurrentUrl(href);
+
                             return (
                                 <li key={label}>
-                                    <span
-                                        aria-disabled="true"
-                                        title="Segera hadir"
+                                    <Link
+                                        href={href}
+                                        prefetch
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
                                         className={cn(
                                             itemClass,
-                                            'cursor-not-allowed border-transparent text-slate-500',
+                                            active
+                                                ? 'border-brand/20 bg-mint font-semibold text-brand-deep'
+                                                : 'border-transparent text-slate-700 hover:bg-porcelain hover:text-brand-deep',
                                         )}
                                     >
                                         <Icon
                                             className="size-5"
-                                            strokeWidth={1.75}
+                                            strokeWidth={active ? 2.25 : 1.75}
                                         />
                                         <span className="flex-1 whitespace-nowrap">
                                             {label}
                                         </span>
-                                    </span>
+                                        {badge && badge.value > 0 && (
+                                            <span
+                                                className={cn(
+                                                    'grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold',
+                                                    active
+                                                        ? 'bg-brand-deep text-white'
+                                                        : badgeTones[
+                                                              badge.tone
+                                                          ],
+                                                )}
+                                            >
+                                                {badge.value}
+                                            </span>
+                                        )}
+                                    </Link>
                                 </li>
                             );
-                        }
-
-                        const active = isCurrentUrl(href);
-
-                        return (
-                            <li key={label}>
-                                <Link
-                                    href={href}
-                                    prefetch
-                                    aria-current={active ? 'page' : undefined}
-                                    className={cn(
-                                        itemClass,
-                                        active
-                                            ? 'border-brand/20 bg-mint font-semibold text-brand-deep'
-                                            : 'border-transparent text-slate-700 hover:bg-porcelain hover:text-brand-deep',
-                                    )}
-                                >
-                                    <Icon
-                                        className="size-5"
-                                        strokeWidth={active ? 2.25 : 1.75}
-                                    />
-                                    <span className="flex-1 whitespace-nowrap">
-                                        {label}
-                                    </span>
-                                    {badge && badge.value > 0 && (
-                                        <span
-                                            className={cn(
-                                                'grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold',
-                                                active
-                                                    ? 'bg-brand-deep text-white'
-                                                    : badgeTones[badge.tone],
-                                            )}
-                                        >
-                                            {badge.value}
-                                        </span>
-                                    )}
-                                </Link>
-                            </li>
-                        );
-                    })}
+                        },
+                    )}
                 </ul>
             </nav>
 

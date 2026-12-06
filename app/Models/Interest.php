@@ -17,6 +17,8 @@ class Interest extends Model
         'sender_guardian_approved_at',
         'receiver_guardian_approved_at',
         'end_reason',
+        'stage', // Panel Moderator: biodata | tanya_jawab | nadhor | khitbah | akad
+        'akad_at',
     ];
 
     protected $casts = [
@@ -24,6 +26,7 @@ class Interest extends Model
         'receiver_approved_at' => 'datetime',
         'sender_guardian_approved_at' => 'datetime',
         'receiver_guardian_approved_at' => 'datetime',
+        'akad_at' => 'datetime',
     ];
 
     public function sender(): BelongsTo

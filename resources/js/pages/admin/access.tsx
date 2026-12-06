@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     ArrowRight,
     ChevronRight,
@@ -14,7 +14,6 @@ import {
     MapPinCheck,
     Minus,
     Network,
-    Pencil,
     RefreshCw,
     Router,
     ScrollText,
@@ -29,15 +28,17 @@ import {
 import { useMemo, useState } from 'react';
 import { AdminBadge } from '@/components/admin/admin-badge';
 import { AdminButton, Card, PageHeader } from '@/components/admin/admin-ui';
-import { demoAction, demoSaved } from '@/lib/admin-demo';
+import { toast } from 'sonner';
+import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
+import { matrix as matrixRoute } from '@/routes/admin/access';
 import type { AccessProps, AccessRole, RoleKey } from '@/types';
 
-const roleIcons: Record<RoleKey, typeof ShieldCheck> = {
+const roleIcons: Record<string, typeof ShieldCheck> = {
     super_admin: ShieldHalf,
     ustaz: UsersRound,
-    reviewer: ClipboardCheck,
-    aduan: ShieldCheck,
+    reviewer_kyc: ClipboardCheck,
+    tim_aduan: ShieldCheck,
 };
 
 const roleTones: Record<
@@ -83,8 +84,6 @@ const settingIcons: Record<string, typeof Timer> = {
 
 const auditIcons = { kyc: UserCog, role: UsersRound, login: MapPinCheck };
 
-const sessionOptions = ['6 Jam', '12 Jam', '24 Jam'];
-
 type Grants = Record<string, RoleKey[]>;
 
 export default function AdminAccess({
@@ -99,18 +98,15 @@ export default function AdminAccess({
         () => Object.fromEntries(permissions.map((p) => [p.key, p.grants])),
         [permissions],
     );
-    const [saved, setSaved] = useState<Grants>(initial);
+    // Edits start from the server matrix; after saving, the reloaded props are the baseline.
     const [grants, setGrants] = useState<Grants>(initial);
     const [locked, setLocked] = useState(true);
-    const [sessionTimeout, setSessionTimeout] = useState(
-        securitySettings.find((s) => s.key === 'session')?.value ?? '12 Jam',
-    );
-    const [editingSession, setEditingSession] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     const dirty = permissions.some(
         (p) =>
             [...(grants[p.key] ?? [])].sort().join() !==
-            [...(saved[p.key] ?? [])].sort().join(),
+            [...(initial[p.key] ?? [])].sort().join(),
     );
 
     const toggle = (permission: string, role: RoleKey) =>
@@ -126,13 +122,36 @@ export default function AdminAccess({
         });
 
     const saveMatrix = () => {
-        setSaved(grants);
-        setLocked(true);
-        demoSaved('Matriks hak akses disimpan');
+        // Per role: the permissions it holds (super admin is fixed on the server).
+        const byRole = Object.fromEntries(
+            roles
+                .filter((r) => r.key !== 'super_admin')
+                .map((r) => [
+                    r.key,
+                    permissions
+                        .filter((p) => (grants[p.key] ?? []).includes(r.key))
+                        .map((p) => p.key),
+                ]),
+        );
+
+        router.put(
+            matrixRoute().url,
+            { grants: byRole },
+            {
+                preserveScroll: true,
+                onStart: () => setSaving(true),
+                onFinish: () => setSaving(false),
+                onSuccess: () => setLocked(true),
+                onError: (errors) =>
+                    toast.error(
+                        Object.values(errors)[0] ?? 'Matriks gagal disimpan.',
+                    ),
+            },
+        );
     };
 
     const discard = () => {
-        setGrants(saved);
+        setGrants(initial);
         setLocked(true);
     };
 
@@ -406,7 +425,7 @@ export default function AdminAccess({
                         )}
                         <AdminButton
                             variant={dirty ? 'primary' : 'ghost'}
-                            disabled={!dirty}
+                            disabled={!dirty || saving}
                             onClick={saveMatrix}
                             className="disabled:text-slate-400"
                         >
@@ -441,7 +460,6 @@ export default function AdminAccess({
                     <ul className="mt-5 space-y-3">
                         {securitySettings.map((setting) => {
                             const Icon = settingIcons[setting.key] ?? Timer;
-                            const isSession = setting.key === 'session';
 
                             return (
                                 <li
@@ -464,51 +482,10 @@ export default function AdminAccess({
                                         >
                                             {setting.value}
                                         </AdminBadge>
-                                    ) : isSession && editingSession ? (
-                                        <label>
-                                            <span className="sr-only">
-                                                Masa sesi
-                                            </span>
-                                            <select
-                                                autoFocus
-                                                value={sessionTimeout}
-                                                onChange={(e) => {
-                                                    setSessionTimeout(
-                                                        e.target.value,
-                                                    );
-                                                    setEditingSession(false);
-                                                    demoSaved(
-                                                        `Masa sesi diubah ke ${e.target.value}`,
-                                                    );
-                                                }}
-                                                onBlur={() =>
-                                                    setEditingSession(false)
-                                                }
-                                                className="rounded-md border border-brand bg-white px-2 py-1 font-mono text-xs"
-                                            >
-                                                {sessionOptions.map((o) => (
-                                                    <option key={o}>{o}</option>
-                                                ))}
-                                            </select>
-                                        </label>
                                     ) : (
                                         <code className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs whitespace-nowrap text-slate-800">
-                                            {isSession
-                                                ? sessionTimeout
-                                                : setting.value}
+                                            {setting.value}
                                         </code>
-                                    )}
-                                    {isSession && !editingSession && (
-                                        <button
-                                            type="button"
-                                            aria-label="Ubah masa sesi"
-                                            onClick={() =>
-                                                setEditingSession(true)
-                                            }
-                                            className="grid size-8 cursor-pointer place-items-center rounded-md text-slate-600 hover:bg-white"
-                                        >
-                                            <Pencil className="size-4" />
-                                        </button>
                                     )}
                                     {setting.key === 'ip' && (
                                         <span
@@ -600,12 +577,12 @@ export default function AdminAccess({
                                                     className={cn(
                                                         entry.tone === 'red'
                                                             ? 'font-medium text-red-700'
-                                                            : 'font-mono font-semibold',
+                                                            : 'font-semibold text-slate-900',
                                                     )}
                                                 >
                                                     {entry.tone === 'red'
                                                         ? entry.target
-                                                        : `#${entry.target}`}
+                                                        : entry.target}
                                                 </strong>
                                             )}
                                         </p>
@@ -618,8 +595,7 @@ export default function AdminAccess({
                     <div className="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
                         <p className="flex items-center gap-2 text-sm text-slate-600">
                             <span className="size-2 rounded-full bg-brand-deep" />
-                            Streaming Event Log: Aktif (Websocket ID #{streamId}
-                            )
+                            Tersimpan di tabel {streamId}
                         </p>
                         <button
                             type="button"

@@ -10,14 +10,18 @@ import {
     X,
 } from 'lucide-react';
 import { AdminButton, SectionLabel } from '@/components/admin/admin-ui';
-import { demoAction, demoSaved } from '@/lib/admin-demo';
+import { demoAction } from '@/lib/admin-demo';
 import type { ManagedUser } from '@/types';
 
 type Props = {
     user: ManagedUser | null;
     onOpenChange: (open: boolean) => void;
-    onSuspend: (user: ManagedUser, reason: string) => void;
+    canSanction: boolean;
+    onWarn: (user: ManagedUser, reason: string) => void;
+    onSuspend: (user: ManagedUser, reason: string, days: number) => void;
 };
+
+const suspendDays = [3, 7, 14, 30];
 
 const quickActions = [
     { label: "Lihat Log Chat Ta'aruf yang Didampingi", icon: MessagesSquare },
@@ -37,8 +41,17 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 /** "Ringkasan Pengguna" side panel opened from Manajemen Pengguna. */
-export function UserSummarySheet({ user, onOpenChange, onSuspend }: Props) {
-    const suspended = user?.account.status === 'suspended';
+export function UserSummarySheet({
+    user,
+    onOpenChange,
+    canSanction,
+    onWarn,
+    onSuspend,
+}: Props) {
+    const sanctioned =
+        user?.account.status === 'suspended' ||
+        user?.account.status === 'banned';
+    const [days, setDays] = useState(7);
     // Mounted with key={user.id} by the page, so the reason resets per user.
     const [reason, setReason] = useState('');
     const hasReason = reason.trim() !== '';
@@ -59,7 +72,7 @@ export function UserSummarySheet({ user, onOpenChange, onSuspend }: Props) {
                                         Ringkasan Pengguna
                                     </Dialog.Title>
                                     <Dialog.Description className="text-sm font-semibold text-brand">
-                                        #{user.id} · {user.name}
+                                        #{user.code} · {user.name}
                                     </Dialog.Description>
                                 </div>
                                 <Dialog.Close
@@ -141,12 +154,19 @@ export function UserSummarySheet({ user, onOpenChange, onSuspend }: Props) {
                                         syar'i/adab tertulis yang tercatat di
                                         log audit.
                                     </p>
+                                    {!canSanction && (
+                                        <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm text-slate-600">
+                                            Peran Anda tidak memiliki izin
+                                            eksekusi sanksi.
+                                        </p>
+                                    )}
                                     <label className="mt-3 block">
                                         <span className="text-sm font-medium text-slate-800">
                                             Alasan sanksi (wajib)
                                         </span>
                                         <textarea
                                             value={reason}
+                                            disabled={!canSanction}
                                             onChange={(e) =>
                                                 setReason(e.target.value)
                                             }
@@ -154,13 +174,30 @@ export function UserSummarySheet({ user, onOpenChange, onSuspend }: Props) {
                                             className="mt-1.5 h-20 w-full resize-none rounded-lg border border-red-200 bg-white p-2.5 text-sm placeholder:text-slate-400 focus:border-red-400 focus:ring-4 focus:ring-red-100 focus:outline-none"
                                         />
                                     </label>
+                                    <label className="mt-3 flex items-center justify-between gap-3 text-sm text-slate-800">
+                                        Lama penangguhan
+                                        <select
+                                            value={days}
+                                            disabled={!canSanction}
+                                            onChange={(e) =>
+                                                setDays(Number(e.target.value))
+                                            }
+                                            className="rounded-lg border border-red-200 bg-white px-2 py-1.5 text-sm"
+                                        >
+                                            {suspendDays.map((d) => (
+                                                <option key={d} value={d}>
+                                                    {d} hari
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
                                     <div className="mt-3 grid grid-cols-2 gap-3">
                                         <AdminButton
-                                            disabled={!hasReason}
+                                            disabled={
+                                                !canSanction || !hasReason
+                                            }
                                             onClick={() => {
-                                                demoSaved(
-                                                    `Teguran (SP) dikirim ke ${user.name}`,
-                                                );
+                                                onWarn(user, reason.trim());
                                                 setReason('');
                                             }}
                                         >
@@ -168,14 +205,22 @@ export function UserSummarySheet({ user, onOpenChange, onSuspend }: Props) {
                                         </AdminButton>
                                         <AdminButton
                                             variant="danger"
-                                            disabled={suspended || !hasReason}
+                                            disabled={
+                                                !canSanction ||
+                                                sanctioned ||
+                                                !hasReason
+                                            }
                                             onClick={() => {
-                                                onSuspend(user, reason.trim());
+                                                onSuspend(
+                                                    user,
+                                                    reason.trim(),
+                                                    days,
+                                                );
                                                 setReason('');
                                             }}
                                         >
-                                            {suspended
-                                                ? 'Sudah Ditangguhkan'
+                                            {sanctioned
+                                                ? 'Sedang Disanksi'
                                                 : 'Tangguhkan Akun'}
                                         </AdminButton>
                                     </div>

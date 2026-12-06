@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Ban,
     ChevronDown,
@@ -20,7 +20,8 @@ import {
     UserPlus,
     UsersRound,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { AdminBadge } from '@/components/admin/admin-badge';
 import {
     AdminButton,
@@ -36,10 +37,21 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { demoAction, demoSaved } from '@/lib/admin-demo';
+import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
-import { kyc } from '@/routes/admin';
-import type { ManagedUser, UsersProps, UserStat } from '@/types';
+import { kyc, users as usersRoute } from '@/routes/admin';
+import {
+    exportMethod as exportRoute,
+    suspend as suspendRoute,
+    warn as warnRoute,
+} from '@/routes/admin/users';
+import type {
+    ManagedUser,
+    SharedAdmin,
+    UserFilters,
+    UsersProps,
+    UserStat,
+} from '@/types';
 
 const statIcons = {
     users: UsersRound,
@@ -64,8 +76,8 @@ const accountStyles: Record<
     active: { tone: 'mint' },
     review: { tone: 'amber' },
     warning: { tone: 'red', icon: TriangleAlert },
-    reupload: { tone: 'neutral' },
-    suspended: { tone: 'red', icon: Ban },
+    suspended: { tone: 'red', icon: Hourglass },
+    banned: { tone: 'red', icon: Ban },
 };
 
 const kycStyles = {
@@ -74,15 +86,13 @@ const kycStyles = {
     rejected: { tone: 'red' as const, icon: CircleX },
 };
 
-const waliVerified = ['connected', 'confirmed', 'verified', 'valid'];
-
 const statusOptions = [
     ['all', 'Semua Status Akun'],
     ['active', 'Aktif Penuh'],
     ['review', 'Menunggu Review'],
     ['warning', 'Peringatan'],
-    ['reupload', 'Upload Ulang'],
     ['suspended', 'Ditangguhkan'],
+    ['banned', 'Diblokir'],
 ] as const;
 
 const genderOptions = [
@@ -127,111 +137,90 @@ function Select<T extends string>({
     );
 }
 
-/** Builds a CSV of the rows currently on screen and downloads it. */
-function exportCsv(rows: ManagedUser[]) {
-    const header = [
-        'ID',
-        'Nama',
-        'Gender',
-        'Usia',
-        'Domisili',
-        'KYC',
-        'Wali',
-        'Status Akun',
-        "Status Ta'aruf",
-        'Registrasi',
-    ];
-    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const lines = rows.map((u) =>
-        [
-            u.id,
-            u.name,
-            u.gender,
-            u.age,
-            u.city,
-            u.kyc.label,
-            u.wali.label,
-            u.account.label,
-            u.taaruf.title,
-            u.registered,
-        ]
-            .map(escape)
-            .join(','),
+/** Page buttons: first, last and the pages around the current one. */
+function pageNumbers(current: number, last: number): (number | null)[] {
+    const pages = new Set([1, last, current - 1, current, current + 1]);
+    const sorted = [...pages]
+        .filter((n) => n >= 1 && n <= last)
+        .sort((a, b) => a - b);
+
+    return sorted.flatMap((n, i) =>
+        i > 0 && n - sorted[i - 1] > 1 ? [null, n] : [n],
     );
-    const blob = new Blob([[header.join(','), ...lines].join('\n')], {
-        type: 'text/csv;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'zawjan-pengguna.csv';
-    a.click();
-    URL.revokeObjectURL(url);
 }
 
 export default function AdminUsers({
     stats,
-    totalUsers,
-    users: initialUsers,
+    filters,
+    pagination,
+    users,
 }: UsersProps) {
-    const [users, setUsers] = useState(initialUsers);
-    const [query, setQuery] = useState('');
-    const [status, setStatus] =
-        useState<(typeof statusOptions)[number][0]>('all');
-    const [gender, setGender] =
-        useState<(typeof genderOptions)[number][0]>('all');
-    const [wali, setWali] = useState<(typeof waliOptions)[number][0]>('all');
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { admin } = usePage<{ admin: SharedAdmin }>().props;
+    const canSanction = admin.permissions.includes('sanctions');
+    const [query, setQuery] = useState(filters.q);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const filtering =
-        query.trim() !== '' ||
-        status !== 'all' ||
-        gender !== 'all' ||
-        wali !== 'all';
+        filters.q !== '' ||
+        filters.status !== 'all' ||
+        filters.gender !== 'all' ||
+        filters.wali !== 'all';
 
-    const visible = useMemo(() => {
-        const q = query.trim().toLowerCase();
+    /** Query string for the current filters (+ page), without default values. */
+    const params = (next: Partial<UserFilters> = {}, page = 1) => {
+        const merged = { ...filters, ...next };
 
-        return users.filter(
-            (u) =>
-                (q === '' ||
-                    [u.name, u.id, u.city].some((v) =>
-                        v.toLowerCase().includes(q),
-                    )) &&
-                (status === 'all' || u.account.status === status) &&
-                (gender === 'all' || u.gender === gender) &&
-                (wali === 'all' ||
-                    (wali === 'verified') ===
-                        waliVerified.includes(u.wali.status)),
+        return Object.fromEntries(
+            Object.entries({ ...merged, page }).filter(
+                ([key, value]) =>
+                    value !== 'all' &&
+                    value !== '' &&
+                    !(key === 'page' && value === 1),
+            ),
         );
-    }, [users, query, status, gender, wali]);
+    };
+
+    const visit = (next: Partial<UserFilters> = {}, page = 1) =>
+        router.get(usersRoute().url, params(next, page), {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+
+    const onSearch = (value: string) => {
+        setQuery(value);
+
+        if (searchTimer.current) {
+            clearTimeout(searchTimer.current);
+        }
+
+        searchTimer.current = setTimeout(() => visit({ q: value.trim() }), 350);
+    };
 
     const selected = users.find((u) => u.id === selectedId) ?? null;
 
     const resetFilters = () => {
         setQuery('');
-        setStatus('all');
-        setGender('all');
-        setWali('all');
+        visit({ q: '', status: 'all', gender: 'all', wali: 'all' });
     };
 
-    const suspend = (user: ManagedUser, reason: string) => {
-        setUsers((list) =>
-            list.map((u) =>
-                u.id === user.id
-                    ? {
-                          ...u,
-                          account: {
-                              status: 'suspended',
-                              label: 'Suspend (7 Hari)',
-                          },
-                          note: `Suspend 7 hari: ${reason}`,
-                      }
-                    : u,
-            ),
+    const showErrors = (errors: Record<string, string>) =>
+        toast.error(Object.values(errors)[0] ?? 'Tindakan gagal disimpan.');
+
+    const warn = (user: ManagedUser, reason: string) =>
+        router.post(
+            warnRoute(user.id).url,
+            { reason },
+            { preserveScroll: true, onError: showErrors },
         );
-        demoSaved(`Akun ${user.name} ditangguhkan 7 hari`);
-    };
+
+    const suspend = (user: ManagedUser, reason: string, days: number) =>
+        router.post(
+            suspendRoute(user.id).url,
+            { reason, days },
+            { preserveScroll: true, onError: showErrors },
+        );
 
     return (
         <>
@@ -284,13 +273,12 @@ export default function AdminUsers({
                             <AdminButton
                                 variant="secondary"
                                 icon={Download}
-                                disabled={visible.length === 0}
-                                onClick={() => {
-                                    exportCsv(visible);
-                                    demoSaved(
-                                        `${visible.length} baris diekspor ke CSV`,
-                                    );
-                                }}
+                                disabled={pagination.total === 0}
+                                onClick={() =>
+                                    window.location.assign(
+                                        exportRoute({ query: params() }).url,
+                                    )
+                                }
                             >
                                 Export Data CSV
                             </AdminButton>
@@ -318,28 +306,28 @@ export default function AdminUsers({
                     <input
                         type="search"
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onChange={(e) => onSearch(e.target.value)}
                         placeholder="Cari nama, ID, atau kota…"
                         className="h-11 w-full rounded-lg border border-slate-200 bg-porcelain pr-3 pl-10 text-[0.95rem] placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-mint focus:outline-none"
                     />
                 </label>
                 <Select
                     label="Status akun"
-                    value={status}
+                    value={filters.status}
                     options={statusOptions}
-                    onChange={setStatus}
+                    onChange={(status) => visit({ status })}
                 />
                 <Select
                     label="Kategori gender"
-                    value={gender}
+                    value={filters.gender}
                     options={genderOptions}
-                    onChange={setGender}
+                    onChange={(gender) => visit({ gender })}
                 />
                 <Select
                     label="Verifikasi wali"
-                    value={wali}
+                    value={filters.wali}
                     options={waliOptions}
-                    onChange={setWali}
+                    onChange={(wali) => visit({ wali })}
                 />
                 <AdminButton
                     variant="secondary"
@@ -353,7 +341,7 @@ export default function AdminUsers({
 
             {/* Table */}
             <Card className="mt-5 overflow-hidden">
-                {visible.length === 0 ? (
+                {users.length === 0 ? (
                     <EmptyState
                         icon={Search}
                         title="Tidak ada pengguna yang cocok"
@@ -392,13 +380,11 @@ export default function AdminUsers({
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {visible.map((user) => {
+                            {users.map((user) => {
                                 const kycStyle = kycStyles[user.kyc.status];
                                 const account =
                                     accountStyles[user.account.status];
-                                const waliOk = waliVerified.includes(
-                                    user.wali.status,
-                                );
+                                const waliOk = user.wali.status === 'verified';
 
                                 return (
                                     <tr
@@ -452,7 +438,7 @@ export default function AdminUsers({
                                                     </p>
                                                     <p className="mt-0.5 text-sm text-slate-600">
                                                         <span className="font-semibold text-brand-deep">
-                                                            #{user.id}
+                                                            #{user.code}
                                                         </span>{' '}
                                                         • {user.age} thn •{' '}
                                                         {user.city}
@@ -597,6 +583,9 @@ export default function AdminUsers({
                                                                     user.id,
                                                                 )
                                                             }
+                                                            disabled={
+                                                                !canSanction
+                                                            }
                                                             className="text-red-700"
                                                         >
                                                             Beri Sanksi…
@@ -614,81 +603,83 @@ export default function AdminUsers({
 
                 <div className="flex items-center justify-between border-t border-slate-200 px-5 py-4">
                     <p className="text-[0.95rem] text-slate-600">
-                        {filtering ? (
-                            <>
-                                Menampilkan{' '}
-                                <strong className="text-slate-800">
-                                    {visible.length}
-                                </strong>{' '}
-                                pengguna yang cocok dengan filter
-                            </>
+                        {pagination.total === 0 ? (
+                            'Tidak ada data'
                         ) : (
                             <>
                                 Menampilkan{' '}
                                 <strong className="text-slate-800">
-                                    1 – {visible.length}
+                                    {pagination.from} – {pagination.to}
                                 </strong>{' '}
                                 dari{' '}
                                 <strong className="text-slate-800">
-                                    {totalUsers.toLocaleString('en-US')}
+                                    {pagination.total.toLocaleString('en-US')}
                                 </strong>{' '}
-                                pengguna terdaftar
+                                {filtering
+                                    ? 'pengguna yang cocok dengan filter'
+                                    : 'pengguna terdaftar'}
                             </>
                         )}
                     </p>
-                    {!filtering && (
+                    {pagination.lastPage > 1 && (
                         <nav
                             aria-label="Halaman"
                             className="flex items-center gap-1"
                         >
                             <button
                                 type="button"
-                                disabled
+                                disabled={pagination.currentPage === 1}
                                 aria-label="Halaman sebelumnya"
-                                className="grid size-9 place-items-center rounded-lg text-slate-300"
+                                onClick={() =>
+                                    visit({}, pagination.currentPage - 1)
+                                }
+                                className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-porcelain disabled:cursor-default disabled:text-slate-300 disabled:hover:bg-transparent"
                             >
                                 <ChevronLeft className="size-4" />
                             </button>
-                            <span
-                                aria-current="page"
-                                className="grid size-9 place-items-center rounded-lg bg-brand-deep text-sm font-semibold text-white"
-                            >
-                                1
-                            </span>
-                            {['2', '3', '…', '185'].map((p) =>
-                                p === '…' ? (
+                            {pageNumbers(
+                                pagination.currentPage,
+                                pagination.lastPage,
+                            ).map((n, i) =>
+                                n === null ? (
                                     <span
-                                        key={p}
+                                        key={`gap-${i}`}
                                         className="px-1 text-slate-400"
                                     >
                                         …
                                     </span>
                                 ) : (
                                     <button
-                                        key={p}
+                                        key={n}
                                         type="button"
-                                        onClick={() =>
-                                            demoAction(
-                                                `Halaman ${p} belum tersedia`,
-                                                'Data contoh hanya berisi satu halaman.',
-                                            )
+                                        aria-current={
+                                            n === pagination.currentPage
+                                                ? 'page'
+                                                : undefined
                                         }
-                                        className="grid size-9 cursor-pointer place-items-center rounded-lg text-sm text-slate-700 hover:bg-porcelain"
+                                        onClick={() => visit({}, n)}
+                                        className={cn(
+                                            'grid size-9 cursor-pointer place-items-center rounded-lg text-sm',
+                                            n === pagination.currentPage
+                                                ? 'bg-brand-deep font-semibold text-white'
+                                                : 'text-slate-700 hover:bg-porcelain',
+                                        )}
                                     >
-                                        {p}
+                                        {n}
                                     </button>
                                 ),
                             )}
                             <button
                                 type="button"
+                                disabled={
+                                    pagination.currentPage ===
+                                    pagination.lastPage
+                                }
                                 aria-label="Halaman berikutnya"
                                 onClick={() =>
-                                    demoAction(
-                                        'Halaman berikutnya belum tersedia',
-                                        'Data contoh hanya berisi satu halaman.',
-                                    )
+                                    visit({}, pagination.currentPage + 1)
                                 }
-                                className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-porcelain"
+                                className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-porcelain disabled:cursor-default disabled:text-slate-300 disabled:hover:bg-transparent"
                             >
                                 <ChevronRight className="size-4" />
                             </button>
@@ -701,6 +692,8 @@ export default function AdminUsers({
                 key={selectedId ?? 'closed'}
                 user={selected}
                 onOpenChange={(open) => !open && setSelectedId(null)}
+                canSanction={canSanction}
+                onWarn={warn}
                 onSuspend={suspend}
             />
         </>

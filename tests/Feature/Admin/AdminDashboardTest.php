@@ -1,50 +1,86 @@
 <?php
 
+use App\Models\AuditLog;
+use App\Models\Interest;
+use App\Models\User;
+use Database\Seeders\AdminPanelSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+
+require_once __DIR__.'/helpers.php';
+
+uses(RefreshDatabase::class);
 
 beforeEach(fn () => $this->withoutVite());
 
-function dashboardPage()
+function seededDashboard()
 {
-    return test()->withSession(['admin_logged_in' => true, 'admin_name' => 'Sari Hidayah'])
-        ->get(route('admin.dashboard'));
+    test()->seed(AdminPanelSeeder::class);
+    test()->actingAs(User::where('email', 'sari@zawjan.id')->first(), 'admin');
+
+    return test()->get(route('admin.dashboard'));
 }
 
-test('dashboard sends the four stat cards in order', function () {
-    dashboardPage()->assertInertia(fn (Assert $page) => $page
+test('stat cards are counted from the database', function () {
+    $newThisMonth = User::query()->count(); // before seeding: 0
+
+    seededDashboard()->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/dashboard')
         ->has('stats', 4)
         ->where('stats.0.label', 'Pendaftar Baru')
+        ->where('stats.0.value', (string) User::participants()->where('created_at', '>=', now()->subDays(30))->count())
         ->where('stats.1.label', 'KYC Pending')
+        ->where('stats.1.value', '12')
         ->where('stats.2.label', 'Laporan')
-        ->where('stats.3.label', "Ta'aruf Aktif"));
+        ->where('stats.2.value', '5')
+        ->where('stats.2.pill', '2 Kritis')
+        ->where('stats.3.label', "Ta'aruf Aktif")
+        ->where('stats.3.value', (string) Interest::where('status', 'LANJUT')->where(fn ($q) => $q->whereNull('stage')->orWhere('stage', '!=', 'akad'))->count()));
+
+    expect($newThisMonth)->toBe(0);
 });
 
-test('dashboard sends growth data for the three ranges', function () {
-    dashboardPage()->assertInertia(fn (Assert $page) => $page
+test('growth ranges count registrations per gender from users.created_at', function () {
+    seededDashboard()->assertInertia(fn (Assert $page) => $page
         ->has('growth.ranges', 3)
-        ->has('growth.ranges.0', fn (Assert $range) => $range
-            ->hasAll(['key', 'label', 'labels', 'ikhwan', 'akhwat', 'totals', 'average'])));
+        ->where('growth.ranges.0.key', '7d')
+        ->has('growth.ranges.0.labels', 7)
+        ->has('growth.ranges.0.ikhwan', 7)
+        ->has('growth.ranges.1.labels', 6)
+        ->where('growth.ranges.1.totals.ikhwan', User::participants()->where('gender', 'ikhwan')->where('created_at', '>=', now()->subDays(30)->startOfDay())->count())
+        ->where('growth.ranges.1.totals.akhwat', User::participants()->where('gender', 'akhwat')->where('created_at', '>=', now()->subDays(30)->startOfDay())->count()));
 });
 
-test('dashboard sends the four ta\'aruf stages', function () {
-    dashboardPage()->assertInertia(fn (Assert $page) => $page
+test('ta\'aruf stages and akad summary come from interests', function () {
+    seededDashboard()->assertInertia(fn (Assert $page) => $page
         ->has('taarufStages', 4)
-        ->where('taarufStages.0.label', 'Pengajuan & Tukar Biodata')
-        ->where('taarufStages.3.label', 'Khitbah / Menuju Akad'));
+        ->where('taarufStages.0.pairs', Interest::where('stage', 'biodata')->count())
+        ->where('taarufStages.2.pairs', Interest::where('stage', 'nadhor')->count())
+        ->where('taarufSummary.akadThisMonth', 2));
 });
 
-test('dashboard sends recent activity and pending requests', function () {
-    dashboardPage()->assertInertia(fn (Assert $page) => $page
+test('recent activity is the latest audit log entries', function () {
+    seededDashboard()->assertInertia(fn (Assert $page) => $page
         ->has('activities', 4)
-        ->has('kycRequests', 2)
-        ->has('reportRequests', 1));
+        ->where('activities.0.actor', AuditLog::latest('created_at')->latest('id')->first()->actor->name));
 });
 
-test('the moderator identity and sidebar badges are shared with every admin page', function () {
-    dashboardPage()->assertInertia(fn (Assert $page) => $page
-        ->where('admin.name', 'Sari Hidayah')
-        ->where('admin.role', 'Ustazah / Moderator')
-        ->where('admin.badges.kyc', 12)
-        ->where('admin.badges.reports', 5));
+test('quick queues list pending kyc and the most urgent open report', function () {
+    seededDashboard()->assertInertia(fn (Assert $page) => $page
+        ->has('kycRequests', 2)
+        ->has('reportRequests', 1)
+        ->where('reportRequests.0.priority', true));
+});
+
+test('an empty database renders zeros without errors', function () {
+    actingAsModerator();
+
+    $this->get(route('admin.dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('stats.0.value', '0')
+        ->where('stats.1.value', '0')
+        ->where('stats.2.value', '0')
+        ->has('activities', 0)
+        ->has('kycRequests', 0)
+        ->has('reportRequests', 0)
+        ->where('taarufSummary.akadThisMonth', 0));
 });

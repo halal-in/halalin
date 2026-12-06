@@ -2,89 +2,225 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Interest;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Manajemen Pengguna. Front-end only: dummy data until the users table is wired up.
- */
+/** Manajemen Pengguna: participants (role `user`) with filters and sanctions. */
 class UserController extends Controller
 {
-    public function __invoke(): Response
+    use FlashesToast;
+
+    private const PER_PAGE = 15;
+
+    public function index(Request $request): Response
     {
+        $filters = $this->filters($request);
+        $page = $this->query($filters)->latest('created_at')->latest('id')->paginate(self::PER_PAGE)->withQueryString();
+
         return Inertia::render('admin/users', [
-            'stats' => [
-                ['label' => 'Total Terdaftar', 'value' => '1,842', 'note' => '+12 pekan ini', 'icon' => 'users', 'tone' => 'plain'],
-                ['label' => 'Ikhwan', 'value' => '980', 'note' => '53.2%', 'icon' => 'male', 'tone' => 'green'],
-                ['label' => 'Akhwat', 'value' => '862', 'note' => '46.8%', 'icon' => 'female', 'tone' => 'amber'],
-                ['label' => 'Akun Aktif', 'value' => '1,620', 'note' => '87.9%', 'icon' => 'check', 'tone' => 'green'],
-                ['label' => "Proses Ta'aruf", 'value' => '134', 'note' => '67 Pasang', 'icon' => 'chat', 'tone' => 'green'],
-                ['label' => 'Ditangguhkan', 'value' => '16', 'note' => 'Tinjauan', 'icon' => 'gavel', 'tone' => 'red'],
+            'stats' => $this->stats(),
+            'filters' => $filters,
+            'pagination' => [
+                'currentPage' => $page->currentPage(),
+                'lastPage' => $page->lastPage(),
+                'total' => $page->total(),
+                'from' => $page->firstItem() ?? 0,
+                'to' => $page->lastItem() ?? 0,
             ],
-            'totalUsers' => 1842,
-            'users' => [
-                [
-                    'id' => 'Z-1092', 'name' => 'Fajar Maulana', 'gender' => 'ikhwan', 'age' => 29, 'city' => 'Jakarta Selatan',
-                    'kyc' => ['status' => 'verified', 'label' => 'KYC Terverifikasi'],
-                    'wali' => ['status' => 'connected', 'label' => 'Wali Tersambung'],
-                    'account' => ['status' => 'active', 'label' => 'Aktif Penuh'],
-                    'taaruf' => ['title' => 'Fatimah Z.', 'subtitle' => "Ruang Ta'aruf #TR-881", 'tone' => 'room'],
-                    'registered' => '12 Jan 2024', 'lastSeen' => 'Online 14 mnt lalu',
-                    'note' => "Ta'aruf berjalan sesuai adab. Wali (ayah) aktif memantau ruang #TR-881.",
-                    'action' => 'detail',
-                ],
-                [
-                    'id' => 'Z-1093', 'name' => 'Annisa Tri Handayani', 'gender' => 'akhwat', 'age' => 25, 'city' => 'Bandung',
-                    'kyc' => ['status' => 'verified', 'label' => 'KYC Terverifikasi'],
-                    'wali' => ['status' => 'confirmed', 'label' => 'Wali Telah Dikonfirmasi'],
-                    'account' => ['status' => 'active', 'label' => 'Aktif Penuh'],
-                    'taaruf' => ['title' => 'Tukar Biodata', 'subtitle' => 'Menunggu persetujuan nazhar', 'tone' => 'plain'],
-                    'registered' => '18 Feb 2024', 'lastSeen' => 'Online 2 jam lalu',
-                    'note' => 'Biodata lengkap. Menunggu jadwal nazhar dari pihak ikhwan.',
-                    'action' => 'detail',
-                ],
-                [
-                    'id' => 'Z-1094', 'name' => 'Dimas Pratama', 'gender' => 'ikhwan', 'age' => 32, 'city' => 'Surabaya',
-                    'kyc' => ['status' => 'pending', 'label' => 'Pending Review KTP'],
-                    'wali' => ['status' => 'unreached', 'label' => 'Wali Belum Dihubungi'],
-                    'account' => ['status' => 'review', 'label' => 'Menunggu Review'],
-                    'taaruf' => ['title' => 'Belum Memulai', 'subtitle' => null, 'tone' => 'muted'],
-                    'registered' => 'Kemarin, 21:10', 'lastSeen' => 'Online 5 jam lalu',
-                    'note' => 'Berkas KTP baru diunggah, belum ditinjau tim KYC.',
-                    'action' => 'review',
-                ],
-                [
-                    'id' => 'Z-1095', 'name' => 'Maryam Luthfiah', 'gender' => 'akhwat', 'age' => 27, 'city' => 'Yogyakarta',
-                    'kyc' => ['status' => 'verified', 'label' => 'KYC Terverifikasi'],
-                    'wali' => ['status' => 'verified', 'label' => 'Wali Terverifikasi'],
-                    'account' => ['status' => 'warning', 'label' => 'Peringatan 1x'],
-                    'taaruf' => ['title' => 'Mencari Rekomendasi', 'subtitle' => 'Pelanggaran adab minor chat', 'tone' => 'warning'],
-                    'registered' => '04 Mar 2024', 'lastSeen' => 'Online 30 mnt lalu',
-                    'note' => 'Teguran tingkat 1: bercanda berlebihan di ruang ta\'aruf sebelumnya.',
-                    'action' => 'detail',
-                ],
-                [
-                    'id' => 'Z-1096', 'name' => 'Rizky Kurniawan', 'gender' => 'ikhwan', 'age' => 30, 'city' => 'Medan',
-                    'kyc' => ['status' => 'rejected', 'label' => 'Ditolak: Foto Blur'],
-                    'wali' => ['status' => 'unverified', 'label' => 'Belum Terverifikasi'],
-                    'account' => ['status' => 'reupload', 'label' => 'Upload Ulang'],
-                    'taaruf' => ['title' => 'Dibekukan Sementara', 'subtitle' => null, 'tone' => 'muted'],
-                    'registered' => '28 Feb 2024', 'lastSeen' => 'Kemarin, 19:40',
-                    'note' => 'Foto KTP buram, diminta unggah ulang dokumen.',
-                    'action' => 'detail',
-                ],
-                [
-                    'id' => 'Z-1097', 'name' => 'Hendra Gunawan', 'gender' => 'ikhwan', 'age' => 35, 'city' => 'Bekasi',
-                    'kyc' => ['status' => 'verified', 'label' => 'KYC Terverifikasi'],
-                    'wali' => ['status' => 'valid', 'label' => 'Wali Sah Valid'],
-                    'account' => ['status' => 'suspended', 'label' => 'Suspend (7 Hari)'],
-                    'taaruf' => ['title' => "Akses Ta'aruf Dicabut", 'subtitle' => 'Mencoba kontak pribadi dini', 'tone' => 'danger'],
-                    'registered' => '15 Des 2023', 'lastSeen' => 'Dibekukan kemarin',
-                    'note' => 'Suspend 7 hari: meminta nomor WhatsApp di luar pengawasan (#REP-4029).',
-                    'action' => 'detail',
-                ],
-            ],
+            'users' => collect($page->items())->map(fn (User $u) => $this->present($u))->all(),
         ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $rows = $this->query($this->filters($request))->latest('created_at')->get();
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel keeps non-ASCII names intact
+            fputcsv($out, ['ID', 'Nama', 'Email', 'Gender', 'Usia', 'Domisili', 'KYC', 'Wali', 'Status Akun', "Status Ta'aruf", 'Registrasi']);
+            foreach ($rows as $user) {
+                $p = $this->present($user);
+                fputcsv($out, [$p['code'], $p['name'], $user->email, $p['gender'] ?? '-', $p['age'], $p['city'], $p['kyc']['label'], $p['wali']['label'], $p['account']['label'], $p['taaruf']['title'], $p['registered']]);
+            }
+            fclose($out);
+        }, 'zawjan-pengguna-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function warn(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureParticipant($user);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']], $this->messages());
+
+        $user->increment('warning_count');
+        AuditLog::record($request->user(), 'user.warned', 'memberi teguran resmi (SP) kepada', $user, ['reason' => $data['reason']]);
+
+        return $this->toastBack("Teguran (SP) dikirim ke {$user->name}.");
+    }
+
+    public function suspend(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureParticipant($user);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'days' => ['required', 'integer', 'min:1', 'max:90'],
+        ], $this->messages());
+
+        $user->update(['suspended_until' => now()->addDays((int) $data['days'])]);
+        AuditLog::record($request->user(), 'user.suspended', "menangguhkan akun selama {$data['days']} hari:", $user, [
+            'reason' => $data['reason'], 'days' => (int) $data['days'],
+        ]);
+
+        return $this->toastBack("Akun {$user->name} ditangguhkan {$data['days']} hari.");
+    }
+
+    /* ------------------------------------------------------------------ */
+
+    /** @return array{q: string, status: string, gender: string, wali: string} */
+    private function filters(Request $request): array
+    {
+        $pick = fn (string $key, array $allowed) => in_array($request->query($key), $allowed, true) ? $request->query($key) : 'all';
+
+        return [
+            'q' => trim((string) $request->query('q', '')),
+            'status' => $pick('status', ['active', 'review', 'warning', 'suspended', 'banned']),
+            'gender' => $pick('gender', ['ikhwan', 'akhwat']),
+            'wali' => $pick('wali', ['verified', 'unverified']),
+        ];
+    }
+
+    private function query(array $filters): Builder
+    {
+        $now = now();
+        $notSanctioned = fn (Builder $q) => $q->where('is_blocked', false)
+            ->where(fn (Builder $s) => $s->whereNull('suspended_until')->orWhere('suspended_until', '<=', $now));
+
+        return User::participants()
+            ->with(['kycVerifications' => fn ($q) => $q->latest('id')])
+            ->when($filters['q'] !== '', function (Builder $q) use ($filters) {
+                $term = $filters['q'];
+                $id = (int) preg_replace('/\D/', '', $term);
+                $q->where(fn (Builder $w) => $w->where('name', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%")
+                    ->orWhere('location', 'like', "%{$term}%")
+                    ->when($id > 0, fn (Builder $x) => $x->orWhere('id', $id)));
+            })
+            ->when($filters['gender'] !== 'all', fn (Builder $q) => $q->where('gender', $filters['gender']))
+            ->when($filters['status'] === 'banned', fn (Builder $q) => $q->where('is_blocked', true))
+            ->when($filters['status'] === 'suspended', fn (Builder $q) => $q->where('is_blocked', false)->where('suspended_until', '>', $now))
+            ->when($filters['status'] === 'review', fn (Builder $q) => $notSanctioned($q)->where('is_verified', false))
+            ->when($filters['status'] === 'warning', fn (Builder $q) => $notSanctioned($q)->where('is_verified', true)->where('warning_count', '>', 0))
+            ->when($filters['status'] === 'active', fn (Builder $q) => $notSanctioned($q)->where('is_verified', true)->where('warning_count', 0))
+            ->when($filters['wali'] !== 'all', function (Builder $q) use ($filters) {
+                $method = $filters['wali'] === 'verified' ? 'whereExists' : 'whereNotExists';
+                $q->{$method}(fn ($sub) => $sub->selectRaw('1')->from('interests')
+                    ->where(fn ($w) => $w->whereColumn('interests.sender_id', 'users.id')->whereNotNull('interests.sender_guardian_approved_at'))
+                    ->orWhere(fn ($w) => $w->whereColumn('interests.receiver_id', 'users.id')->whereNotNull('interests.receiver_guardian_approved_at')));
+            });
+    }
+
+    /** @return list<array<string, string>> */
+    private function stats(): array
+    {
+        $base = fn () => User::participants();
+        $total = $base()->count();
+        $pct = fn (int $n) => $total === 0 ? '0%' : number_format($n / $total * 100, 1).'%';
+        $ikhwan = $base()->where('gender', 'ikhwan')->count();
+        $akhwat = $base()->where('gender', 'akhwat')->count();
+        $active = $this->query(['q' => '', 'status' => 'active', 'gender' => 'all', 'wali' => 'all'])->count();
+        $sanctioned = $base()->where(fn ($q) => $q->where('is_blocked', true)->orWhere('suspended_until', '>', now()))->count();
+        $pairs = Interest::where('status', 'LANJUT')->where(fn ($q) => $q->whereNull('stage')->orWhere('stage', '!=', 'akad'))->count();
+
+        return [
+            ['label' => 'Total Terdaftar', 'value' => number_format($total), 'note' => '+'.$base()->where('created_at', '>=', now()->subWeek())->count().' pekan ini', 'icon' => 'users', 'tone' => 'plain'],
+            ['label' => 'Ikhwan', 'value' => number_format($ikhwan), 'note' => $pct($ikhwan), 'icon' => 'male', 'tone' => 'green'],
+            ['label' => 'Akhwat', 'value' => number_format($akhwat), 'note' => $pct($akhwat), 'icon' => 'female', 'tone' => 'amber'],
+            ['label' => 'Akun Aktif', 'value' => number_format($active), 'note' => $pct($active), 'icon' => 'check', 'tone' => 'green'],
+            ['label' => "Proses Ta'aruf", 'value' => number_format($pairs * 2), 'note' => "{$pairs} Pasang", 'icon' => 'chat', 'tone' => 'green'],
+            ['label' => 'Ditangguhkan', 'value' => number_format($sanctioned), 'note' => 'Tinjauan', 'icon' => 'gavel', 'tone' => 'red'],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function present(User $user): array
+    {
+        $kyc = $user->kycVerifications->first();
+        $kycStatus = match ($kyc?->status) {
+            'approved' => ['verified', 'KYC Terverifikasi'],
+            'pending' => ['pending', 'Pending Review KTP'],
+            'reupload' => ['rejected', 'Diminta Unggah Ulang'],
+            'rejected' => ['rejected', 'KYC Ditolak'],
+            default => ['pending', 'Belum Mengirim KYC'],
+        };
+
+        $interest = Interest::with(['sender', 'receiver', 'chatRooms'])
+            ->where(fn ($q) => $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id))
+            ->latest('id')->first();
+        $isSender = $interest?->sender_id === $user->id;
+        $waliOk = $interest && ($isSender ? $interest->sender_guardian_approved_at : $interest->receiver_guardian_approved_at);
+
+        $status = $user->accountStatus();
+        $account = match ($status) {
+            'active' => 'Aktif Penuh',
+            'review' => 'Menunggu Review',
+            'warning' => "Peringatan {$user->warning_count}x",
+            'suspended' => 'Suspend s/d '.$user->suspended_until->locale('id')->translatedFormat('d M'),
+            'banned' => 'Diblokir',
+        };
+
+        $taaruf = match (true) {
+            $status === 'banned' || $status === 'suspended' => ['title' => "Akses Ta'aruf Dicabut", 'subtitle' => 'Akun sedang disanksi', 'tone' => 'danger'],
+            $interest === null => ['title' => 'Belum Memulai', 'subtitle' => null, 'tone' => 'muted'],
+            $interest->status !== 'LANJUT' => ['title' => $interest->status === 'JEDA' ? "Ta'aruf Dijeda" : "Ta'aruf Berhenti", 'subtitle' => null, 'tone' => 'muted'],
+            ($room = $interest->chatRooms->first()) !== null => ['title' => ($isSender ? $interest->receiver : $interest->sender)->name, 'subtitle' => "Ruang Ta'aruf #TR-{$room->id}", 'tone' => 'room'],
+            default => ['title' => 'Tukar Biodata', 'subtitle' => 'Menunggu persetujuan nazhar', 'tone' => 'plain'],
+        };
+
+        $lastLog = AuditLog::where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)->latest('id')->first();
+
+        return [
+            'id' => $user->id,
+            'code' => 'Z-'.$user->id,
+            'name' => $user->name,
+            'gender' => $user->gender,
+            'age' => (int) $user->age,
+            'city' => $user->location,
+            'kyc' => ['status' => $kycStatus[0], 'label' => $kycStatus[1]],
+            'wali' => $waliOk ? ['status' => 'verified', 'label' => 'Wali Terverifikasi'] : ['status' => 'unverified', 'label' => 'Wali Belum Terverifikasi'],
+            'account' => ['status' => $status, 'label' => $account],
+            'taaruf' => $taaruf,
+            'registered' => $user->created_at->locale('id')->translatedFormat('d M Y'),
+            'lastSeen' => 'Diperbarui '.$user->updated_at->locale('id')->diffForHumans(),
+            'note' => $lastLog
+                ? trim(($lastLog->actor?->name ?? 'Sistem').' '.$lastLog->description.' '.($lastLog->meta['reason'] ?? ''))
+                : ($kyc?->review_note ?? 'Belum ada catatan peninjauan.'),
+            'action' => $kyc?->status === 'pending' ? 'review' : 'detail',
+        ];
+    }
+
+    private function ensureParticipant(User $user): void
+    {
+        abort_unless($user->isParticipant(), 403, 'Sanksi hanya dapat diberikan kepada peserta ta\'aruf.');
+    }
+
+    /** @return array<string, string> */
+    private function messages(): array
+    {
+        return [
+            'reason.required' => 'Alasan sanksi wajib diisi.',
+            'reason.min' => 'Alasan sanksi minimal 5 karakter.',
+            'days.required' => 'Lama penangguhan wajib diisi.',
+            'days.min' => 'Lama penangguhan minimal 1 hari.',
+            'days.max' => 'Lama penangguhan maksimal 90 hari.',
+        ];
     }
 }

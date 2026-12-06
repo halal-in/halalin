@@ -6,9 +6,20 @@ import type { ComponentType } from 'react';
 | `admin` prop shared by the admin.session middleware.
 */
 
+export type AdminPermission =
+    | 'dashboard'
+    | 'kyc_view'
+    | 'kyc_decide'
+    | 'chat_companion'
+    | 'nadhor'
+    | 'reports'
+    | 'sanctions'
+    | 'rbac';
+
 export type SharedAdmin = {
     name: string;
     role: string;
+    permissions: AdminPermission[];
     badges: { kyc: number; reports: number };
 };
 
@@ -17,6 +28,7 @@ export type AdminNavItem = {
     icon: ComponentType<LucideProps>;
     /** null = section not built yet (rendered as an unavailable item). */
     href: string | null;
+    permission?: AdminPermission;
     badge?: { value: number; tone: 'amber' | 'red' };
 };
 
@@ -66,9 +78,9 @@ export type DashboardProps = {
     taarufStages: TaarufStage[];
     taarufSummary: { akadThisMonth: number; averageDays: number };
     activities: DashboardActivity[];
-    kycRequests: { id: string; name: string; detail: string }[];
+    kycRequests: { id: number; name: string; detail: string }[];
     reportRequests: {
-        id: string;
+        id: number;
         title: string;
         detail: string;
         priority: boolean;
@@ -89,24 +101,16 @@ export type UserStat = {
 };
 
 export type ManagedUser = {
-    id: string;
+    id: number;
+    code: string;
     name: string;
-    gender: Gender;
+    gender: Gender | null;
     age: number;
     city: string;
     kyc: { status: 'verified' | 'pending' | 'rejected'; label: string };
-    wali: {
-        status:
-            | 'connected'
-            | 'confirmed'
-            | 'unreached'
-            | 'verified'
-            | 'unverified'
-            | 'valid';
-        label: string;
-    };
+    wali: { status: 'verified' | 'unverified'; label: string };
     account: {
-        status: 'active' | 'review' | 'warning' | 'reupload' | 'suspended';
+        status: 'active' | 'review' | 'warning' | 'suspended' | 'banned';
         label: string;
     };
     taaruf: {
@@ -120,9 +124,23 @@ export type ManagedUser = {
     action: 'detail' | 'review';
 };
 
+export type UserFilters = {
+    q: string;
+    status: 'all' | ManagedUser['account']['status'];
+    gender: 'all' | Gender;
+    wali: 'all' | 'verified' | 'unverified';
+};
+
 export type UsersProps = {
     stats: UserStat[];
-    totalUsers: number;
+    filters: UserFilters;
+    pagination: {
+        currentPage: number;
+        lastPage: number;
+        total: number;
+        from: number;
+        to: number;
+    };
     users: ManagedUser[];
 };
 
@@ -136,7 +154,8 @@ export type KycChecklistItem = {
 };
 
 export type KycApplicant = {
-    id: string;
+    id: number;
+    code: string;
     name: string;
     nik: string;
     gender: Gender;
@@ -149,26 +168,29 @@ export type KycApplicant = {
     phone: string;
     wali: { verified: boolean; name: string; relation: string };
     ktp: {
-        ocr: number;
+        ocr: number | null;
         nikMatch: boolean;
         name: string;
         birth: string;
         marital: string;
     };
     selfie: {
-        liveness: number;
-        similarity: number;
+        liveness: number | null;
+        similarity: number | null;
         code: string;
         aurat: string;
         manipulation: string;
     };
     checklist: KycChecklistItem[];
     audit: { time: string; title: string; detail: string }[];
+    note: string | null;
 };
 
 export type KycProps = {
     shift: string;
+    canDecide: boolean;
     applicants: KycApplicant[];
+    approved: KycApplicant[];
 };
 
 /* ---------- Laporan Pengguna ---------- */
@@ -187,9 +209,12 @@ export type TranscriptEntry =
 
 export type ReportTicket = {
     id: string;
+    reportId: number;
     title: string;
     urgency: TicketUrgency;
     status: 'urgent' | 'investigation';
+    escalated: boolean;
+    resolution: string | null;
     time: string;
     category: string;
     room: string | null;
@@ -206,7 +231,7 @@ export type ReportTicket = {
     reported: {
         id: string;
         name: string;
-        gender: Gender;
+        gender: Gender | null;
         initials: string;
         warnings: number;
         identity: string;
@@ -227,12 +252,14 @@ export type ReportsProps = {
         share: number | null;
     }[];
     closedTotal: number;
+    canSanction: boolean;
     tickets: ReportTicket[];
+    closed: ReportTicket[];
 };
 
 /* ---------- Hak Akses & Keamanan ---------- */
 
-export type RoleKey = 'super_admin' | 'ustaz' | 'reviewer' | 'aduan';
+export type RoleKey = string;
 
 export type AccessRole = {
     key: RoleKey;

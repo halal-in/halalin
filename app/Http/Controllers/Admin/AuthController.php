@@ -3,34 +3,38 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Moderator sign-in with an account from the `users` table (guard `admin`).
+ * Only roles with `is_moderator = true` that are not sanctioned may enter.
+ */
 class AuthController extends Controller
 {
-    public function show(Request $request): Response|RedirectResponse
+    public function show(): Response|RedirectResponse
     {
-        if ($request->session()->get('admin_logged_in')) {
+        if (Auth::guard('admin')->check()) {
             return redirect()->route('admin.dashboard');
         }
 
         return Inertia::render('admin/login', [
-            // Dummy credentials hint for the demo; never sent in production.
+            // Seeder demo account hint (AdminPanelSeeder); never sent in production.
             'demoCredentials' => app()->isProduction() ? null : [
-                'email' => config('admin.email'),
-                'password' => config('admin.password'),
+                'email' => 'sari@zawjan.id',
+                'password' => 'password',
             ],
         ]);
     }
 
-    /**
-     * Dummy login: compares against config/admin.php. No database access.
-     */
     public function login(Request $request): RedirectResponse
     {
         $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
@@ -44,8 +48,8 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        // Rate limit per email + IP: 5 failed attempts per minute. Reported as a
-        // form error so Inertia shows it on the page instead of a raw 429.
+        // 5 failed attempts per minute per email + IP, reported as a form error so
+        // Inertia shows it on the page instead of a raw 429.
         $throttleKey = 'admin-login|'.$credentials['email'].'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
@@ -55,33 +59,44 @@ class AuthController extends Controller
             ]);
         }
 
-        $validEmail = Str::lower((string) config('admin.email'));
-        $validPassword = (string) config('admin.password');
+        $guard = Auth::guard('admin');
 
-        if (! hash_equals($validEmail, $credentials['email'])
-            || ! hash_equals($validPassword, $credentials['password'])) {
+        if (! $guard->validate($credentials)) {
             RateLimiter::hit($throttleKey, 60);
 
-            throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi tidak sesuai.',
-            ]);
+            throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak sesuai.']);
+        }
+
+        /** @var User $user */
+        $user = User::with('role.permissions')->where('email', $credentials['email'])->firstOrFail();
+
+        if (! $user->isModerator()) {
+            throw ValidationException::withMessages(['email' => 'Akun ini tidak memiliki akses ke panel moderator.']);
+        }
+
+        if ($user->isSanctioned()) {
+            throw ValidationException::withMessages(['email' => 'Akun moderator ini sedang dinonaktifkan.']);
         }
 
         RateLimiter::clear($throttleKey);
-
+        $guard->login($user);
         $request->session()->regenerate();
-        $request->session()->put([
-            'admin_logged_in' => true,
-            'admin_name' => config('admin.name'),
-            'admin_email' => $validEmail,
-        ]);
+
+        AuditLog::record($user, 'auth.login', 'masuk ke panel moderator', $user);
 
         return redirect()->route('admin.dashboard');
     }
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget(['admin_logged_in', 'admin_name', 'admin_email']);
+        $user = Auth::guard('admin')->user();
+
+        if ($user) {
+            AuditLog::record($user, 'auth.logout', 'keluar dari panel moderator', $user);
+        }
+
+        // Only the admin guard: a participant session in the same browser stays.
+        Auth::guard('admin')->logout();
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');

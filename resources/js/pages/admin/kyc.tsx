@@ -18,7 +18,9 @@ import {
     UsersRound,
     Zap,
 } from 'lucide-react';
+import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { AdminBadge } from '@/components/admin/admin-badge';
 import {
     AdminButton,
@@ -28,8 +30,9 @@ import {
     ImagePlaceholder,
     PageHeader,
 } from '@/components/admin/admin-ui';
-import { demoAction, demoSaved } from '@/lib/admin-demo';
+import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
+import { decide as decideRoute, note as noteRoute } from '@/routes/admin/kyc';
 import type { KycApplicant, KycProps } from '@/types';
 
 type Tab = 'all' | 'priority' | 'ikhwan' | 'akhwat' | 'approved';
@@ -71,23 +74,23 @@ function Row({
     );
 }
 
-export default function AdminKyc({ shift, applicants }: KycProps) {
-    const [queue, setQueue] = useState(applicants);
-    const [approved, setApproved] = useState<KycApplicant[]>([]);
+export default function AdminKyc({
+    shift,
+    canDecide,
+    applicants: queue,
+    approved,
+}: KycProps) {
     const [tab, setTab] = useState<Tab>('all');
     const [query, setQuery] = useState('');
-    const [selectedId, setSelectedId] = useState(applicants[0]?.id ?? null);
-    const [checks, setChecks] = useState<
-        Record<string, Record<string, boolean>>
-    >(() =>
-        Object.fromEntries(
-            applicants.map((a) => [
-                a.id,
-                Object.fromEntries(a.checklist.map((c) => [c.key, c.checked])),
-            ]),
-        ),
+    const [selectedId, setSelectedId] = useState<number | null>(
+        queue[0]?.id ?? null,
     );
-    const [notes, setNotes] = useState<Record<string, string>>({});
+    // Unsaved checklist ticks and note drafts, per file (server data is the default).
+    const [checks, setChecks] = useState<
+        Record<number, Record<string, boolean>>
+    >({});
+    const [notes, setNotes] = useState<Record<number, string>>({});
+    const [busy, setBusy] = useState(false);
 
     const [page, setPage] = useState(1);
 
@@ -122,34 +125,55 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
 
     const selected =
         list.find((a) => a.id === selectedId) ?? pageItems[0] ?? null;
-    const selectedChecks = selected ? (checks[selected.id] ?? {}) : {};
+    const selectedChecks: Record<string, boolean> = selected
+        ? (checks[selected.id] ??
+          Object.fromEntries(selected.checklist.map((c) => [c.key, c.checked])))
+        : {};
     const passed = selected
         ? selected.checklist.filter((c) => selectedChecks[c.key]).length
         : 0;
     const allPassed = selected !== null && passed === selected.checklist.length;
     const inQueue =
         selected !== null && queue.some((a) => a.id === selected.id);
+    const noteDraft = selected
+        ? (notes[selected.id] ?? selected.note ?? '')
+        : '';
+
+    const showErrors = (errors: Record<string, string>) =>
+        toast.error(Object.values(errors)[0] ?? 'Keputusan gagal disimpan.');
 
     const decide = (
         applicant: KycApplicant,
         outcome: 'approve' | 'reject' | 'reupload',
     ) => {
-        const rest = queue.filter((a) => a.id !== applicant.id);
-        setQueue(rest);
+        const checked = applicant.checklist
+            .filter((c) => selectedChecks[c.key])
+            .map((c) => c.key);
+        const next = queue.find((a) => a.id !== applicant.id);
 
-        if (outcome === 'approve') {
-            setApproved((a) => [applicant, ...a]);
-        }
-
-        setSelectedId(rest[0]?.id ?? null);
-        demoSaved(
+        router.post(
+            decideRoute(applicant.id).url,
             {
-                approve: `KYC ${applicant.name} disetujui & badge diterbitkan`,
-                reject: `Verifikasi ${applicant.name} ditolak`,
-                reupload: `${applicant.name} diminta unggah ulang dokumen`,
-            }[outcome],
+                decision: outcome,
+                checklist: checked,
+                note: notes[applicant.id] ?? null,
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+                onSuccess: () => setSelectedId(next?.id ?? null),
+                onError: showErrors,
+            },
         );
     };
+
+    const saveNote = (applicant: KycApplicant) =>
+        router.post(
+            noteRoute(applicant.id).url,
+            { note: noteDraft },
+            { preserveScroll: true, onError: showErrors },
+        );
 
     const tabs: [Tab, string, number | null][] = [
         ['all', 'Semua Antrean', counts.all],
@@ -264,7 +288,7 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                     <div className="mb-3 flex items-center gap-2">
                         <h2 className="font-display text-lg font-semibold whitespace-nowrap text-brand-deep">
                             {tab === 'approved'
-                                ? 'Disetujui Sesi Ini'
+                                ? 'Riwayat Disetujui'
                                 : 'Antrean Masuk'}
                         </h2>
                         <AdminBadge tone="mint" className="rounded-md">
@@ -289,7 +313,7 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                     query
                                         ? 'Coba nama, NIK, atau email lain.'
                                         : tab === 'approved'
-                                          ? 'Berkas yang Anda setujui di sesi ini akan muncul di sini.'
+                                          ? 'Berkas KYC yang disetujui akan muncul di sini.'
                                           : 'Semua berkas di kategori ini sudah diputuskan.'
                                 }
                             />
@@ -503,14 +527,14 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                     </h3>
                                     <AdminBadge
                                         tone={
-                                            selected.ktp.ocr >= 90
+                                            (selected.ktp.ocr ?? 0) >= 90
                                                 ? 'mint'
                                                 : 'amber'
                                         }
                                         icon={CircleCheck}
                                     >
-                                        OCR {selected.ktp.ocr}%{' '}
-                                        {selected.ktp.ocr >= 90
+                                        OCR {selected.ktp.ocr ?? '–'}%{' '}
+                                        {(selected.ktp.ocr ?? 0) >= 90
                                             ? 'Valid'
                                             : 'Perlu Cek'}
                                     </AdminBadge>
@@ -551,7 +575,8 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                         Selfie KTP & Kode Syar'i
                                     </h3>
                                     <AdminBadge tone="mint" icon={ScanFace}>
-                                        Liveness {selected.selfie.liveness}%
+                                        Liveness{' '}
+                                        {selected.selfie.liveness ?? '–'}%
                                     </AdminBadge>
                                 </div>
                                 <ImagePlaceholder
@@ -563,7 +588,11 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                 <dl className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-porcelain p-4">
                                     <Row
                                         label="Biometrik Wajah vs KTP"
-                                        value={`${selected.selfie.similarity}% Kemiripan Sesuai`}
+                                        value={
+                                            selected.selfie.similarity === null
+                                                ? 'Belum dinilai'
+                                                : `${selected.selfie.similarity}% Kemiripan Sesuai`
+                                        }
                                         strong
                                     />
                                     <Row
@@ -616,12 +645,12 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                         <input
                                             type="checkbox"
                                             checked={!!selectedChecks[item.key]}
-                                            disabled={!inQueue}
+                                            disabled={!inQueue || !canDecide}
                                             onChange={(e) =>
                                                 setChecks((all) => ({
                                                     ...all,
                                                     [selected.id]: {
-                                                        ...all[selected.id],
+                                                        ...selectedChecks,
                                                         [item.key]:
                                                             e.target.checked,
                                                     },
@@ -649,7 +678,13 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                 <p className="flex-1 text-sm text-slate-600">
                                     Keputusan Moderator akan diteruskan via
                                     Notifikasi WhatsApp & Email resmi pengguna.
-                                    {!allPassed && (
+                                    {!canDecide && (
+                                        <span className="mt-1 block font-medium text-honor">
+                                            Peran Anda hanya dapat melihat
+                                            berkas, tidak dapat memutuskan.
+                                        </span>
+                                    )}
+                                    {canDecide && !allPassed && (
                                         <span className="mt-1 block font-medium text-honor">
                                             Centang keempat kriteria untuk dapat
                                             menyetujui berkas.
@@ -660,6 +695,7 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                     <AdminButton
                                         variant="danger-soft"
                                         icon={CircleX}
+                                        disabled={!canDecide || busy}
                                         onClick={() =>
                                             decide(selected, 'reject')
                                         }
@@ -669,6 +705,7 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                     <AdminButton
                                         variant="sand"
                                         icon={FileUp}
+                                        disabled={!canDecide || busy}
                                         onClick={() =>
                                             decide(selected, 'reupload')
                                         }
@@ -678,7 +715,9 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                     <AdminButton
                                         variant="primary"
                                         icon={CircleCheck}
-                                        disabled={!allPassed}
+                                        disabled={
+                                            !canDecide || busy || !allPassed
+                                        }
                                         onClick={() =>
                                             decide(selected, 'approve')
                                         }
@@ -692,7 +731,7 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                 <CircleCheck className="size-5" />
                                 <p className="text-sm font-medium">
                                     Berkas ini sudah disetujui dan badge KYC
-                                    diterbitkan pada sesi ini.
+                                    telah diterbitkan.
                                 </p>
                             </Card>
                         )}
@@ -741,7 +780,7 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                         Catatan khusus
                                     </span>
                                     <textarea
-                                        value={notes[selected.id] ?? ''}
+                                        value={noteDraft}
                                         onChange={(e) =>
                                             setNotes((n) => ({
                                                 ...n,
@@ -754,15 +793,16 @@ export default function AdminKyc({ shift, applicants }: KycProps) {
                                 </label>
                                 <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                                     <p className="text-xs text-slate-500">
-                                        Mode demo: catatan tidak disimpan ke
-                                        database
+                                        Catatan tersimpan pada berkas & log
+                                        audit
                                     </p>
                                     <AdminButton
                                         variant="secondary"
-                                        disabled={!notes[selected.id]?.trim()}
-                                        onClick={() =>
-                                            demoSaved('Catatan disimpan')
+                                        disabled={
+                                            !noteDraft.trim() ||
+                                            noteDraft === (selected.note ?? '')
                                         }
+                                        onClick={() => saveNote(selected)}
                                     >
                                         Simpan Catatan
                                     </AdminButton>

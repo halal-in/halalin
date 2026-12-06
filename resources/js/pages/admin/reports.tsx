@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     Ban,
     BookOpenCheck,
@@ -24,6 +24,7 @@ import {
     UserRoundPlus,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { AdminBadge } from '@/components/admin/admin-badge';
 import {
     AdminButton,
@@ -33,8 +34,12 @@ import {
     ImagePlaceholder,
     PageHeader,
 } from '@/components/admin/admin-ui';
-import { demoAction, demoSaved } from '@/lib/admin-demo';
+import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
+import {
+    close as closeRoute,
+    escalate as escalateRoute,
+} from '@/routes/admin/reports';
 import type { ReportsProps, ReportTicket, TicketUrgency } from '@/types';
 
 type Tab = 'all' | 'urgent' | 'investigation' | 'closed';
@@ -109,13 +114,16 @@ function PartyRow({ label, value }: { label: string; value: string }) {
 export default function AdminReports({
     stats,
     closedTotal,
-    tickets: initialTickets,
+    canSanction,
+    tickets: open,
+    closed,
 }: ReportsProps) {
-    const [open, setOpen] = useState(initialTickets);
-    const [closed, setClosed] = useState<ReportTicket[]>([]);
     const [tab, setTab] = useState<Tab>('all');
     const [query, setQuery] = useState('');
-    const [selectedId, setSelectedId] = useState(initialTickets[0]?.id ?? null);
+    const [selectedId, setSelectedId] = useState<string | null>(
+        open[0]?.id ?? null,
+    );
+    const [busy, setBusy] = useState(false);
     // Sanction choice and note are kept per ticket, so a draft written for one
     // ticket can never be executed against another one.
     const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -124,7 +132,7 @@ export default function AdminReports({
         all: open.length,
         urgent: open.filter((t) => t.status === 'urgent').length,
         investigation: open.filter((t) => t.status === 'investigation').length,
-        closed: closedTotal + closed.length,
+        closed: closedTotal,
     };
     const kritis = open.filter((t) => t.urgency === 'kritis').length;
 
@@ -173,21 +181,42 @@ export default function AdminReports({
 
     const select = (id: string) => setSelectedId(id);
 
-    const close = (ticket: ReportTicket, message: string) => {
-        const rest = open.filter((t) => t.id !== ticket.id);
-        setOpen(rest);
-        setClosed((c) => [ticket, ...c]);
-        setSelectedId(rest[0]?.id ?? null);
-        setDrafts(({ [ticket.id]: _done, ...others }) => others);
-        demoSaved(message);
+    const showErrors = (errors: Record<string, string>) =>
+        toast.error(Object.values(errors)[0] ?? 'Tindakan gagal disimpan.');
+
+    const requestOptions = {
+        preserveScroll: true,
+        onStart: () => setBusy(true),
+        onFinish: () => setBusy(false),
+        onError: showErrors,
     };
 
-    const sanctionLabel =
-        sanction === 'warning'
-            ? 'Teguran resmi'
-            : sanction === 'suspend'
-              ? `Suspend ${days} hari`
-              : 'Banned & blokir NIK';
+    const close = (ticket: ReportTicket, outcome: 'sanction' | 'dismiss') => {
+        const next = open.find((t) => t.id !== ticket.id);
+
+        router.post(
+            closeRoute(ticket.reportId).url,
+            {
+                outcome,
+                sanction: outcome === 'sanction' ? sanction : null,
+                days:
+                    outcome === 'sanction' && sanction === 'suspend'
+                        ? days
+                        : null,
+                note,
+            },
+            {
+                ...requestOptions,
+                onSuccess: () => {
+                    setSelectedId(next?.id ?? null);
+                    setDrafts(({ [ticket.id]: _done, ...others }) => others);
+                },
+            },
+        );
+    };
+
+    const escalate = (ticket: ReportTicket) =>
+        router.post(escalateRoute(ticket.reportId).url, {}, requestOptions);
 
     const tabs: [Tab, string, number][] = [
         ['all', 'Semua Tiket', counts.all],
@@ -378,7 +407,7 @@ export default function AdminReports({
                     <div className="mb-3 flex items-center justify-between">
                         <p className="text-xs font-semibold tracking-[0.08em] text-slate-600 uppercase">
                             {tab === 'closed'
-                                ? 'Ditutup Sesi Ini'
+                                ? 'Riwayat Selesai Terbaru'
                                 : 'Antrean Aduan Aktif'}
                         </p>
                         <p className="text-xs font-medium text-brand">
@@ -394,14 +423,14 @@ export default function AdminReports({
                                     query
                                         ? 'Tidak ada tiket yang cocok'
                                         : tab === 'closed'
-                                          ? 'Belum ada tiket ditutup di sesi ini'
+                                          ? 'Belum ada tiket yang ditutup'
                                           : 'Tidak ada aduan aktif'
                                 }
                                 description={
                                     query
                                         ? 'Coba ID tiket, nama, atau ID user lain.'
                                         : tab === 'closed'
-                                          ? `Riwayat ${closedTotal} tiket sebelumnya akan tampil setelah terhubung database.`
+                                          ? 'Tiket yang dibatalkan atau dieksekusi akan muncul di sini.'
                                           : 'Semua laporan di kategori ini sudah ditangani.'
                                 }
                             />
@@ -537,9 +566,11 @@ export default function AdminReports({
                                     <AdminBadge
                                         tone={isOpen ? 'mint' : 'neutral'}
                                     >
-                                        {isOpen
-                                            ? 'Penyelidikan Aktif'
-                                            : 'Tiket Ditutup'}
+                                        {!isOpen
+                                            ? 'Tiket Ditutup'
+                                            : selected.escalated
+                                              ? 'Dieskalasi ke Dewan Syariah'
+                                              : 'Penyelidikan Aktif'}
                                     </AdminBadge>
                                 </div>
                                 <p className="mt-1 text-sm text-slate-600">
@@ -874,7 +905,14 @@ export default function AdminReports({
                                         className="mt-2 h-24 w-full resize-none rounded-xl border border-slate-200 bg-porcelain p-3 text-sm placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-mint focus:outline-none"
                                     />
                                 </label>
-                                {!note.trim() && (
+                                {!canSanction && (
+                                    <p className="mt-1 text-xs text-honor">
+                                        Peran Anda dapat menyelidiki dan
+                                        mengeskalasi, tetapi tidak dapat
+                                        mengeksekusi sanksi.
+                                    </p>
+                                )}
+                                {canSanction && !note.trim() && (
                                     <p className="mt-1 text-xs text-honor">
                                         Catatan wajib diisi sebelum eksekusi
                                         sanksi atau pembatalan laporan.
@@ -884,12 +922,11 @@ export default function AdminReports({
                                 <div className="mt-5 flex flex-wrap items-center gap-3">
                                     <AdminButton
                                         icon={CircleX}
-                                        disabled={!note.trim()}
+                                        disabled={
+                                            !canSanction || busy || !note.trim()
+                                        }
                                         onClick={() =>
-                                            close(
-                                                selected,
-                                                `Laporan #${selected.id} dibatalkan (tidak terbukti)`,
-                                            )
+                                            close(selected, 'dismiss')
                                         }
                                     >
                                         Batalkan Laporan (Tidak Terbukti)
@@ -897,24 +934,22 @@ export default function AdminReports({
                                     <AdminButton
                                         variant="secondary"
                                         icon={UserRoundPlus}
-                                        onClick={() =>
-                                            demoSaved(
-                                                `Tiket #${selected.id} dieskalasi ke Dewan Syariah`,
-                                            )
-                                        }
+                                        disabled={busy || selected.escalated}
+                                        onClick={() => escalate(selected)}
                                     >
-                                        Eskalasi ke Dewan Syariah
+                                        {selected.escalated
+                                            ? 'Sudah Dieskalasi'
+                                            : 'Eskalasi ke Dewan Syariah'}
                                     </AdminButton>
                                     <AdminButton
                                         variant="danger"
                                         icon={Gavel}
-                                        disabled={!note.trim()}
+                                        disabled={
+                                            !canSanction || busy || !note.trim()
+                                        }
                                         className="ml-auto"
                                         onClick={() =>
-                                            close(
-                                                selected,
-                                                `${sanctionLabel} untuk ${selected.reported.name}, tiket #${selected.id} ditutup`,
-                                            )
+                                            close(selected, 'sanction')
                                         }
                                     >
                                         Eksekusi Sanksi & Tutup Tiket
@@ -922,10 +957,18 @@ export default function AdminReports({
                                 </div>
                             </div>
                         ) : (
-                            <p className="mt-6 flex items-center gap-2 rounded-xl border border-slate-200 bg-porcelain p-4 text-sm text-slate-700">
-                                <CircleCheck className="size-4 text-brand" />
-                                Tiket ini sudah ditutup pada sesi ini.
-                            </p>
+                            <div className="mt-6 rounded-xl border border-slate-200 bg-porcelain p-4 text-sm text-slate-700">
+                                <p className="flex items-center gap-2 font-medium">
+                                    <CircleCheck className="size-4 text-brand" />
+                                    Tiket ini sudah ditutup.
+                                </p>
+                                {selected.resolution && (
+                                    <p className="mt-2 text-slate-600">
+                                        Catatan penindakan:{' '}
+                                        {selected.resolution}
+                                    </p>
+                                )}
+                            </div>
                         )}
                     </Card>
                 )}

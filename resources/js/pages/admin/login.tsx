@@ -259,7 +259,7 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
                         {demoCredentials && (
                             <div className="mt-8 rounded-xl border border-dashed border-honor/40 bg-amber-50/60 px-4 py-3 text-xs text-amber-800">
                                 <p className="font-semibold">
-                                    Mode demo (tanpa database)
+                                    Akun contoh dari seeder
                                 </p>
                                 <p className="mt-1">
                                     Email:{' '}
