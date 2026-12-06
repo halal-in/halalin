@@ -62,7 +62,10 @@ export function IncomingDetail({ interest }: IncomingDetailProps) {
                         </blockquote>
                     )}
 
-                    <InputError message={errors.interest} className="mt-5" />
+                    <InputError
+                        message={errors.interest}
+                        className="mt-5 text-red-600 dark:text-red-600"
+                    />
 
                     {awaiting && (
                         <div className="mt-6">
