@@ -1,0 +1,100 @@
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import {
+    cancelButtonClass,
+    dialogDescriptionClass,
+    dialogTitleClass,
+    lightDialogContent,
+} from '@/components/pengajuan/incoming/light-surface';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { accept } from '@/routes/pengajuan';
+import type { InterestCard } from '@/types/pengajuan';
+
+interface AcceptDialogProps {
+    interest: InterestCard;
+    disabled?: boolean;
+}
+
+export function AcceptDialog({
+    interest,
+    disabled = false,
+}: AcceptDialogProps) {
+    const [open, setOpen] = useState(false);
+    const [processing, setProcessing] = useState(false);
+
+    const handleAccept = () => {
+        if (processing) return;
+
+        setProcessing(true);
+        router.post(
+            accept(interest.id).url,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    setProcessing(false);
+                    setOpen(false);
+                },
+            },
+        );
+    };
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(value) => !processing && setOpen(value)}
+        >
+            <DialogTrigger asChild>
+                <Button
+                    type="button"
+                    disabled={disabled || processing}
+                    className="h-11 flex-1 rounded-xl bg-[#125B44] font-semibold text-white hover:bg-[#0F4C39]"
+                >
+                    Terima
+                </Button>
+            </DialogTrigger>
+            <DialogContent className={lightDialogContent}>
+                <DialogHeader>
+                    <DialogTitle className={dialogTitleClass}>
+                        Terima pengajuan dari {interest.counterpart.displayName}
+                        ?
+                    </DialogTitle>
+                    <DialogDescription className={dialogDescriptionClass}>
+                        Setelah menerima, pengajuan lain akan terkunci selama
+                        proses ini berjalan.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={processing}
+                            className={cancelButtonClass}
+                        >
+                            Batal
+                        </Button>
+                    </DialogClose>
+                    <Button
+                        type="button"
+                        disabled={processing}
+                        onClick={handleAccept}
+                        className="rounded-xl bg-[#125B44] text-white hover:bg-[#0F4C39] dark:bg-[#125B44] dark:text-white dark:hover:bg-[#0F4C39]"
+                    >
+                        {processing ? 'Memproses...' : 'Ya, terima'}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
