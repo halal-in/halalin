@@ -19,18 +19,18 @@ type Props = {
 export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
-            <Head title="Masuk" />
+            <Head title="Log in" />
 
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6 rounded-2xl bg-white p-6 shadow-sm sm:p-8"
+                className="flex flex-col gap-6"
             >
                 {({ processing, errors }) => (
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email" className='text-black/60'>Alamat email</Label>
+                                <Label htmlFor="email">Email address</Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -40,21 +40,20 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
-                                    className="rounded-none border-0 border-b border-gray-300 bg-transparent px-0 shadow-none focus-visible:border-[#125B44] focus-visible:ring-0"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password" className='text-black/60'>Kata sandi</Label>
+                                    <Label htmlFor="password">Password</Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm text-[#125B44] hover:text-[#0E4A36]"
+                                            className="ml-auto text-sm"
                                             tabIndex={5}
                                         >
-                                            Lupa kata sandi?
+                                            Forgot your password?
                                         </TextLink>
                                     )}
                                 </div>
@@ -64,8 +63,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Kata sandi"
-                                    className="rounded-none border-0 border-b border-gray-300 bg-transparent px-0 shadow-none focus-visible:border-[#125B44] focus-visible:ring-0"
+                                    placeholder="Password"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -76,29 +74,25 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember" className='text-black/60'>Ingat saya</Label>
+                                <Label htmlFor="remember">Remember me</Label>
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full bg-[#125B44] text-white hover:bg-[#0E4A36]"
+                                className="mt-4 w-full"
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Masuk
+                                Log in
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Belum punya akun?{' '}
-                            <TextLink
-                                href={register()}
-                                tabIndex={5}
-                                className="text-[#125B44] hover:text-[#0E4A36]"
-                            >
-                                Daftar
+                            Don't have an account?{' '}
+                            <TextLink href={register()} tabIndex={5}>
+                                Sign up
                             </TextLink>
                         </div>
                     </>
@@ -115,6 +109,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Masuk ke akun Anda',
-    description: 'Masukkan email dan kata sandi Anda di bawah ini untuk masuk',
+    title: 'Log in to your account',
+    description: 'Enter your email and password below to log in',
 };

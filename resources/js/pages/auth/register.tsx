@@ -92,7 +92,7 @@ export default function Register({ passwordRules }: Props) {
 
                             <Button
                                 type="submit"
-                                className="mt-2 w-full"
+                                className="mt-2 w-full hover:bg-border/20 duration-200 transition-all"
                                 tabIndex={5}
                                 data-test="register-user-button"
                             >
@@ -102,7 +102,7 @@ export default function Register({ passwordRules }: Props) {
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
+                            Sudah punya akun?{' '}
                             <TextLink href={login()} tabIndex={6}>
                                 Log in
                             </TextLink>
@@ -115,6 +115,6 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Buat akun Anda disini',
+    description: 'Masukkan detail-detail Anda dibawah untuk membuat akun baru',
 };
