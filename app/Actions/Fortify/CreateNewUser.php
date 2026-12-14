@@ -2,47 +2,114 @@
 
 namespace App\Actions\Fortify;
 
+use App\Actions\RedeemPendampingInvitation;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PendampingInvitationCredentials;
+use App\Support\RegistrationPolicies;
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
+use SensitiveParameter;
 
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
+
+    private const INVITATION_UNAVAILABLE = 'Kode undangan tidak dapat digunakan untuk email ini. Periksa kembali undangan Anda.';
+
+    public function __construct(private readonly RedeemPendampingInvitation $redemption) {}
 
     /**
      * Validate and create a newly registered user.
      *
      * @param  array<string, mixed>  $input
      */
-    public function create(array $input): User
+    public function create(#[SensitiveParameter] array $input): User
     {
-        Validator::make($input, [
+        $policies = RegistrationPolicies::current();
+        $invited = PendampingInvitationCredentials::isSupplied($input['invitation_code'] ?? null);
+        $today = User::ageCalendarDate();
+        $rules = [
             ...$this->profileRules(),
             'role_id' => ['nullable', 'exists:roles,id'],
             'password' => $this->passwordRules(),
-        ])->validate();
+            'role' => ['required', 'string', Rule::in(array_keys(User::MINIMUM_AGES_BY_ROLE))],
+            'date_of_birth' => $this->dateOfBirthRules($today),
+            'policies' => ['required', 'array:'.implode(',', array_keys($policies))],
+        ];
 
-        $defaultRoleId = Role::firstOrCreate(
-            ['name' => 'candidate'],
-            ['id' => 2]
-        )->id;
+        if ($invited) {
+            $input['role'] = 'wali';
+            $rules['email'] = $this->emailFormatRules();
+            $rules['invitation_code'] = PendampingInvitationCredentials::CODE_RULES;
+        }
 
-        return User::create([
-            'role_id' => $input['role_id'] ?? $defaultRoleId,
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
-            'phone_number' => $input['phone_number'],
-            'is_verified' => true,
-            'age' => $input['age'],
-            'location' => $input['location'],
-            'is_blocked' => false,
-            'gender' => $input['gender'] ?? null,
-            'occupation' => $input['occupation'] ?? null,
-        ]);
+        foreach ($policies as $identifier => $policy) {
+            $rules["policies.{$identifier}"] = ['required', 'array:accepted,version'];
+            $rules["policies.{$identifier}.accepted"] = ['required', 'accepted'];
+            $rules["policies.{$identifier}.version"] = [
+                'bail', 'required', 'string',
+                function (string $attribute, mixed $version, Closure $fail) use ($policy): void {
+                    if ($version !== $policy['version']) {
+                        $fail(__('The policy version has changed. Reload the form and review the current document.'));
+                    }
+                },
+            ];
+        }
+
+        $data = Validator::make($input, $rules)->validate();
+        $minimumAge = User::MINIMUM_AGES_BY_ROLE[$data['role']];
+
+        if (User::ageOn(CarbonImmutable::parse($data['date_of_birth']), $today) < $minimumAge) {
+            throw ValidationException::withMessages([
+                'date_of_birth' => __('You must be at least :age years old for this account role.', ['age' => $minimumAge]),
+            ]);
+        }
+
+        if ($invited && (
+            ! $this->redemption->canRegister($data['invitation_code'], $data['email'])
+            || Validator::make($data, ['email' => Rule::unique(User::class)])->fails()
+        )) {
+            throw ValidationException::withMessages(['invitation_code' => self::INVITATION_UNAVAILABLE]);
+        }
+
+        return DB::transaction(function () use ($data, $invited, $policies): User {
+            $role = Role::query()->where('name', $data['role'])->sole();
+            try {
+                $user = User::query()->create([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'role_id' => $role->getKey(),
+                    'date_of_birth' => $data['date_of_birth'],
+                    'is_verified' => false,
+                ]);
+            } catch (UniqueConstraintViolationException $exception) {
+                if (! $invited) {
+                    throw $exception;
+                }
+
+                throw ValidationException::withMessages(['invitation_code' => self::INVITATION_UNAVAILABLE]);
+            }
+
+            $acceptedAt = now();
+            foreach ($policies as $identifier => $policy) {
+                $user->policyConsents()->create([
+                    'policy_identifier' => $identifier,
+                    'policy_version' => $policy['version'],
+                    'accepted_at' => $acceptedAt,
+                ]);
+            }
+
+            return $user;
+        });
     }
 }

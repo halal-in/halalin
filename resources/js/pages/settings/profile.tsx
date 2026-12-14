@@ -1,105 +1,311 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import type { ChangeEvent, ComponentProps, FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import AccountContextBoundary, {
+    useAccountContext,
+} from '@/components/account-context-boundary';
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
-import type { Auth } from '@/types';
+import { notice } from '@/routes/verification';
 
-type PageProps = {
-    auth: Auth;
+type ProfileValues = {
+    name: string;
+    email: string;
+    date_of_birth: string;
+    phone_number: string;
+    location: string;
 };
 
-export default function Profile() {
-    const { auth } = usePage<PageProps>().props;
+type ProfileFieldName = keyof ProfileValues;
+
+type OwnerProfile = {
+    name: string;
+    email: string;
+    role: string | null;
+    date_of_birth: string | null;
+    phone_number: string | null;
+    location: string | null;
+    required_fields: (ProfileFieldName | 'gender')[];
+    can_edit_date_of_birth: boolean;
+};
+
+type Props = {
+    profile: OwnerProfile | null;
+};
+
+function profileValues(
+    profile: OwnerProfile | null,
+    currentEmail: string,
+): ProfileValues {
+    return {
+        name: profile?.name ?? '',
+        email: profile?.email ?? currentEmail,
+        date_of_birth: profile?.date_of_birth ?? '',
+        phone_number: profile?.phone_number ?? '',
+        location: profile?.location ?? '',
+    };
+}
+
+type ProfileFieldProps = ComponentProps<typeof Input> & {
+    name: ProfileFieldName;
+    label: string;
+    requiredForProfile?: boolean;
+    hint?: string;
+    error?: string;
+};
+
+function ProfileField({
+    name,
+    label,
+    requiredForProfile,
+    hint,
+    error,
+    readOnly,
+    ...props
+}: ProfileFieldProps) {
+    const hintId = name + '-hint';
+    const errorId = name + '-error';
+    const description =
+        [hint && hintId, error && errorId].filter(Boolean).join(' ') ||
+        undefined;
 
     return (
+        <div className="grid gap-2">
+            <Label htmlFor={name}>
+                {label}
+                {requiredForProfile && (
+                    <>
+                        <span aria-hidden="true">*</span>
+                        <span className="sr-only">
+                            {' '}
+                            diperlukan untuk profil
+                        </span>
+                    </>
+                )}
+            </Label>
+            <Input
+                {...props}
+                name={name}
+                id={name}
+                readOnly={readOnly}
+                aria-invalid={Boolean(error)}
+                aria-describedby={description}
+                className={readOnly ? 'w-full bg-muted/50' : 'w-full'}
+            />
+            {hint && (
+                <p id={hintId} className="text-sm text-muted-foreground">
+                    {hint}
+                </p>
+            )}
+            <InputError id={errorId} message={error} role="alert" />
+        </div>
+    );
+}
+
+export default function Profile(props: Props) {
+    return (
         <>
-            <Head title="Profile settings" />
-
-            <h1 className="sr-only">Profile settings</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profile"
-                    description="Update your name and email address"
-                />
-
-                <Form
-                    {...ProfileController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                    }}
-                    className="space-y-6"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-
-                                <Input
-                                    id="name"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
-                                    name="name"
-                                    required
-                                    autoComplete="name"
-                                    placeholder="Full name"
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.name}
-                                />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
-                                    name="email"
-                                    required
-                                    autoComplete="username"
-                                    placeholder="Email address"
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.email}
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-profile-button"
-                                >
-                                    Save
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </div>
-
-            <DeleteUser />
+            <Head title="Pengaturan profil" />
+            <h1 className="sr-only">Pengaturan profil</h1>
+            <AccountContextBoundary>
+                <ProfileForm {...props} />
+            </AccountContextBoundary>
         </>
     );
 }
 
-Profile.layout = {
-    breadcrumbs: [
-        {
-            title: 'Profile settings',
-            href: edit(),
-        },
-    ],
-};
+function ProfileForm({ profile }: Props) {
+    const { auth } = usePage().props;
+    const accountContext = useAccountContext();
+    const persisted = profileValues(profile, auth.user.email);
+    const form = useForm(persisted);
+    const role = profile?.role;
+    const roleLabel =
+        role === 'user'
+            ? 'Peserta Ta’aruf'
+            : role === 'wali'
+              ? 'Pendamping Ta’aruf'
+              : null;
+    const canEditBirthDate = Boolean(
+        roleLabel && profile?.can_edit_date_of_birth,
+    );
+    const editable: ProfileFieldName[] = ['email'];
+
+    if (profile) {
+        editable.push('name');
+    }
+    if (roleLabel) {
+        editable.push('phone_number', 'location');
+    }
+    if (canEditBirthDate) {
+        editable.push('date_of_birth');
+    }
+
+    const changes = Object.fromEntries(
+        editable
+            .filter((name) => form.data[name] !== persisted[name])
+            .map((name) => [name, form.data[name]]),
+    );
+    const canSave = !form.processing && Object.keys(changes).length > 0;
+
+    function field(name: ProfileFieldName) {
+        return {
+            name,
+            value: form.data[name],
+            onChange: (event: ChangeEvent<HTMLInputElement>) =>
+                form.setData(name, event.target.value),
+            requiredForProfile: profile?.required_fields.includes(name),
+            error: form.errors[name],
+        };
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!canSave) {
+            return;
+        }
+
+        form.transform(() => changes);
+        form.submit(ProfileController.update(), {
+            ...accountContext.visitOptions,
+            preserveScroll: true,
+            onSuccess: (page) => {
+                if (!accountContext.isCurrent(page)) {
+                    return;
+                }
+
+                const updated = (page.props as Partial<Props>).profile;
+
+                if (updated) {
+                    const saved = profileValues(updated, updated.email);
+                    form.setData(saved);
+                    form.setDefaults(saved);
+                }
+            },
+        });
+    }
+
+    return (
+        <>
+            <div className="space-y-6">
+                <Heading
+                    variant="small"
+                    title={profile ? 'Profil' : 'Koreksi alamat email'}
+                    description={
+                        profile
+                            ? 'Perbarui informasi akun Anda.'
+                            : 'Pastikan alamat email benar agar Anda dapat menerima tautan konfirmasi.'
+                    }
+                />
+
+                {roleLabel && (
+                    <div className="space-y-1 text-sm text-muted-foreground">
+                        <p>Peran akun: {roleLabel}</p>
+                        <p>
+                            Kolom bertanda * diperlukan untuk profil. Anda dapat
+                            mengisinya bertahap.
+                        </p>
+                    </div>
+                )}
+
+                {/* The server validates changed fields, including legacy values and age. */}
+                <form
+                    onSubmit={submit}
+                    noValidate
+                    aria-busy={form.processing}
+                    className="space-y-6"
+                >
+                    <fieldset disabled={form.processing} className="grid gap-6">
+                        <legend className="sr-only">Informasi profil</legend>
+
+                        {profile && (
+                            <ProfileField
+                                {...field('name')}
+                                label="Nama tampilan"
+                                autoComplete="name"
+                                maxLength={40}
+                            />
+                        )}
+
+                        <ProfileField
+                            {...field('email')}
+                            label="Alamat email"
+                            type="email"
+                            autoComplete="email"
+                            maxLength={255}
+                            hint="Jika alamat berubah, Anda perlu mengonfirmasi alamat yang baru."
+                        />
+
+                        {roleLabel && (
+                            <>
+                                <ProfileField
+                                    {...field('date_of_birth')}
+                                    label="Tanggal lahir"
+                                    type="date"
+                                    autoComplete="bday"
+                                    readOnly={!canEditBirthDate}
+                                    value={
+                                        canEditBirthDate
+                                            ? form.data.date_of_birth
+                                            : persisted.date_of_birth
+                                    }
+                                    hint={
+                                        canEditBirthDate
+                                            ? undefined
+                                            : 'Perubahan tanggal lahir memerlukan verifikasi ulang identitas.'
+                                    }
+                                />
+                                <ProfileField
+                                    {...field('phone_number')}
+                                    label="Nomor telepon"
+                                    type="tel"
+                                    autoComplete="tel"
+                                    maxLength={40}
+                                    hint="Sertakan kode negara jika diperlukan, misalnya +628123456789."
+                                />
+                                <ProfileField
+                                    {...field('location')}
+                                    label="Domisili kota atau kabupaten"
+                                    autoComplete="address-level2"
+                                    maxLength={40}
+                                />
+                            </>
+                        )}
+
+                        {profile?.required_fields.includes('gender') && (
+                            <p className="text-sm text-muted-foreground">
+                                Jenis kelamin diperlukan untuk profil dan
+                                dicatat melalui verifikasi identitas.
+                            </p>
+                        )}
+                    </fieldset>
+
+                    <div className="flex flex-wrap items-center gap-4">
+                        <Button
+                            type="submit"
+                            disabled={!canSave}
+                            data-test="update-profile-button"
+                        >
+                            {form.processing
+                                ? 'Menyimpan…'
+                                : 'Simpan perubahan'}
+                        </Button>
+                        {!profile && (
+                            <TextLink href={notice()}>
+                                Kembali ke konfirmasi email
+                            </TextLink>
+                        )}
+                    </div>
+                </form>
+            </div>
+
+            {profile && <DeleteUser />}
+        </>
+    );
+}
