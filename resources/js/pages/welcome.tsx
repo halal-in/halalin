@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from "@inertiajs/react";
 import {
     CheckCircle2,
     Eye,
@@ -7,9 +7,9 @@ import {
     MinusCircle,
     ShieldCheck,
     UserCheck,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { dashboard, home, login, register } from '@/routes';
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { dashboard, home, login, register } from "@/routes";
 
 type Props = {
     canRegister?: boolean;
@@ -17,69 +17,69 @@ type Props = {
 
 const PROCESS_STEPS = [
     {
-        title: 'Verifikasi & Biodata',
+        title: "Verifikasi & Biodata",
         body: "Peserta berusia 19 tahun ke atas melengkapi biodata CV ta'aruf dan menyelesaikan verifikasi identitas sebelum membuka katalog.",
         icon: ShieldCheck,
     },
     {
-        title: 'Undang Pendamping',
-        body: 'Setiap peserta menominasikan pendamping dewasa (18+) yang terverifikasi secara mandiri sebelum perkenalan dimulai.',
+        title: "Undang Pendamping",
+        body: "Setiap peserta menominasikan pendamping dewasa (18+) yang terverifikasi secara mandiri sebelum perkenalan dimulai.",
         icon: UserCheck,
     },
     {
-        title: 'Pengajuan Eksklusif',
-        body: 'Satu pengajuan aktif pada satu waktu. Perkenalan berlanjut setelah kedua peserta menerima dan kedua pendamping menyetujui.',
+        title: "Pengajuan Eksklusif",
+        body: "Satu pengajuan aktif pada satu waktu. Perkenalan berlanjut setelah kedua peserta menerima dan kedua pendamping menyetujui.",
         icon: HeartHandshake,
     },
     {
-        title: 'Ruang Terawasi',
-        body: 'Komunikasi berlangsung di ruang empat anggota bersama kedua pendamping, dengan kontrol izin foto dan opsi berhenti kapan saja.',
+        title: "Ruang Terawasi",
+        body: "Komunikasi berlangsung di ruang empat anggota bersama kedua pendamping, dengan kontrol izin foto dan opsi berhenti kapan saja.",
         icon: Eye,
     },
 ] as const;
 
 const PRIVACY_ITEMS = [
     {
-        title: 'Foto Terlindungi Secara Default',
-        body: 'Foto kandidat tidak terbuka otomatis. Pemilik foto memberikan izin kepada penerima tertentu dengan konfirmasi pendamping, dan dapat mencabut akses tampilan berikutnya.',
+        title: "Foto Terlindungi Secara Default",
+        body: "Foto kandidat tidak terbuka otomatis. Pemilik foto memberikan izin kepada penerima tertentu dengan konfirmasi pendamping, dan dapat mencabut akses tampilan berikutnya.",
         icon: FileLock2,
     },
     {
-        title: 'Satu Perkenalan dalam Satu Waktu',
-        body: 'Tidak ada mekanisme geser tanpa arah atau obrolan paralel. Fokus diberikan pada satu pengajuan ta’aruf yang saling disetujui.',
+        title: "Satu Perkenalan dalam Satu Waktu",
+        body: "Tidak ada mekanisme geser tanpa arah atau obrolan paralel. Fokus diberikan pada satu pengajuan ta’aruf yang saling disetujui.",
         icon: Eye,
     },
     {
-        title: 'Kontrol Keselamatan Sepihak',
-        body: 'Peserta dapat menghentikan ta’aruf, memblokir, atau mengajukan laporan kapan saja tanpa memerlukan persetujuan pihak lawan maupun pendamping.',
+        title: "Kontrol Keselamatan Sepihak",
+        body: "Peserta dapat menghentikan ta’aruf, memblokir, atau mengajukan laporan kapan saja tanpa memerlukan persetujuan pihak lawan maupun pendamping.",
         icon: ShieldCheck,
     },
 ] as const;
 
 const VERIFICATION_CHECKS = [
-    'Konfirmasi kepemilikan alamat email akun',
-    'Pemeriksaan identitas dan batas usia minimal (19+ peserta, 18+ pendamping)',
+    "Konfirmasi kepemilikan alamat email akun",
+    "Pemeriksaan identitas dan batas usia minimal (19+ peserta, 18+ pendamping)",
     "Persetujuan eksplisit tujuan ta'aruf, ketentuan layanan, dan kebijakan privasi",
 ] as const;
 
 const VERIFICATION_LIMITS = [
-    'Status perkawinan atau catatan sipil (merupakan pernyataan mandiri pengguna)',
-    'Hubungan darah atau keabsahan status wali nikah secara hukum',
-    'Kesungguhan niat, kecocokan pribadi, atau jaminan hasil pernikahan',
+    "Status perkawinan atau catatan sipil (merupakan pernyataan mandiri pengguna)",
+    "Hubungan darah atau keabsahan status wali nikah secara hukum",
+    "Kesungguhan niat, kecocokan pribadi, atau jaminan hasil pernikahan",
 ] as const;
 
 const FAQ_ITEMS = [
     {
-        q: 'Siapa yang dapat mendaftar di Zawjan?',
-        a: 'Peserta ta’aruf dapat mendaftar mulai usia 19 tahun, sedangkan pendamping dapat mendaftar atau diundang mulai usia 18 tahun. Setiap akun hanya memiliki satu peran.',
+        q: "Siapa yang dapat mendaftar di Zawjan?",
+        a: "Peserta ta’aruf dapat mendaftar mulai usia 19 tahun, sedangkan pendamping dapat mendaftar atau diundang mulai usia 18 tahun. Setiap akun hanya memiliki satu peran.",
     },
     {
-        q: 'Apa perbedaan konfirmasi email dan verifikasi identitas?',
-        a: 'Konfirmasi email memastikan alamat email aktif milik pengguna. Verifikasi identitas memeriksa kecocokan identitas dan usia sebelum peserta dapat melihat katalog atau mengajukan ta’aruf.',
+        q: "Apa perbedaan konfirmasi email dan verifikasi identitas?",
+        a: "Konfirmasi email memastikan alamat email aktif milik pengguna. Verifikasi identitas memeriksa kecocokan identitas dan usia sebelum peserta dapat melihat katalog atau mengajukan ta’aruf.",
     },
     {
-        q: 'Apakah Zawjan melangsungkan akad nikah atau layanan KUA?',
-        a: 'Tidak. Zawjan memfasilitasi proses perkenalan awal (ta’aruf) secara terstruktur, dan bukan layanan KUA maupun penyelenggara akad nikah.',
+        q: "Apakah Zawjan melangsungkan akad nikah atau layanan KUA?",
+        a: "Tidak. Zawjan memfasilitasi proses perkenalan awal (ta’aruf) secara terstruktur, dan bukan layanan KUA maupun penyelenggara akad nikah.",
     },
 ] as const;
 
@@ -87,7 +87,7 @@ function ZawjanWordmark({ className }: { className?: string }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight text-[#093721]',
+                "inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight text-[#093721]",
                 className,
             )}
         >
@@ -126,7 +126,7 @@ export default function Welcome({ canRegister = true }: Props) {
                     <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
                         <Link
                             href={home()}
-                            className="inline-flex min-h-[44px] items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                            className="inline-flex min-h-11 items-center rounded-xl focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                         >
                             <ZawjanWordmark />
                         </Link>
@@ -159,7 +159,7 @@ export default function Welcome({ canRegister = true }: Props) {
                             {isAuthenticated ? (
                                 <Link
                                     href={dashboard()}
-                                    className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#137547] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#137547] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                                 >
                                     Dasbor
                                 </Link>
@@ -167,14 +167,14 @@ export default function Welcome({ canRegister = true }: Props) {
                                 <>
                                     <Link
                                         href={login()}
-                                        className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#137547] hover:text-[#093721] focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#137547] hover:text-[#093721] focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
                                     >
                                         Masuk
                                     </Link>
                                     {canRegister && (
                                         <Link
                                             href={register()}
-                                            className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#137547] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#137547] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                                         >
                                             Daftar
                                         </Link>
@@ -206,7 +206,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     {isAuthenticated ? (
                                         <Link
                                             href={dashboard()}
-                                            className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                                         >
                                             Buka Dasbor
                                         </Link>
@@ -214,7 +214,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                         canRegister && (
                                             <Link
                                                 href={register()}
-                                                className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                                             >
                                                 Mulai Ta&apos;aruf
                                             </Link>
@@ -222,7 +222,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     )}
                                     <a
                                         href="#proses"
-                                        className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] border border-[#CBD5E1] bg-white px-6 text-base font-semibold text-[#093721] transition-colors hover:border-[#137547] hover:bg-[#E8F5EE]/50 focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white px-6 text-base font-semibold text-[#093721] transition-colors hover:border-[#137547] hover:bg-[#E8F5EE]/50 focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
                                     >
                                         Pelajari Proses
                                     </a>
@@ -231,7 +231,7 @@ export default function Welcome({ canRegister = true }: Props) {
 
                             <aside
                                 aria-label="Ringkasan prinsip Zawjan"
-                                className="rounded-[16px] border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-7"
+                                className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-7"
                             >
                                 <p className="text-xs font-semibold tracking-wide text-[#137547] uppercase">
                                     Hangat · Terjaga · Terarah
@@ -297,7 +297,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                 return (
                                     <li
                                         key={step.title}
-                                        className="rounded-[16px] border border-[#E2E8F0] bg-white p-5 shadow-xs"
+                                        className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs"
                                     >
                                         <div className="flex items-center gap-3">
                                             <span className="flex size-10 items-center justify-center rounded-full bg-[#E8F5EE] text-[#137547]">
@@ -337,7 +337,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     return (
                                         <li
                                             key={item.title}
-                                            className="rounded-[16px] border border-white/15 bg-white/5 p-5"
+                                            className="rounded-2xl border border-white/15 bg-white/5 p-5"
                                         >
                                             <Icon
                                                 className="size-6 text-[#E8F5EE]"
@@ -369,7 +369,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                 Cakupan pemeriksaan akun
                             </h2>
                             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                                <div className="rounded-[16px] border border-[#E2E8F0] bg-white p-5">
+                                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
                                     <p className="font-semibold text-[#137547]">
                                         Yang diperiksa
                                     </p>
@@ -389,7 +389,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     </ul>
                                 </div>
 
-                                <div className="rounded-[16px] border border-[#E2E8F0] bg-white p-5">
+                                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
                                     <p className="font-semibold text-[#475569]">
                                         Yang tidak dibuktikan
                                     </p>
@@ -411,7 +411,7 @@ export default function Welcome({ canRegister = true }: Props) {
                             </div>
                         </div>
 
-                        <div className="rounded-[16px] bg-[#E8F5EE] p-6 md:p-8">
+                        <div className="rounded-2xl bg-[#E8F5EE] p-6 md:p-8">
                             <h2 className="font-serif text-3xl font-semibold text-[#093721]">
                                 Peran Pendamping Ta&apos;aruf
                             </h2>
@@ -439,10 +439,10 @@ export default function Welcome({ canRegister = true }: Props) {
                         <h2 className="font-serif text-3xl font-semibold text-[#093721]">
                             Pertanyaan yang sering diajukan
                         </h2>
-                        <div className="mt-6 divide-y divide-[#E2E8F0] rounded-[16px] border border-[#E2E8F0] bg-white">
+                        <div className="mt-6 divide-y divide-[#E2E8F0] rounded-2xl border border-[#E2E8F0] bg-white">
                             {FAQ_ITEMS.map((item) => (
                                 <details key={item.q} className="group p-4">
-                                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 font-semibold text-[#0F172A] focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none">
+                                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-[#0F172A] focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none">
                                         <span>{item.q}</span>
                                         <span
                                             className="text-lg text-[#137547] transition-transform group-open:rotate-45"
@@ -472,7 +472,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                 {isAuthenticated ? (
                                     <Link
                                         href={dashboard()}
-                                        className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                                     >
                                         Buka Dasbor
                                     </Link>
@@ -481,14 +481,14 @@ export default function Welcome({ canRegister = true }: Props) {
                                         {canRegister && (
                                             <Link
                                                 href={register()}
-                                                className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#137547] px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                                             >
                                                 Buat Akun
                                             </Link>
                                         )}
                                         <Link
                                             href={login()}
-                                            className="inline-flex min-h-[44px] items-center justify-center rounded-[12px] border border-[#CBD5E1] bg-white px-6 text-base font-semibold text-[#093721] transition-colors hover:border-[#137547] hover:bg-[#E8F5EE]/50 focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white px-6 text-base font-semibold text-[#093721] transition-colors hover:border-[#137547] hover:bg-[#E8F5EE]/50 focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
                                         >
                                             Masuk
                                         </Link>

@@ -1,17 +1,17 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
-import type { ChangeEvent, ComponentProps, FormEvent } from 'react';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { Head, useForm, usePage } from "@inertiajs/react";
+import type { ChangeEvent, ComponentProps, FormEvent } from "react";
+import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
 import AccountContextBoundary, {
     useAccountContext,
-} from '@/components/account-context-boundary';
-import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { notice } from '@/routes/verification';
+} from "@/components/account-context-boundary";
+import DeleteUser from "@/components/delete-user";
+import Heading from "@/components/heading";
+import InputError from "@/components/input-error";
+import TextLink from "@/components/text-link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { notice } from "@/routes/verification";
 
 type ProfileValues = {
     name: string;
@@ -30,7 +30,7 @@ type OwnerProfile = {
     date_of_birth: string | null;
     phone_number: string | null;
     location: string | null;
-    required_fields: (ProfileFieldName | 'gender')[];
+    required_fields: (ProfileFieldName | "gender")[];
     can_edit_date_of_birth: boolean;
 };
 
@@ -43,11 +43,11 @@ function profileValues(
     currentEmail: string,
 ): ProfileValues {
     return {
-        name: profile?.name ?? '',
+        name: profile?.name ?? "",
         email: profile?.email ?? currentEmail,
-        date_of_birth: profile?.date_of_birth ?? '',
-        phone_number: profile?.phone_number ?? '',
-        location: profile?.location ?? '',
+        date_of_birth: profile?.date_of_birth ?? "",
+        phone_number: profile?.phone_number ?? "",
+        location: profile?.location ?? "",
     };
 }
 
@@ -68,10 +68,10 @@ function ProfileField({
     readOnly,
     ...props
 }: ProfileFieldProps) {
-    const hintId = name + '-hint';
-    const errorId = name + '-error';
+    const hintId = name + "-hint";
+    const errorId = name + "-error";
     const description =
-        [hint && hintId, error && errorId].filter(Boolean).join(' ') ||
+        [hint && hintId, error && errorId].filter(Boolean).join(" ") ||
         undefined;
 
     return (
@@ -82,7 +82,7 @@ function ProfileField({
                     <>
                         <span aria-hidden="true">*</span>
                         <span className="sr-only">
-                            {' '}
+                            {" "}
                             diperlukan untuk profil
                         </span>
                     </>
@@ -95,7 +95,7 @@ function ProfileField({
                 readOnly={readOnly}
                 aria-invalid={Boolean(error)}
                 aria-describedby={description}
-                className={readOnly ? 'w-full bg-muted/50' : 'w-full'}
+                className={readOnly ? "w-full bg-muted/50" : "w-full"}
             />
             {hint && (
                 <p id={hintId} className="text-sm text-muted-foreground">
@@ -126,24 +126,24 @@ function ProfileForm({ profile }: Props) {
     const form = useForm(persisted);
     const role = profile?.role;
     const roleLabel =
-        role === 'user'
-            ? 'Peserta Ta’aruf'
-            : role === 'wali'
-              ? 'Pendamping Ta’aruf'
+        role === "user"
+            ? "Peserta Ta’aruf"
+            : role === "wali"
+              ? "Pendamping Ta’aruf"
               : null;
     const canEditBirthDate = Boolean(
         roleLabel && profile?.can_edit_date_of_birth,
     );
-    const editable: ProfileFieldName[] = ['email'];
+    const editable: ProfileFieldName[] = ["email"];
 
     if (profile) {
-        editable.push('name');
+        editable.push("name");
     }
     if (roleLabel) {
-        editable.push('phone_number', 'location');
+        editable.push("phone_number", "location");
     }
     if (canEditBirthDate) {
-        editable.push('date_of_birth');
+        editable.push("date_of_birth");
     }
 
     const changes = Object.fromEntries(
@@ -196,11 +196,11 @@ function ProfileForm({ profile }: Props) {
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title={profile ? 'Profil' : 'Koreksi alamat email'}
+                    title={profile ? "Profil" : "Koreksi alamat email"}
                     description={
                         profile
-                            ? 'Perbarui informasi akun Anda.'
-                            : 'Pastikan alamat email benar agar Anda dapat menerima tautan konfirmasi.'
+                            ? "Perbarui informasi akun Anda."
+                            : "Pastikan alamat email benar agar Anda dapat menerima tautan konfirmasi."
                     }
                 />
 
@@ -226,7 +226,7 @@ function ProfileForm({ profile }: Props) {
 
                         {profile && (
                             <ProfileField
-                                {...field('name')}
+                                {...field("name")}
                                 label="Nama tampilan"
                                 autoComplete="name"
                                 maxLength={40}
@@ -234,7 +234,7 @@ function ProfileForm({ profile }: Props) {
                         )}
 
                         <ProfileField
-                            {...field('email')}
+                            {...field("email")}
                             label="Alamat email"
                             type="email"
                             autoComplete="email"
@@ -245,7 +245,7 @@ function ProfileForm({ profile }: Props) {
                         {roleLabel && (
                             <>
                                 <ProfileField
-                                    {...field('date_of_birth')}
+                                    {...field("date_of_birth")}
                                     label="Tanggal lahir"
                                     type="date"
                                     autoComplete="bday"
@@ -258,11 +258,11 @@ function ProfileForm({ profile }: Props) {
                                     hint={
                                         canEditBirthDate
                                             ? undefined
-                                            : 'Perubahan tanggal lahir memerlukan verifikasi ulang identitas.'
+                                            : "Perubahan tanggal lahir memerlukan verifikasi ulang identitas."
                                     }
                                 />
                                 <ProfileField
-                                    {...field('phone_number')}
+                                    {...field("phone_number")}
                                     label="Nomor telepon"
                                     type="tel"
                                     autoComplete="tel"
@@ -270,7 +270,7 @@ function ProfileForm({ profile }: Props) {
                                     hint="Sertakan kode negara jika diperlukan, misalnya +628123456789."
                                 />
                                 <ProfileField
-                                    {...field('location')}
+                                    {...field("location")}
                                     label="Domisili kota atau kabupaten"
                                     autoComplete="address-level2"
                                     maxLength={40}
@@ -278,7 +278,7 @@ function ProfileForm({ profile }: Props) {
                             </>
                         )}
 
-                        {profile?.required_fields.includes('gender') && (
+                        {profile?.required_fields.includes("gender") && (
                             <p className="text-sm text-muted-foreground">
                                 Jenis kelamin diperlukan untuk profil dan
                                 dicatat melalui verifikasi identitas.
@@ -293,8 +293,8 @@ function ProfileForm({ profile }: Props) {
                             data-test="update-profile-button"
                         >
                             {form.processing
-                                ? 'Menyimpan…'
-                                : 'Simpan perubahan'}
+                                ? "Menyimpan…"
+                                : "Simpan perubahan"}
                         </Button>
                         {!profile && (
                             <TextLink href={notice()}>

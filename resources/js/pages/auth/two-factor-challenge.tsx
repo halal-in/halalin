@@ -1,21 +1,21 @@
-import { Form, Head } from '@inertiajs/react';
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { useMemo, useState, type ReactNode } from 'react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Form, Head } from "@inertiajs/react";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { useMemo, useState, type ReactNode } from "react";
+import InputError from "@/components/input-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
     InputOTP,
     InputOTPGroup,
     InputOTPSlot,
-} from '@/components/ui/input-otp';
-import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
-import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
-import { store } from '@/routes/two-factor/login';
+} from "@/components/ui/input-otp";
+import { OTP_MAX_LENGTH } from "@/hooks/use-two-factor-auth";
+import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
+import { store } from "@/routes/two-factor/login";
 
 export default function TwoFactorChallenge() {
     const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
-    const [code, setCode] = useState<string>('');
+    const [code, setCode] = useState<string>("");
 
     const authConfigContent = useMemo<{
         title: string;
@@ -24,25 +24,25 @@ export default function TwoFactorChallenge() {
     }>(() => {
         if (showRecoveryInput) {
             return {
-                title: 'Kode pemulihan',
+                title: "Kode pemulihan",
                 description:
-                    'Harap konfirmasi akses ke akun Anda dengan memasukkan salah satu kode pemulihan darurat Anda.',
-                toggleText: 'masuk menggunakan kode autentikasi',
+                    "Harap konfirmasi akses ke akun Anda dengan memasukkan salah satu kode pemulihan darurat Anda.",
+                toggleText: "masuk menggunakan kode autentikasi",
             };
         }
 
         return {
-            title: 'Kode autentikasi',
+            title: "Kode autentikasi",
             description:
-                'Masukkan kode autentikasi yang diberikan oleh aplikasi autentikator Anda.',
-            toggleText: 'masuk menggunakan kode pemulihan',
+                "Masukkan kode autentikasi yang diberikan oleh aplikasi autentikator Anda.",
+            toggleText: "masuk menggunakan kode pemulihan",
         };
     }, [showRecoveryInput]);
 
     const toggleRecoveryMode = (clearErrors: () => void): void => {
         setShowRecoveryInput(!showRecoveryInput);
         clearErrors();
-        setCode('');
+        setCode("");
     };
 
     return (
@@ -60,7 +60,7 @@ export default function TwoFactorChallenge() {
                 {...store.form()}
                 className="mt-6 flex flex-col gap-5"
                 resetOnError
-                onError={() => setCode('')}
+                onError={() => setCode("")}
                 resetOnSuccess={!showRecoveryInput}
             >
                 {({ errors, processing, clearErrors }) => (
@@ -72,7 +72,7 @@ export default function TwoFactorChallenge() {
                                     aria-label="Kode pemulihan"
                                     aria-describedby={
                                         errors.recovery_code
-                                            ? 'recovery-code-error'
+                                            ? "recovery-code-error"
                                             : undefined
                                     }
                                     type="text"
@@ -80,7 +80,7 @@ export default function TwoFactorChallenge() {
                                     autoFocus={showRecoveryInput}
                                     required
                                     aria-invalid={Boolean(errors.recovery_code)}
-                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                                 />
                                 <InputError
                                     id="recovery-code-error"
@@ -96,7 +96,7 @@ export default function TwoFactorChallenge() {
                                         aria-invalid={Boolean(errors.code)}
                                         aria-describedby={
                                             errors.code
-                                                ? 'authentication-code-error'
+                                                ? "authentication-code-error"
                                                 : undefined
                                         }
                                         maxLength={OTP_MAX_LENGTH}
@@ -130,7 +130,7 @@ export default function TwoFactorChallenge() {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-[44px] w-full rounded-[12px] bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
                             disabled={processing}
                         >
                             Lanjutkan

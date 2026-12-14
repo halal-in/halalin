@@ -1,10 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link } from "@inertiajs/react";
 import {
     ArrowLeft,
     Clipboard,
     ShieldCheck,
     UserRoundCheck,
-} from 'lucide-react';
+} from "lucide-react";
 import {
     useCallback,
     useEffect,
@@ -12,15 +12,15 @@ import {
     useState,
     type FormEvent,
     type ReactNode,
-} from 'react';
-import { flushSync } from 'react-dom';
-import { management } from '@/actions/App/Http/Controllers/PendampingAssociationController';
-import { manage } from '@/actions/App/Http/Controllers/PendampingInvitationController';
-import { edit } from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { login } from '@/routes';
+} from "react";
+import { flushSync } from "react-dom";
+import { management } from "@/actions/App/Http/Controllers/PendampingAssociationController";
+import { manage } from "@/actions/App/Http/Controllers/PendampingInvitationController";
+import { edit } from "@/actions/App/Http/Controllers/Settings/ProfileController";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { login } from "@/routes";
 import {
     invitationRequest,
     isAccountContextChanged,
@@ -29,44 +29,44 @@ import {
     type Delivery,
     type Operation,
     type Snapshot,
-} from './invitation-api';
+} from "./invitation-api";
 
 type Credential = { code: string; delivery: Delivery; version: string };
-type Access = 'account-changed' | 'expired-session' | 'denied';
+type Access = "account-changed" | "expired-session" | "denied";
 
 const accessMessages = {
-    'account-changed':
-        'Akun yang sedang masuk telah berubah. Buka kembali halaman undangan untuk melanjutkan.',
-    'expired-session':
-        'Sesi Anda perlu diperbarui. Masuk kembali untuk melanjutkan.',
-    denied: 'Akun ini tidak dapat mengelola undangan Pendamping.',
+    "account-changed":
+        "Akun yang sedang masuk telah berubah. Buka kembali halaman undangan untuk melanjutkan.",
+    "expired-session":
+        "Sesi Anda perlu diperbarui. Masuk kembali untuk melanjutkan.",
+    denied: "Akun ini tidak dapat mengelola undangan Pendamping.",
 };
 
 const statusLabels = {
-    none: 'Belum ada undangan',
-    outstanding: 'Undangan aktif',
-    expired: 'Undangan kedaluwarsa',
+    none: "Belum ada undangan",
+    outstanding: "Undangan aktif",
+    expired: "Undangan kedaluwarsa",
 };
 
 const deliveryMessages = {
-    not_requested: 'Kode siap dibagikan.',
-    sent: 'Email undangan berhasil dikirim.',
-    failed: 'Email gagal dikirim. Undangan tetap aktif dan kodenya dapat dibagikan.',
+    not_requested: "Kode siap dibagikan.",
+    sent: "Email undangan berhasil dikirim.",
+    failed: "Email gagal dikirim. Undangan tetap aktif dan kodenya dapat dibagikan.",
 };
 
-const dateFormat = new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Jakarta',
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
 });
 
 const unknownOutcome =
-    'Hasil tindakan belum dapat dipastikan. Periksa status undangan sebelum mencoba lagi.';
+    "Hasil tindakan belum dapat dipastikan. Periksa status undangan sebelum mencoba lagi.";
 const primaryButton =
-    'w-full bg-emerald-700 text-white hover:bg-emerald-800 sm:w-fit';
+    "w-full bg-emerald-700 text-white hover:bg-emerald-800 sm:w-fit";
 
 function Panel({ children }: { children: ReactNode }) {
     return (
@@ -84,18 +84,18 @@ export default function ManageInvitation({
     const [openingAccount] = useState(accountContext);
     const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
     const [credential, setCredential] = useState<Credential | null>(null);
-    const [email, setEmail] = useState('');
-    const [method, setMethod] = useState<'code' | 'email'>('code');
-    const [pending, setPending] = useState<Operation['kind'] | 'read' | null>(
-        'read',
+    const [email, setEmail] = useState("");
+    const [method, setMethod] = useState<"code" | "email">("code");
+    const [pending, setPending] = useState<Operation["kind"] | "read" | null>(
+        "read",
     );
     const [access, setAccess] = useState<Access | null>(null);
     const [readFailed, setReadFailed] = useState(false);
     const [expiresAt, setExpiresAt] = useState<number | null>(null);
-    const [fieldError, setFieldError] = useState('');
-    const [error, setError] = useState('');
-    const [notice, setNotice] = useState('');
-    const [copyStatus, setCopyStatus] = useState('');
+    const [fieldError, setFieldError] = useState("");
+    const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
+    const [copyStatus, setCopyStatus] = useState("");
     const request = useRef<AbortController | null>(null);
     const accountChanged = useRef(false);
     const emailField = useRef<HTMLInputElement>(null);
@@ -104,32 +104,32 @@ export default function ManageInvitation({
         accountChanged.current = true;
         request.current?.abort();
         request.current = null;
-        setAccess('account-changed');
+        setAccess("account-changed");
         setSnapshot(null);
         setCredential(null);
-        setEmail('');
-        setMethod('code');
+        setEmail("");
+        setMethod("code");
         setPending(null);
         setReadFailed(false);
         setExpiresAt(null);
-        setFieldError('');
-        setError('');
-        setNotice('');
-        setCopyStatus('');
+        setFieldError("");
+        setError("");
+        setNotice("");
+        setCopyStatus("");
     }, []);
 
     const setResult = useCallback((result: Snapshot, response: Response) => {
         setSnapshot(result);
-        const serverTime = Date.parse(response.headers.get('Date') ?? '');
+        const serverTime = Date.parse(response.headers.get("Date") ?? "");
         setExpiresAt(
-            result.status === 'outstanding'
+            result.status === "outstanding"
                 ? performance.now() +
                       Date.parse(result.invitation.expires_at) -
                       (Number.isFinite(serverTime) ? serverTime : Date.now())
                 : null,
         );
         setCredential((existing) =>
-            result.status === 'outstanding' &&
+            result.status === "outstanding" &&
             result.invitation.version === existing?.version
                 ? existing
                 : null,
@@ -158,7 +158,7 @@ export default function ManageInvitation({
                 }
                 if ([401, 403, 419].includes(response.status)) {
                     setAccess(
-                        response.status === 403 ? 'denied' : 'expired-session',
+                        response.status === 403 ? "denied" : "expired-session",
                     );
                 } else {
                     setReadFailed(true);
@@ -178,7 +178,7 @@ export default function ManageInvitation({
         if (accountChanged.current || request.current) return;
         const controller = new AbortController();
         request.current = controller;
-        setPending('read');
+        setPending("read");
         await read(controller);
         if (request.current === controller) {
             request.current = null;
@@ -188,7 +188,7 @@ export default function ManageInvitation({
 
     useEffect(() => {
         const onReturn = () => {
-            if (document.visibilityState === 'visible') void refresh();
+            if (document.visibilityState === "visible") void refresh();
         };
         const onShow = (event: PageTransitionEvent) => {
             if (event.persisted) void refresh();
@@ -203,25 +203,25 @@ export default function ManageInvitation({
             flushSync(() => {
                 setCredential(null);
                 setSnapshot(null);
-                setEmail('');
-                setCopyStatus('');
-                setNotice('');
-                setPending('read');
+                setEmail("");
+                setCopyStatus("");
+                setNotice("");
+                setPending("read");
             });
         };
 
-        window.addEventListener('focus', onReturn);
-        window.addEventListener('online', onReturn);
-        window.addEventListener('pageshow', onShow);
-        window.addEventListener('pagehide', onHide);
+        window.addEventListener("focus", onReturn);
+        window.addEventListener("online", onReturn);
+        window.addEventListener("pageshow", onShow);
+        window.addEventListener("pagehide", onHide);
         void refresh();
 
         return () => {
             stopRequest();
-            window.removeEventListener('focus', onReturn);
-            window.removeEventListener('online', onReturn);
-            window.removeEventListener('pageshow', onShow);
-            window.removeEventListener('pagehide', onHide);
+            window.removeEventListener("focus", onReturn);
+            window.removeEventListener("online", onReturn);
+            window.removeEventListener("pageshow", onShow);
+            window.removeEventListener("pagehide", onHide);
         };
     }, [refresh]);
 
@@ -244,10 +244,10 @@ export default function ManageInvitation({
         request.current = controller;
         const { signal } = controller;
         setPending(operation.kind);
-        setError('');
-        setFieldError('');
-        setNotice('');
-        setCopyStatus('');
+        setError("");
+        setFieldError("");
+        setNotice("");
+        setCopyStatus("");
 
         try {
             const { response, payload } = await invitationRequest(
@@ -265,17 +265,17 @@ export default function ManageInvitation({
             const status = response.status;
 
             if (
-                operation.kind === 'cancel' &&
+                operation.kind === "cancel" &&
                 status === 200 &&
-                result?.status === 'none'
+                result?.status === "none"
             ) {
                 setResult(result, response);
-                setEmail('');
-                setNotice('Undangan dibatalkan.');
+                setEmail("");
+                setNotice("Undangan dibatalkan.");
             } else if (
-                operation.kind !== 'cancel' &&
-                status === (operation.kind === 'issue' ? 201 : 200) &&
-                result?.status === 'outstanding' &&
+                operation.kind !== "cancel" &&
+                status === (operation.kind === "issue" ? 201 : 200) &&
+                result?.status === "outstanding" &&
                 issued
             ) {
                 setResult(result, response);
@@ -283,59 +283,59 @@ export default function ManageInvitation({
                     ...issued,
                     version: result.invitation.version,
                 });
-                if (operation.kind === 'retry') {
+                if (operation.kind === "retry") {
                     setNotice(
-                        'Kode diperbarui. Kode sebelumnya sudah tidak berlaku.',
+                        "Kode diperbarui. Kode sebelumnya sudah tidak berlaku.",
                     );
                 }
             } else if (status === 422) {
                 if (
-                    operation.kind === 'retry' &&
+                    operation.kind === "retry" &&
                     payload?.message ===
-                        'Enter the same recipient email used to issue the invitation.'
+                        "Enter the same recipient email used to issue the invitation."
                 ) {
                     setFieldError(
-                        'Masukkan email penerima yang sama dengan undangan awal.',
+                        "Masukkan email penerima yang sama dengan undangan awal.",
                     );
                 } else if (
                     payload?.errors &&
-                    typeof payload.errors === 'object' &&
-                    'recipient_email' in payload.errors
+                    typeof payload.errors === "object" &&
+                    "recipient_email" in payload.errors
                 ) {
-                    setFieldError('Masukkan alamat email yang valid.');
+                    setFieldError("Masukkan alamat email yang valid.");
                 } else {
                     setError(
-                        'Data undangan ditolak. Periksa status terbaru sebelum melanjutkan.',
+                        "Data undangan ditolak. Periksa status terbaru sebelum melanjutkan.",
                     );
                     await read(controller);
                 }
             } else if ([401, 403, 419].includes(status)) {
                 setSnapshot(null);
                 setCredential(null);
-                setAccess(status === 403 ? 'denied' : 'expired-session');
+                setAccess(status === 403 ? "denied" : "expired-session");
             } else if (status === 429) {
-                const seconds = Number(response.headers.get('Retry-After'));
+                const seconds = Number(response.headers.get("Retry-After"));
                 setError(
                     seconds > 0
-                        ? 'Batas percobaan tercapai. Coba lagi dalam ' +
+                        ? "Batas percobaan tercapai. Coba lagi dalam " +
                               seconds +
-                              ' detik.'
-                        : 'Batas percobaan tercapai. Coba lagi beberapa saat lagi.',
+                              " detik."
+                        : "Batas percobaan tercapai. Coba lagi beberapa saat lagi.",
                 );
             } else {
                 if (status === 409) {
                     setError(
-                        operation.kind === 'issue'
-                            ? 'Masih ada undangan aktif. Batalkan undangan tersebut sebelum membuat yang baru.'
-                            : 'Undangan telah berubah atau kedaluwarsa. Periksa status terbaru sebelum melanjutkan.',
+                        operation.kind === "issue"
+                            ? "Masih ada undangan aktif. Batalkan undangan tersebut sebelum membuat yang baru."
+                            : "Undangan telah berubah atau kedaluwarsa. Periksa status terbaru sebelum melanjutkan.",
                     );
                 } else if (
                     status === 503 &&
                     payload?.message ===
-                        'The invitation could not be updated. Refresh its status and try again.'
+                        "The invitation could not be updated. Refresh its status and try again."
                 ) {
                     setError(
-                        'Perubahan undangan gagal disimpan. Periksa status undangan sebelum mencoba lagi.',
+                        "Perubahan undangan gagal disimpan. Periksa status undangan sebelum mencoba lagi.",
                     );
                 } else {
                     setError(unknownOutcome);
@@ -359,14 +359,14 @@ export default function ManageInvitation({
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!snapshot) return;
-        if (snapshot.status === 'outstanding') {
+        if (snapshot.status === "outstanding") {
             void mutate({
-                kind: 'retry',
+                kind: "retry",
                 email,
                 version: snapshot.invitation.version,
             });
         } else {
-            void mutate({ kind: 'issue', email, method });
+            void mutate({ kind: "issue", email, method });
         }
     }
 
@@ -374,18 +374,18 @@ export default function ManageInvitation({
         if (accountChanged.current) return;
         try {
             await navigator.clipboard.writeText(code);
-            if (!accountChanged.current) setCopyStatus('Kode disalin.');
+            if (!accountChanged.current) setCopyStatus("Kode disalin.");
         } catch {
             if (accountChanged.current) return;
             setCopyStatus(
-                'Kode tidak dapat disalin otomatis. Pilih kode untuk menyalinnya.',
+                "Kode tidak dapat disalin otomatis. Pilih kode untuk menyalinnya.",
             );
-            document.getElementById('invitation-code')?.focus();
+            document.getElementById("invitation-code")?.focus();
         }
     }
 
     const busy = pending !== null;
-    const outstanding = snapshot?.status === 'outstanding';
+    const outstanding = snapshot?.status === "outstanding";
     const visibleCredential =
         outstanding && pending === null ? credential : null;
 
@@ -436,15 +436,15 @@ export default function ManageInvitation({
                 {access ? (
                     <Panel>
                         <p role="alert">{accessMessages[access]}</p>
-                        {access === 'account-changed' && (
-                            <Button asChild className={primaryButton + ' mt-3'}>
+                        {access === "account-changed" && (
+                            <Button asChild className={primaryButton + " mt-3"}>
                                 <a href={manage().url}>
                                     Buka kembali halaman undangan
                                 </a>
                             </Button>
                         )}
-                        {access === 'expired-session' && (
-                            <Button asChild className={primaryButton + ' mt-3'}>
+                        {access === "expired-session" && (
+                            <Button asChild className={primaryButton + " mt-3"}>
                                 <a href={login().url}>Masuk kembali</a>
                             </Button>
                         )}
@@ -470,14 +470,14 @@ export default function ManageInvitation({
                                         {snapshot
                                             ? statusLabels[snapshot.status]
                                             : readFailed
-                                              ? 'Status belum tersedia'
-                                              : 'Memuat status undangan…'}
+                                              ? "Status belum tersedia"
+                                              : "Memuat status undangan…"}
                                     </p>
                                     {snapshot?.invitation && (
                                         <p className="text-sm text-muted-foreground">
                                             {outstanding
-                                                ? 'Berlaku sampai '
-                                                : 'Kedaluwarsa pada '}
+                                                ? "Berlaku sampai "
+                                                : "Kedaluwarsa pada "}
                                             <time
                                                 dateTime={
                                                     snapshot.invitation
@@ -489,7 +489,7 @@ export default function ManageInvitation({
                                                         snapshot.invitation
                                                             .expires_at,
                                                     ),
-                                                )}{' '}
+                                                )}{" "}
                                                 WIB
                                             </time>
                                         </p>
@@ -515,7 +515,7 @@ export default function ManageInvitation({
                         <div
                             role="status"
                             className={
-                                notice ? 'text-sm font-medium' : 'sr-only'
+                                notice ? "text-sm font-medium" : "sr-only"
                             }
                         >
                             {notice}
@@ -527,9 +527,9 @@ export default function ManageInvitation({
                                         role="status"
                                         className={
                                             visibleCredential.delivery ===
-                                            'failed'
-                                                ? 'text-sm font-medium text-amber-900 dark:text-amber-200'
-                                                : 'text-sm font-medium'
+                                            "failed"
+                                                ? "text-sm font-medium text-amber-900 dark:text-amber-200"
+                                                : "text-sm font-medium"
                                         }
                                     >
                                         {
@@ -572,8 +572,8 @@ export default function ManageInvitation({
                                         role="status"
                                         className={
                                             copyStatus
-                                                ? 'text-sm text-muted-foreground'
-                                                : 'sr-only'
+                                                ? "text-sm text-muted-foreground"
+                                                : "sr-only"
                                         }
                                     >
                                         {copyStatus}
@@ -593,15 +593,15 @@ export default function ManageInvitation({
                                     <div className="space-y-1">
                                         <h2 className="font-semibold">
                                             {outstanding
-                                                ? 'Kirim ulang undangan'
-                                                : 'Buat undangan'}
+                                                ? "Kirim ulang undangan"
+                                                : "Buat undangan"}
                                         </h2>
                                         <p className="text-sm leading-relaxed text-muted-foreground">
                                             {outstanding
                                                 ? visibleCredential
-                                                    ? 'Masukkan email penerima awal. Pengiriman ulang membuat kode baru dan membatalkan kode sebelumnya. Tanggal kedaluwarsa tetap sama.'
-                                                    : 'Untuk mendapatkan kode baru, kirim ulang ke email penerima awal. Kode sebelumnya menjadi tidak berlaku dan tanggal kedaluwarsa tetap sama.'
-                                                : 'Undangan berlaku selama 7 hari dan terikat pada email penerima.'}
+                                                    ? "Masukkan email penerima awal. Pengiriman ulang membuat kode baru dan membatalkan kode sebelumnya. Tanggal kedaluwarsa tetap sama."
+                                                    : "Untuk mendapatkan kode baru, kirim ulang ke email penerima awal. Kode sebelumnya menjadi tidak berlaku dan tanggal kedaluwarsa tetap sama."
+                                                : "Undangan berlaku selama 7 hari dan terikat pada email penerima."}
                                         </p>
                                     </div>
                                     <div className="space-y-2">
@@ -622,12 +622,12 @@ export default function ManageInvitation({
                                             aria-invalid={Boolean(fieldError)}
                                             aria-describedby={
                                                 fieldError
-                                                    ? 'recipient-error'
+                                                    ? "recipient-error"
                                                     : undefined
                                             }
                                             onChange={(event) => {
                                                 setEmail(event.target.value);
-                                                setFieldError('');
+                                                setFieldError("");
                                             }}
                                         />
                                         {fieldError && (
@@ -653,9 +653,9 @@ export default function ManageInvitation({
                                                     type="radio"
                                                     name="method"
                                                     value="code"
-                                                    checked={method === 'code'}
+                                                    checked={method === "code"}
                                                     onChange={() =>
-                                                        setMethod('code')
+                                                        setMethod("code")
                                                     }
                                                     className="size-4 shrink-0 accent-emerald-700"
                                                 />
@@ -666,9 +666,9 @@ export default function ManageInvitation({
                                                     type="radio"
                                                     name="method"
                                                     value="email"
-                                                    checked={method === 'email'}
+                                                    checked={method === "email"}
                                                     onChange={() =>
-                                                        setMethod('email')
+                                                        setMethod("email")
                                                     }
                                                     className="size-4 shrink-0 accent-emerald-700"
                                                 />
@@ -682,14 +682,14 @@ export default function ManageInvitation({
                                             disabled={busy}
                                             className={primaryButton}
                                         >
-                                            {pending === 'issue' ||
-                                            pending === 'retry'
-                                                ? 'Memproses…'
+                                            {pending === "issue" ||
+                                            pending === "retry"
+                                                ? "Memproses…"
                                                 : outstanding
-                                                  ? 'Kirim ulang dan ganti kode'
-                                                  : method === 'email'
-                                                    ? 'Kirim undangan'
-                                                    : 'Buat kode undangan'}
+                                                  ? "Kirim ulang dan ganti kode"
+                                                  : method === "email"
+                                                    ? "Kirim undangan"
+                                                    : "Buat kode undangan"}
                                         </Button>
                                         {outstanding && (
                                             <Button
@@ -698,16 +698,16 @@ export default function ManageInvitation({
                                                 disabled={busy}
                                                 onClick={() =>
                                                     void mutate({
-                                                        kind: 'cancel',
+                                                        kind: "cancel",
                                                         version:
                                                             snapshot.invitation
                                                                 .version,
                                                     })
                                                 }
                                             >
-                                                {pending === 'cancel'
-                                                    ? 'Membatalkan…'
-                                                    : 'Batalkan undangan'}
+                                                {pending === "cancel"
+                                                    ? "Membatalkan…"
+                                                    : "Batalkan undangan"}
                                             </Button>
                                         )}
                                     </div>

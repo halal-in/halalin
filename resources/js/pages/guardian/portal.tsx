@@ -1,25 +1,25 @@
-import { Head, usePage } from '@inertiajs/react';
-import { useEcho } from '@laravel/echo-react';
-import { useEffect, useState } from 'react';
-import { ChatMonitorPanel } from '@/components/guardian/chat-monitor-panel';
-import { DecisionPanel } from '@/components/guardian/decision-panel';
-import { FourPartyApprovalCard } from '@/components/guardian/four-party-approval-card';
-import { PairedWardCard } from '@/components/guardian/paired-ward-card';
+import { Head, usePage } from "@inertiajs/react";
+import { useEcho } from "@laravel/echo-react";
+import { useEffect, useState } from "react";
+import { ChatMonitorPanel } from "@/components/guardian/chat-monitor-panel";
+import { DecisionPanel } from "@/components/guardian/decision-panel";
+import { FourPartyApprovalCard } from "@/components/guardian/four-party-approval-card";
+import { PairedWardCard } from "@/components/guardian/paired-ward-card";
 import {
     PortalHeader,
     type PortalViewMode,
-} from '@/components/guardian/portal-header';
-import { WardSessionSelector } from '@/components/guardian/ward-session-selector';
+} from "@/components/guardian/portal-header";
+import { WardSessionSelector } from "@/components/guardian/ward-session-selector";
 import type {
     GuardianMessageItem,
     GuardianPortalPageProps,
-} from '@/types/guardian';
+} from "@/types/guardian";
 
 interface BroadcastedMessage {
     id: number;
     sender_id: number;
     senderName: string;
-    senderRole: 'candidate' | 'guardian' | 'system';
+    senderRole: "candidate" | "guardian" | "system";
     time: string;
     content: string;
 }
@@ -31,7 +31,7 @@ export default function GuardianPortal() {
     const [selectedId, setSelectedId] = useState<number | null>(
         activeInterestId ?? interests[0]?.id ?? null,
     );
-    const [viewMode, setViewMode] = useState<PortalViewMode>('overview');
+    const [viewMode, setViewMode] = useState<PortalViewMode>("overview");
 
     const activeInterest =
         interests.find((item) => item.id === selectedId) ??
@@ -49,8 +49,8 @@ export default function GuardianPortal() {
     const activeRoomId = activeInterest?.chat_room?.id;
 
     useEcho<{ message: BroadcastedMessage }>(
-        activeRoomId ? `chat.room.${activeRoomId}` : 'chat.room.0',
-        '.MessageSent',
+        activeRoomId ? `chat.room.${activeRoomId}` : "chat.room.0",
+        ".MessageSent",
         (e) => {
             if (!activeRoomId) return;
 
@@ -67,10 +67,10 @@ export default function GuardianPortal() {
                         sender_id: incoming.sender_id,
                         sender_name: incoming.senderName,
                         sender_role: incoming.senderRole,
-                        is_guardian: incoming.senderRole === 'guardian',
+                        is_guardian: incoming.senderRole === "guardian",
                         topic_tag:
-                            incoming.senderRole === 'guardian'
-                                ? 'Arahan Wali'
+                            incoming.senderRole === "guardian"
+                                ? "Arahan Wali"
                                 : null,
                         body: incoming.content,
                         created_at: incoming.time,
@@ -90,7 +90,7 @@ export default function GuardianPortal() {
                     mode={viewMode}
                     guardianName={auth.user.name}
                     stage={activeInterest?.current_stage}
-                    onBack={() => setViewMode('overview')}
+                    onBack={() => setViewMode("overview")}
                 />
 
                 {!activeInterest ? (
@@ -105,17 +105,17 @@ export default function GuardianPortal() {
                             activeId={activeInterest.id}
                             onSelect={(id) => {
                                 setSelectedId(id);
-                                setViewMode('overview');
+                                setViewMode("overview");
                             }}
                         />
 
-                        {viewMode === 'overview' && (
+                        {viewMode === "overview" && (
                             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                                 <div className="lg:col-span-8">
                                     <PairedWardCard
                                         interest={activeInterest}
                                         onOpenTranscript={() =>
-                                            setViewMode('transcript')
+                                            setViewMode("transcript")
                                         }
                                     />
                                 </div>
@@ -123,21 +123,21 @@ export default function GuardianPortal() {
                                     <DecisionPanel
                                         interest={activeInterest}
                                         onOpenApprovals={() =>
-                                            setViewMode('approvals')
+                                            setViewMode("approvals")
                                         }
                                         onOpenTranscript={() =>
-                                            setViewMode('transcript')
+                                            setViewMode("transcript")
                                         }
                                     />
                                 </div>
                             </div>
                         )}
 
-                        {viewMode === 'approvals' && (
+                        {viewMode === "approvals" && (
                             <FourPartyApprovalCard interest={activeInterest} />
                         )}
 
-                        {viewMode === 'transcript' && (
+                        {viewMode === "transcript" && (
                             <ChatMonitorPanel
                                 interest={activeInterest}
                                 messages={messages}

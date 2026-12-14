@@ -1,15 +1,15 @@
-import { Form, Head } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { Form, Head } from "@inertiajs/react";
+import type { ReactNode } from "react";
 import AccountContextBoundary, {
     useAccountContext,
-} from '@/components/account-context-boundary';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
-import { store } from '@/routes/password/confirm';
+} from "@/components/account-context-boundary";
+import InputError from "@/components/input-error";
+import PasswordInput from "@/components/password-input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
+import { store } from "@/routes/password/confirm";
 
 export default function ConfirmPassword() {
     return (
@@ -38,7 +38,7 @@ function ConfirmPasswordForm() {
             <Form
                 {...store.form()}
                 {...accountContext.visitOptions}
-                resetOnSuccess={['password']}
+                resetOnSuccess={["password"]}
                 className="mt-6 flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
@@ -58,17 +58,17 @@ function ConfirmPasswordForm() {
                                 autoComplete="current-password"
                                 autoFocus
                                 aria-invalid={Boolean(errors.password)}
-                                className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                             />
                             <InputError
-                                message={errors.password && 'Kata sandi salah.'}
+                                message={errors.password && "Kata sandi salah."}
                             />
                         </div>
 
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-[44px] w-full rounded-[12px] bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
                             disabled={processing}
                             data-test="confirm-password-button"
                         >

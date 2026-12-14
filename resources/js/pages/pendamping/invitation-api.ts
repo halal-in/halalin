@@ -3,7 +3,7 @@ import {
     retry,
     show,
     store,
-} from '@/actions/App/Http/Controllers/PendampingInvitationController';
+} from "@/actions/App/Http/Controllers/PendampingInvitationController";
 
 export type Invitation = {
     version: string;
@@ -12,15 +12,15 @@ export type Invitation = {
 };
 
 export type Snapshot =
-    | { status: 'none'; invitation: null }
-    | { status: 'outstanding' | 'expired'; invitation: Invitation };
+    | { status: "none"; invitation: null }
+    | { status: "outstanding" | "expired"; invitation: Invitation };
 
-export type Delivery = 'not_requested' | 'sent' | 'failed';
+export type Delivery = "not_requested" | "sent" | "failed";
 
 export type Operation =
-    | { kind: 'issue'; email: string; method: 'code' | 'email' }
-    | { kind: 'retry'; email: string; version: string }
-    | { kind: 'cancel'; version: string };
+    | { kind: "issue"; email: string; method: "code" | "email" }
+    | { kind: "retry"; email: string; version: string }
+    | { kind: "cancel"; version: string };
 
 export async function invitationRequest(
     accountContext: string,
@@ -32,38 +32,38 @@ export async function invitationRequest(
         : show();
 
     const headers = new Headers({
-        Accept: 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-Pendamping-Redemption-Account': accountContext,
+        Accept: "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+        "X-Pendamping-Redemption-Account": accountContext,
     });
     let body: string | undefined;
 
     if (operation) {
-        headers.set('Content-Type', 'application/json');
+        headers.set("Content-Type", "application/json");
         const csrfCookie = document.cookie
-            .split('; ')
-            .find((cookie) => cookie.startsWith('XSRF-TOKEN='));
+            .split("; ")
+            .find((cookie) => cookie.startsWith("XSRF-TOKEN="));
         if (csrfCookie) {
             headers.set(
-                'X-XSRF-TOKEN',
-                decodeURIComponent(csrfCookie.slice('XSRF-TOKEN='.length)),
+                "X-XSRF-TOKEN",
+                decodeURIComponent(csrfCookie.slice("XSRF-TOKEN=".length)),
             );
         }
 
         switch (operation.kind) {
-            case 'issue':
+            case "issue":
                 body = JSON.stringify({
                     recipient_email: operation.email,
                     method: operation.method,
                 });
                 break;
-            case 'retry':
+            case "retry":
                 body = JSON.stringify({
                     recipient_email: operation.email,
                     version: operation.version,
                 });
                 break;
-            case 'cancel':
+            case "cancel":
                 body = JSON.stringify({ version: operation.version });
                 break;
         }
@@ -71,17 +71,17 @@ export async function invitationRequest(
 
     const response = await fetch(target.url, {
         method: target.method,
-        mode: 'same-origin',
-        credentials: 'same-origin',
-        redirect: 'error',
-        cache: 'no-store',
+        mode: "same-origin",
+        credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
         headers,
         body,
         signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
     });
     const data: unknown = await response.json().catch(() => null);
     const payload =
-        data && typeof data === 'object'
+        data && typeof data === "object"
             ? (data as Record<string, unknown>)
             : null;
 
@@ -93,28 +93,28 @@ export function isAccountContextChanged(
     payload: Record<string, unknown> | null,
 ): boolean {
     return (
-        response.status === 409 && payload?.code === 'account_context_changed'
+        response.status === 409 && payload?.code === "account_context_changed"
     );
 }
 
 export function readSnapshot(
     payload: Record<string, unknown> | null,
 ): Snapshot | null {
-    if (payload?.status === 'none' && payload.invitation === null) {
-        return { status: 'none', invitation: null };
+    if (payload?.status === "none" && payload.invitation === null) {
+        return { status: "none", invitation: null };
     }
 
     const details = payload?.invitation;
     if (
-        (payload?.status === 'outstanding' || payload?.status === 'expired') &&
+        (payload?.status === "outstanding" || payload?.status === "expired") &&
         details &&
-        typeof details === 'object' &&
-        'version' in details &&
-        typeof details.version === 'string' &&
-        'created_at' in details &&
-        typeof details.created_at === 'string' &&
-        'expires_at' in details &&
-        typeof details.expires_at === 'string' &&
+        typeof details === "object" &&
+        "version" in details &&
+        typeof details.version === "string" &&
+        "created_at" in details &&
+        typeof details.created_at === "string" &&
+        "expires_at" in details &&
+        typeof details.expires_at === "string" &&
         Number.isFinite(Date.parse(details.expires_at))
     ) {
         return {
@@ -136,11 +136,11 @@ export function readCredential(
     const code = payload?.code;
     const delivery = payload?.delivery;
     if (
-        typeof code === 'string' &&
+        typeof code === "string" &&
         code.length > 0 &&
-        (delivery === 'not_requested' ||
-            delivery === 'sent' ||
-            delivery === 'failed')
+        (delivery === "not_requested" ||
+            delivery === "sent" ||
+            delivery === "failed")
     ) {
         return { code, delivery };
     }

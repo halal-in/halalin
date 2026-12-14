@@ -1,27 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
-import AlertError from '@/components/alert-error';
-import { CvField } from '@/components/cv/cv-field';
+import { useEffect, useRef, useState } from "react";
+import AlertError from "@/components/alert-error";
+import { CvField } from "@/components/cv/cv-field";
 import {
     CvProgressSteps,
     type CvProgressStep,
-} from '@/components/cv/cv-progress-steps';
-import { Button } from '@/components/ui/button';
+} from "@/components/cv/cv-progress-steps";
+import { Button } from "@/components/ui/button";
 import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
-} from '@/components/ui/card';
-import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import type {
     CvAnswers,
     CvFieldDefinition,
     CvFieldErrors,
     CvProfile,
     CvSchema,
-} from '@/types/cv';
+} from "@/types/cv";
 
 type CvEditorProps = {
     schema: CvSchema;
@@ -51,7 +51,7 @@ export function CvEditor({
         ...section,
     }));
     const profileValues = profileValueMap(profile);
-    const firstSectionId = sections[0]?.id ?? '';
+    const firstSectionId = sections[0]?.id ?? "";
 
     const [activeSectionId, setActiveSectionId] = useState(firstSectionId);
     const headingRef = useRef<HTMLHeadingElement>(null);
@@ -69,11 +69,11 @@ export function CvEditor({
         fieldId: string,
         field: CvFieldDefinition,
     ): string => {
-        if (field.source === 'profile') {
-            return profileValues[fieldId] ?? '';
+        if (field.source === "profile") {
+            return profileValues[fieldId] ?? "";
         }
 
-        return answers[fieldId] ?? '';
+        return answers[fieldId] ?? "";
     };
 
     const steps = sections.map((section) => {
@@ -83,7 +83,7 @@ export function CvEditor({
         let optionalTotal = 0;
 
         for (const [fieldId, field] of Object.entries(section.fields)) {
-            const filled = getFieldValue(fieldId, field).trim() !== '';
+            const filled = getFieldValue(fieldId, field).trim() !== "";
 
             if (field.required) {
                 requiredTotal += 1;
@@ -201,7 +201,7 @@ export function CvEditor({
                 <div className="lg:sticky lg:top-6">
                     <CvProgressSteps
                         steps={steps}
-                        activeId={activeSection?.id ?? ''}
+                        activeId={activeSection?.id ?? ""}
                         onSelect={goToSection}
                     />
                 </div>
@@ -271,18 +271,18 @@ export function CvEditor({
                                 >
                                     {processing && <Spinner />}
                                     {processing
-                                        ? 'Menyimpan...'
-                                        : 'Simpan draf'}
+                                        ? "Menyimpan..."
+                                        : "Simpan draf"}
                                 </Button>
                             )}
 
                             <Button
                                 type="button"
-                                variant={hasNext ? 'default' : 'outline'}
+                                variant={hasNext ? "default" : "outline"}
                                 className={cn(
-                                    'h-11',
+                                    "h-11",
                                     hasNext &&
-                                        'bg-[#125B44] text-white hover:bg-[#0B3B2A]',
+                                        "bg-[#125B44] text-white hover:bg-[#0B3B2A]",
                                 )}
                                 onClick={goNext}
                                 disabled={!hasNext || disabled}
@@ -299,8 +299,8 @@ export function CvEditor({
 
 function profileValueMap(profile: CvProfile): Record<string, string> {
     return {
-        displayName: profile.displayName ?? '',
-        city: profile.city ?? '',
+        displayName: profile.displayName ?? "",
+        city: profile.city ?? "",
     };
 }
 
@@ -317,15 +317,15 @@ function getFieldError(
 
 function sectionProgressLabel(step: CvProgressStep | undefined): string {
     if (!step) {
-        return '';
+        return "";
     }
 
     if (step.requiredTotal === 0) {
-        return 'Semua isian pada bagian ini opsional.';
+        return "Semua isian pada bagian ini opsional.";
     }
 
     if (step.requiredFilled === step.requiredTotal) {
-        return 'Semua isian wajib pada bagian ini sudah lengkap.';
+        return "Semua isian wajib pada bagian ini sudah lengkap.";
     }
 
     return `${step.requiredFilled} dari ${step.requiredTotal} isian wajib sudah diisi.`;

@@ -110,7 +110,9 @@ export function ChatSection({
                     />
                     <button
                         type="submit"
-                        disabled={!canSendMessage || !messageInput.trim() || isSending}
+                        disabled={
+                            !canSendMessage || !messageInput.trim() || isSending
+                        }
                         aria-label="Kirim pesan"
                         className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-[#125B44] transition-colors hover:bg-[#EAF1EC] disabled:opacity-40 disabled:hover:bg-transparent"
                     >

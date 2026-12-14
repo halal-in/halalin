@@ -1,19 +1,19 @@
-import { Head } from '@inertiajs/react';
-import CandidateFourPartyCard from '@/components/taaruf/candidate-four-party-card';
-import DynamicActionPanel from '@/components/taaruf/dynamic-action-panel';
-import StageStepper from '@/components/taaruf/stage-stepper';
-import UserLayout from '@/layouts/user-layout';
+import { Head } from "@inertiajs/react";
+import CandidateFourPartyCard from "@/components/taaruf/candidate-four-party-card";
+import DynamicActionPanel from "@/components/taaruf/dynamic-action-panel";
+import StageStepper from "@/components/taaruf/stage-stepper";
+import UserLayout from "@/layouts/user-layout";
 
 interface TaarufStatusProps {
     interest: {
         id: number;
         current_stage: number;
-        status: 'LANJUT' | 'JEDA' | 'BERHENTI' | string;
+        status: "LANJUT" | "JEDA" | "BERHENTI" | string;
         end_reason: string | null;
         days_elapsed: number;
         serious_proposed_at: string | null;
         is_stage4_approved: boolean;
-        user_role: 'sender' | 'receiver';
+        user_role: "sender" | "receiver";
         sender_name: string | null;
         receiver_name: string | null;
         chat_room: {
@@ -48,7 +48,8 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
                             Belum Ada Proses Taaruf
                         </h1>
                         <p className="mt-2 text-sm text-gray-600">
-                            Saat ini kamu belum memiliki sesi taaruf yang sedang berjalan.
+                            Saat ini kamu belum memiliki sesi taaruf yang sedang
+                            berjalan.
                         </p>
                     </div>
                 </div>
@@ -57,7 +58,7 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
     }
 
     const hasUserApprovedStage4 =
-        interest.user_role === 'sender'
+        interest.user_role === "sender"
             ? interest.stage4_approvals.sender
             : interest.stage4_approvals.receiver;
 
@@ -71,13 +72,13 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
                         Status & Progres Taaruf
                     </h1>
                     <p className="mt-1 text-sm text-gray-600">
-                        Pantau perkembangan proses taaruf antara{' '}
+                        Pantau perkembangan proses taaruf antara{" "}
                         <span className="font-medium text-gray-900">
-                            {interest.sender_name ?? 'Calon Pengaju'}
-                        </span>{' '}
-                        dan{' '}
+                            {interest.sender_name ?? "Calon Pengaju"}
+                        </span>{" "}
+                        dan{" "}
                         <span className="font-medium text-gray-900">
-                            {interest.receiver_name ?? 'Calon Penerima'}
+                            {interest.receiver_name ?? "Calon Penerima"}
                         </span>
                         .
                     </p>

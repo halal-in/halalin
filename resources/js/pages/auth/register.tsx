@@ -1,18 +1,18 @@
-import { Form, Head } from '@inertiajs/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { entry } from '@/actions/App/Http/Controllers/PendampingInvitationRedemptionController';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
-import { cn } from '@/lib/utils';
-import { login } from '@/routes';
-import { store } from '@/routes/register';
+import { Form, Head } from "@inertiajs/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { entry } from "@/actions/App/Http/Controllers/PendampingInvitationRedemptionController";
+import InputError from "@/components/input-error";
+import PasswordInput from "@/components/password-input";
+import TextLink from "@/components/text-link";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
+import { cn } from "@/lib/utils";
+import { login } from "@/routes";
+import { store } from "@/routes/register";
 
 type Props = {
     invited?: boolean;
@@ -20,7 +20,7 @@ type Props = {
     policies: Record<string, { version: string; url: string }>;
 };
 
-type RegisterRole = 'user' | 'wali';
+type RegisterRole = "user" | "wali";
 
 const ROLE_OPTIONS: ReadonlyArray<{
     value: RegisterRole;
@@ -28,61 +28,61 @@ const ROLE_OPTIONS: ReadonlyArray<{
     hint: string;
 }> = [
     {
-        value: 'user',
+        value: "user",
         label: "Peserta ta'aruf",
-        hint: 'Mencari calon pasangan untuk menikah (minimal usia 19 tahun).',
+        hint: "Mencari calon pasangan untuk menikah (minimal usia 19 tahun).",
     },
     {
-        value: 'wali',
-        label: 'Pendamping Ta’aruf',
-        hint: 'Orang dewasa terpercaya yang mendampingi peserta (minimal usia 18 tahun).',
+        value: "wali",
+        label: "Pendamping Ta’aruf",
+        hint: "Orang dewasa terpercaya yang mendampingi peserta (minimal usia 18 tahun).",
     },
 ];
 
 const POLICY_COPY: Record<string, { title: string; acknowledgement: string }> =
     {
         terms_of_service: {
-            title: 'Ketentuan Layanan',
-            acknowledgement: 'Saya menyetujui Ketentuan Layanan.',
+            title: "Ketentuan Layanan",
+            acknowledgement: "Saya menyetujui Ketentuan Layanan.",
         },
         privacy_policy: {
-            title: 'Pemberitahuan Privasi',
-            acknowledgement: 'Saya telah membaca Pemberitahuan Privasi.',
+            title: "Pemberitahuan Privasi",
+            acknowledgement: "Saya telah membaca Pemberitahuan Privasi.",
         },
         taaruf_acknowledgement: {
-            title: 'Pernyataan Tujuan Ta’aruf',
+            title: "Pernyataan Tujuan Ta’aruf",
             acknowledgement:
-                'Saya memahami bahwa ta’aruf ditujukan untuk pernikahan.',
+                "Saya memahami bahwa ta’aruf ditujukan untuk pernikahan.",
         },
     };
 
 const REQUIRED_CHARACTERS: Record<string, string> = {
-    lower: 'huruf kecil',
-    upper: 'huruf besar',
-    digit: 'angka',
-    special: 'simbol',
+    lower: "huruf kecil",
+    upper: "huruf besar",
+    digit: "angka",
+    special: "simbol",
 };
 
 function passwordHintFor(passwordRules: string): string {
-    const rules = passwordRules.split(';').map((rule) => rule.trim());
+    const rules = passwordRules.split(";").map((rule) => rule.trim());
     const minimum = rules
-        .find((rule) => rule.startsWith('minlength: '))
+        .find((rule) => rule.startsWith("minlength: "))
         ?.slice(11);
     const maximum = rules
-        .find((rule) => rule.startsWith('maxlength: '))
+        .find((rule) => rule.startsWith("maxlength: "))
         ?.slice(11);
     const characters = Object.entries(REQUIRED_CHARACTERS)
-        .filter(([rule]) => rules.includes('required: ' + rule))
+        .filter(([rule]) => rules.includes("required: " + rule))
         .map(([, label]) => label);
 
     return [
-        minimum && 'Minimal ' + minimum + ' karakter.',
-        maximum && 'Maksimal ' + maximum + ' karakter.',
+        minimum && "Minimal " + minimum + " karakter.",
+        maximum && "Maksimal " + maximum + " karakter.",
         characters.length > 0 &&
-            'Gunakan ' + new Intl.ListFormat('id').format(characters) + '.',
+            "Gunakan " + new Intl.ListFormat("id").format(characters) + ".",
     ]
         .filter(Boolean)
-        .join(' ');
+        .join(" ");
 }
 
 export default function Register({
@@ -90,17 +90,17 @@ export default function Register({
     passwordRules,
     policies,
 }: Props) {
-    const [role, setRole] = useState<RegisterRole>('user');
-    const [registrationIssue, setRegistrationIssue] = useState('');
+    const [role, setRole] = useState<RegisterRole>("user");
+    const [registrationIssue, setRegistrationIssue] = useState("");
     const invitation = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (!invited) return;
         const clearInvitation = () => {
-            if (invitation.current) invitation.current.value = '';
+            if (invitation.current) invitation.current.value = "";
         };
-        window.addEventListener('pagehide', clearInvitation);
-        return () => window.removeEventListener('pagehide', clearInvitation);
+        window.addEventListener("pagehide", clearInvitation);
+        return () => window.removeEventListener("pagehide", clearInvitation);
     }, [invited]);
     const policyEntries = Object.entries(policies);
     const policyVersions = JSON.stringify(
@@ -116,36 +116,36 @@ export default function Register({
             <Head title="Daftar" />
 
             <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
-                {invited ? 'Daftar sebagai Pendamping' : 'Buat akun Zawjan'}
+                {invited ? "Daftar sebagai Pendamping" : "Buat akun Zawjan"}
             </h1>
             <p className="mt-1 text-sm text-[#475569]">
                 {invited
-                    ? 'Gunakan kode undangan dan email tujuan undangan. Setelah mengonfirmasi email, buka kembali tautan undangan atau masukkan kodenya untuk menerima.'
-                    : 'Zawjan memfasilitasi perkenalan dengan tujuan pernikahan bagi peserta berusia 19 tahun ke atas dan pendamping berusia 18 tahun ke atas.'}
+                    ? "Gunakan kode undangan dan email tujuan undangan. Setelah mengonfirmasi email, buka kembali tautan undangan atau masukkan kodenya untuk menerima."
+                    : "Zawjan memfasilitasi perkenalan dengan tujuan pernikahan bagi peserta berusia 19 tahun ke atas dan pendamping berusia 18 tahun ke atas."}
             </p>
 
             <Form
                 {...store.form()}
                 resetOnSuccess={[
-                    'password',
-                    'password_confirmation',
-                    'invitation_code',
+                    "password",
+                    "password_confirmation",
+                    "invitation_code",
                 ]}
-                onStart={invited ? () => setRegistrationIssue('') : undefined}
+                onStart={invited ? () => setRegistrationIssue("") : undefined}
                 onHttpException={
                     invited
                         ? (response) => {
                               if (response.status === 429) {
                                   setRegistrationIssue(
-                                      'Batas percobaan pendaftaran tercapai. Coba lagi beberapa saat lagi.',
+                                      "Batas percobaan pendaftaran tercapai. Coba lagi beberapa saat lagi.",
                                   );
                               } else if (response.status === 503) {
                                   setRegistrationIssue(
-                                      'Pendaftaran sedang tidak tersedia. Coba lagi nanti.',
+                                      "Pendaftaran sedang tidak tersedia. Coba lagi nanti.",
                                   );
                               } else if (response.status === 419) {
                                   setRegistrationIssue(
-                                      'Sesi telah berakhir. Buka kembali halaman pendaftaran untuk melanjutkan.',
+                                      "Sesi telah berakhir. Buka kembali halaman pendaftaran untuk melanjutkan.",
                                   );
                               } else {
                                   return;
@@ -158,7 +158,7 @@ export default function Register({
                     invited
                         ? () => {
                               setRegistrationIssue(
-                                  'Hasil pendaftaran belum dapat dipastikan. Periksa email Anda atau coba masuk sebelum mendaftar kembali.',
+                                  "Hasil pendaftaran belum dapat dipastikan. Periksa email Anda atau coba masuk sebelum mendaftar kembali.",
                               );
                               return false;
                           }
@@ -172,7 +172,7 @@ export default function Register({
                         {registrationIssue && (
                             <p
                                 role="alert"
-                                className="rounded-[12px] border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
                             >
                                 {registrationIssue}
                             </p>
@@ -206,16 +206,16 @@ export default function Register({
                                         )}
                                         aria-describedby={
                                             errors.invitation_code
-                                                ? 'register-invitation-error'
+                                                ? "register-invitation-error"
                                                 : undefined
                                         }
-                                        className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 font-mono text-sm text-[#0F172A]"
+                                        className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 font-mono text-sm text-[#0F172A]"
                                     />
                                     <InputError
                                         id="register-invitation-error"
                                         message={
                                             errors.invitation_code
-                                                ? 'Kode undangan tidak dapat digunakan untuk email ini. Periksa kembali undangan Anda.'
+                                                ? "Kode undangan tidak dapat digunakan untuk email ini. Periksa kembali undangan Anda."
                                                 : undefined
                                         }
                                         role="alert"
@@ -240,10 +240,10 @@ export default function Register({
                                                 <label
                                                     key={option.value}
                                                     className={cn(
-                                                        'flex min-h-[44px] cursor-pointer items-start gap-3 rounded-[12px] border p-3 transition-colors',
+                                                        "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
                                                         selected
-                                                            ? 'border-[#137547] bg-[#E8F5EE]'
-                                                            : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8]',
+                                                            ? "border-[#137547] bg-[#E8F5EE]"
+                                                            : "border-[#CBD5E1] bg-white hover:border-[#94A3B8]",
                                                     )}
                                                 >
                                                     <input
@@ -254,7 +254,7 @@ export default function Register({
                                                         )}
                                                         aria-describedby={
                                                             errors.role
-                                                                ? 'register-role-error'
+                                                                ? "register-role-error"
                                                                 : undefined
                                                         }
                                                         value={option.value}
@@ -306,10 +306,10 @@ export default function Register({
                                     aria-invalid={Boolean(errors.name)}
                                     aria-describedby={
                                         errors.name
-                                            ? 'register-name-error'
+                                            ? "register-name-error"
                                             : undefined
                                     }
-                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                                 />
                                 <InputError
                                     id="register-name-error"
@@ -337,10 +337,10 @@ export default function Register({
                                     aria-invalid={Boolean(errors.email)}
                                     aria-describedby={
                                         errors.email
-                                            ? 'register-email-error'
+                                            ? "register-email-error"
                                             : undefined
                                     }
-                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                                 />
                                 <InputError
                                     id="register-email-error"
@@ -365,19 +365,19 @@ export default function Register({
                                     autoComplete="bday"
                                     aria-describedby={
                                         errors.date_of_birth
-                                            ? 'date_of_birth-hint register-date_of_birth-error'
-                                            : 'date_of_birth-hint'
+                                            ? "date_of_birth-hint register-date_of_birth-error"
+                                            : "date_of_birth-hint"
                                     }
                                     aria-invalid={Boolean(errors.date_of_birth)}
-                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                                 />
                                 <p
                                     id="date_of_birth-hint"
                                     className="text-xs text-[#64748B]"
                                 >
                                     {invited
-                                        ? 'Pendamping minimal 18 tahun. Usia dikonfirmasi saat verifikasi identitas.'
-                                        : 'Peserta minimal 19 tahun dan pendamping minimal 18 tahun. Usia dikonfirmasi saat verifikasi identitas.'}
+                                        ? "Pendamping minimal 18 tahun. Usia dikonfirmasi saat verifikasi identitas."
+                                        : "Peserta minimal 19 tahun dan pendamping minimal 18 tahun. Usia dikonfirmasi saat verifikasi identitas."}
                                 </p>
                                 <InputError
                                     id="register-date_of_birth-error"
@@ -403,15 +403,15 @@ export default function Register({
                                     passwordrules={passwordRules}
                                     aria-describedby={
                                         [
-                                            passwordHint && 'password-hint',
+                                            passwordHint && "password-hint",
                                             errors.password &&
-                                                'register-password-error',
+                                                "register-password-error",
                                         ]
                                             .filter(Boolean)
-                                            .join(' ') || undefined
+                                            .join(" ") || undefined
                                     }
                                     aria-invalid={Boolean(errors.password)}
-                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                                 />
                                 {passwordHint && (
                                     <p
@@ -448,10 +448,10 @@ export default function Register({
                                     )}
                                     aria-describedby={
                                         errors.password_confirmation
-                                            ? 'register-password_confirmation-error'
+                                            ? "register-password_confirmation-error"
                                             : undefined
                                     }
-                                    className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                                 />
                                 <InputError
                                     id="register-password_confirmation-error"
@@ -463,7 +463,7 @@ export default function Register({
 
                             <fieldset
                                 key={policyVersions}
-                                className="flex flex-col gap-3 rounded-[12px] border border-[#E2E8F0] bg-white p-3.5"
+                                className="flex flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3.5"
                             >
                                 <legend className="sr-only">
                                     Persetujuan pendaftaran
@@ -474,13 +474,13 @@ export default function Register({
                                     className="dark:text-red-700"
                                 />
                                 {policyEntries.map(([identifier, policy]) => {
-                                    const name = 'policies.' + identifier;
-                                    const id = 'policy-' + identifier;
+                                    const name = "policies." + identifier;
+                                    const id = "policy-" + identifier;
                                     const copy = POLICY_COPY[identifier];
                                     const title = copy?.title ?? identifier;
-                                    const message = errors[name + '.version']
-                                        ? 'Versi dokumen telah berubah. Baca versi terbaru dan setujui kembali.'
-                                        : (errors[name + '.accepted'] ??
+                                    const message = errors[name + ".version"]
+                                        ? "Versi dokumen telah berubah. Baca versi terbaru dan setujui kembali."
+                                        : (errors[name + ".accepted"] ??
                                           errors[name]);
 
                                     return (
@@ -491,9 +491,9 @@ export default function Register({
                                             <input
                                                 type="hidden"
                                                 name={
-                                                    'policies[' +
+                                                    "policies[" +
                                                     identifier +
-                                                    '][version]'
+                                                    "][version]"
                                                 }
                                                 value={policy.version}
                                             />
@@ -501,9 +501,9 @@ export default function Register({
                                                 <Checkbox
                                                     id={id}
                                                     name={
-                                                        'policies[' +
+                                                        "policies[" +
                                                         identifier +
-                                                        '][accepted]'
+                                                        "][accepted]"
                                                     }
                                                     value="1"
                                                     required
@@ -512,7 +512,7 @@ export default function Register({
                                                     )}
                                                     aria-describedby={
                                                         message
-                                                            ? id + '-error'
+                                                            ? id + "-error"
                                                             : undefined
                                                     }
                                                     className="mt-0.5 size-4 shrink-0 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
@@ -523,18 +523,18 @@ export default function Register({
                                                         className="inline cursor-pointer font-normal"
                                                     >
                                                         {copy?.acknowledgement ??
-                                                            'Saya menyetujui ' +
+                                                            "Saya menyetujui " +
                                                                 title +
-                                                                '.'}
-                                                    </Label>{' '}
+                                                                "."}
+                                                    </Label>{" "}
                                                     <a
                                                         href={policy.url}
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         aria-label={
-                                                            'Baca ' +
+                                                            "Baca " +
                                                             title +
-                                                            ' (tab baru)'
+                                                            " (tab baru)"
                                                         }
                                                         className="font-semibold text-[#137547] underline underline-offset-2 hover:text-[#093721] focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
                                                     >
@@ -543,7 +543,7 @@ export default function Register({
                                                 </div>
                                             </div>
                                             <InputError
-                                                id={id + '-error'}
+                                                id={id + "-error"}
                                                 message={message}
                                                 role="alert"
                                                 className="dark:text-red-700"
@@ -565,7 +565,7 @@ export default function Register({
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
+                            Already have an account?{" "}
                             <TextLink href={login()} tabIndex={6}>
                                 Log in
                             </TextLink>
@@ -578,6 +578,6 @@ export default function Register({
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: "Create an account",
+    description: "Enter your details below to create your account",
 };

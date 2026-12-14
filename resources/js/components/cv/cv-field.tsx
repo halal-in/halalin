@@ -1,19 +1,19 @@
-import { X } from 'lucide-react';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { X } from "lucide-react";
+import InputError from "@/components/input-error";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
-import type { CvFieldDefinition } from '@/types/cv';
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import type { CvFieldDefinition } from "@/types/cv";
 
 type CvFieldProps = {
     fieldId: string;
@@ -35,15 +35,15 @@ export function CvField({
     const controlId = `cv-${fieldId}`;
     const hintId = `${controlId}-hint`;
     const errorId = `${controlId}-error`;
-    const isProfile = field.source === 'profile';
-    const hasLimit = typeof field.max_length === 'number';
+    const isProfile = field.source === "profile";
+    const hasLimit = typeof field.max_length === "number";
     const showCounter = hasLimit && !isProfile;
 
     const hint = buildHint(field, isProfile);
     const describedBy =
         [hint ? hintId : null, error ? errorId : null]
             .filter(Boolean)
-            .join(' ') || undefined;
+            .join(" ") || undefined;
 
     return (
         <div className="space-y-2">
@@ -54,20 +54,20 @@ export function CvField({
                 <Badge
                     variant="outline"
                     className={cn(
-                        'border-transparent text-xs',
+                        "border-transparent text-xs",
                         field.required
-                            ? 'bg-[#EAF1EC] text-[#125B44]'
-                            : 'bg-muted text-muted-foreground',
+                            ? "bg-[#EAF1EC] text-[#125B44]"
+                            : "bg-muted text-muted-foreground",
                     )}
                 >
-                    {field.required ? 'Wajib' : 'Opsional'}
+                    {field.required ? "Wajib" : "Opsional"}
                 </Badge>
             </div>
 
-            {field.kind === 'select' ? (
+            {field.kind === "select" ? (
                 <div className="flex items-center gap-2">
                     <Select
-                        value={value === '' ? undefined : value}
+                        value={value === "" ? undefined : value}
                         onValueChange={onChange}
                         disabled={disabled || isProfile}
                     >
@@ -90,21 +90,21 @@ export function CvField({
                         </SelectContent>
                     </Select>
 
-                    {!field.required && !isProfile && value !== '' && (
+                    {!field.required && !isProfile && value !== "" && (
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon"
                             className="size-11 shrink-0"
                             disabled={disabled}
-                            onClick={() => onChange('')}
+                            onClick={() => onChange("")}
                             aria-label={`Kosongkan ${field.label}`}
                         >
                             <X className="size-4" aria-hidden="true" />
                         </Button>
                     )}
                 </div>
-            ) : field.kind === 'textarea' ? (
+            ) : field.kind === "textarea" ? (
                 <Textarea
                     id={controlId}
                     value={value}
@@ -120,8 +120,8 @@ export function CvField({
                     }
                     rows={5}
                     className={cn(
-                        'min-h-32',
-                        isProfile && 'bg-muted/40 text-foreground',
+                        "min-h-32",
+                        isProfile && "bg-muted/40 text-foreground",
                     )}
                 />
             ) : (
@@ -140,8 +140,8 @@ export function CvField({
                     }
                     autoComplete="off"
                     className={cn(
-                        'h-11',
-                        isProfile && 'bg-muted/40 text-foreground',
+                        "h-11",
+                        isProfile && "bg-muted/40 text-foreground",
                     )}
                 />
             )}
@@ -175,18 +175,18 @@ export function CvField({
 
 function buildHint(field: CvFieldDefinition, isProfile: boolean): string {
     if (isProfile) {
-        return 'Diambil dari profil dan tidak dapat diubah di sini.';
+        return "Diambil dari profil dan tidak dapat diubah di sini.";
     }
 
-    if (field.kind === 'select') {
+    if (field.kind === "select") {
         return field.required
-            ? 'Pilih satu opsi.'
-            : 'Pilih satu opsi atau kosongkan.';
+            ? "Pilih satu opsi."
+            : "Pilih satu opsi atau kosongkan.";
     }
 
-    if (typeof field.max_length === 'number') {
+    if (typeof field.max_length === "number") {
         return `Maksimal ${field.max_length} karakter.`;
     }
 
-    return '';
+    return "";
 }

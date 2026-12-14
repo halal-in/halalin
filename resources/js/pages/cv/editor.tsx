@@ -1,8 +1,8 @@
-import { Head, usePage } from '@inertiajs/react';
-import { ArrowLeft, Eye, LockKeyhole } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Head, usePage } from "@inertiajs/react";
+import { ArrowLeft, Eye, LockKeyhole } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
     accessDenied,
     changedAnswers,
@@ -11,18 +11,18 @@ import {
     trimAnswer,
     validateAnswer,
     writeDraft,
-} from '@/features/cv/draft';
-import type { Answers, DraftPayload } from '@/features/cv/draft';
+} from "@/features/cv/draft";
+import type { Answers, DraftPayload } from "@/features/cv/draft";
 import {
     AnswerText,
     DraftPreview,
     FieldControl,
     SectionProgress,
-} from '@/features/cv/questionnaire';
-import { VisibilitySettings } from '@/features/cv/visibility-settings';
-import { dashboard } from '@/routes';
-import { edit as editProfile } from '@/routes/profile';
-import type { Auth } from '@/types';
+} from "@/features/cv/questionnaire";
+import { VisibilitySettings } from "@/features/cv/visibility-settings";
+import { dashboard } from "@/routes";
+import { edit as editProfile } from "@/routes/profile";
+import type { Auth } from "@/types";
 
 export default function CvEditorPage() {
     const owner = usePage<{ auth: Auth }>().props.auth.user.id;
@@ -89,18 +89,18 @@ function PrivateEditor({ owner }: { owner: number }) {
 
         if (denied) return;
         void checkAccess();
-        document.addEventListener('visibilitychange', onVisibilityChange);
-        window.addEventListener('pagehide', hidePrivateContent);
-        window.addEventListener('pageshow', reloadRestoredPage);
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        window.addEventListener("pagehide", hidePrivateContent);
+        window.addEventListener("pageshow", reloadRestoredPage);
 
         return () => {
             request?.abort();
             document.removeEventListener(
-                'visibilitychange',
+                "visibilitychange",
                 onVisibilityChange,
             );
-            window.removeEventListener('pagehide', hidePrivateContent);
-            window.removeEventListener('pageshow', reloadRestoredPage);
+            window.removeEventListener("pagehide", hidePrivateContent);
+            window.removeEventListener("pageshow", reloadRestoredPage);
         };
     }, [denied, loadAttempt, owner]);
 
@@ -174,7 +174,7 @@ function PrivateEditor({ owner }: { owner: number }) {
 }
 
 const leaveNotice =
-    'Perubahan yang belum tersimpan akan hilang jika Anda meninggalkan halaman ini.';
+    "Perubahan yang belum tersimpan akan hilang jika Anda meninggalkan halaman ini.";
 
 function Editor({
     owner,
@@ -191,9 +191,9 @@ function Editor({
     const [completed, setCompleted] = useState<number[]>([]);
     const [preview, setPreview] = useState(false);
     const [errors, setErrors] = useState<Answers>({});
-    const [notice, setNotice] = useState('');
-    const [pending, setPending] = useState<'save' | 'reload'>();
-    const [recovery, setRecovery] = useState<'conflict' | 'unconfirmed'>();
+    const [notice, setNotice] = useState("");
+    const [pending, setPending] = useState<"save" | "reload">();
+    const [recovery, setRecovery] = useState<"conflict" | "unconfirmed">();
     const [latest, setLatest] = useState<DraftPayload>();
     const busy = useRef(false);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -210,20 +210,20 @@ function Editor({
             event.returnValue = leaveNotice;
         }
         function stopWarning() {
-            window.removeEventListener('beforeunload', warn);
+            window.removeEventListener("beforeunload", warn);
         }
-        window.addEventListener('beforeunload', warn);
-        window.addEventListener('pagehide', stopWarning, { once: true });
+        window.addEventListener("beforeunload", warn);
+        window.addEventListener("pagehide", stopWarning, { once: true });
         return () => {
             stopWarning();
-            window.removeEventListener('pagehide', stopWarning);
+            window.removeEventListener("pagehide", stopWarning);
         };
     }, [dirty]);
 
     useEffect(() => {
         const target =
             focus && !preview
-                ? document.getElementById('cv-' + focus.fieldId)
+                ? document.getElementById("cv-" + focus.fieldId)
                 : heading.current;
         target?.focus();
     }, [focus, preview, step]);
@@ -254,7 +254,7 @@ function Editor({
         setLoaded(payload);
         setAnswers(nextAnswers);
         setErrors({});
-        setNotice('');
+        setNotice("");
         setRecovery(undefined);
         setLatest(undefined);
     }
@@ -262,8 +262,8 @@ function Editor({
     async function save(next = false) {
         if (busy.current || recovery) return;
         busy.current = true;
-        setPending('save');
-        setNotice('');
+        setPending("save");
+        setNotice("");
         setErrors({});
         try {
             const editable = Object.fromEntries(
@@ -271,7 +271,7 @@ function Editor({
                     Object.entries(item.fields)
                         .filter(
                             ([id, field]) =>
-                                field.source === 'answer' &&
+                                field.source === "answer" &&
                                 answers[id] !== undefined,
                         )
                         .map(([id]) => [id, answers[id]]),
@@ -296,7 +296,7 @@ function Editor({
                         changedAnswers(normalized, persisted.draft.answers),
                     ).length > 0
                 ) {
-                    setRecovery('conflict');
+                    setRecovery("conflict");
                     setLatest(persisted);
                     return;
                 }
@@ -315,36 +315,36 @@ function Editor({
                 const fieldErrors: Answers = {};
                 for (const [, item] of sections) {
                     for (const [id, field] of Object.entries(item.fields)) {
-                        if (messages['answers.' + id]?.[0]) {
+                        if (messages["answers." + id]?.[0]) {
                             fieldErrors[id] =
-                                validateAnswer(field, answers[id] ?? '') ??
-                                'Periksa kembali jawaban ini.';
+                                validateAnswer(field, answers[id] ?? "") ??
+                                "Periksa kembali jawaban ini.";
                         }
                     }
                 }
                 showErrors(fieldErrors);
                 setNotice(
                     Object.keys(fieldErrors).length
-                        ? 'Draf gagal disimpan. Periksa jawaban yang ditandai, lalu simpan kembali.'
-                        : 'Draf ditolak. Periksa draf tersimpan sebelum mencoba lagi.',
+                        ? "Draf gagal disimpan. Periksa jawaban yang ditandai, lalu simpan kembali."
+                        : "Draf ditolak. Periksa draf tersimpan sebelum mencoba lagi.",
                 );
                 if (!Object.keys(fieldErrors).length)
-                    setRecovery('unconfirmed');
+                    setRecovery("unconfirmed");
             } else if (response.status === 409) {
-                setRecovery('conflict');
+                setRecovery("conflict");
             } else if (accessDenied(response.status)) {
                 onDenied();
             } else if (response.status === 503) {
                 setNotice(
-                    'Penyimpanan sedang terganggu. Isian Anda masih ada di halaman ini. Coba simpan lagi.',
+                    "Penyimpanan sedang terganggu. Isian Anda masih ada di halaman ini. Coba simpan lagi.",
                 );
             } else {
-                setRecovery('unconfirmed');
+                setRecovery("unconfirmed");
             }
         } catch (error) {
             if (error instanceof DraftReadError && accessDenied(error.status))
                 onDenied();
-            else setRecovery('unconfirmed');
+            else setRecovery("unconfirmed");
         } finally {
             busy.current = false;
             setPending(undefined);
@@ -356,15 +356,15 @@ function Editor({
         const sectionErrors: Answers = {};
         for (const [id, field] of Object.entries(section.fields)) {
             const value =
-                (field.source === 'profile'
+                (field.source === "profile"
                     ? loaded.profile[id]
-                    : answers[id]) ?? '';
+                    : answers[id]) ?? "";
             if (field.required && !trimAnswer(value)) {
                 sectionErrors[id] =
-                    field.source === 'profile'
-                        ? 'Lengkapi data ini di Pengaturan profil untuk melanjutkan.'
-                        : 'Isi jawaban ini untuk melanjutkan.';
-            } else if (field.source === 'answer') {
+                    field.source === "profile"
+                        ? "Lengkapi data ini di Pengaturan profil untuk melanjutkan."
+                        : "Isi jawaban ini untuk melanjutkan.";
+            } else if (field.source === "answer") {
                 const error = validateAnswer(field, value);
                 if (error) sectionErrors[id] = error;
             }
@@ -376,8 +376,8 @@ function Editor({
     async function loadLatest() {
         if (busy.current) return;
         busy.current = true;
-        setPending('reload');
-        setNotice('');
+        setPending("reload");
+        setNotice("");
         try {
             setLatest(await readDraft(owner));
         } catch (error) {
@@ -385,7 +385,7 @@ function Editor({
                 onDenied();
             else
                 setNotice(
-                    'Draf tersimpan belum dapat dimuat. Periksa koneksi dan coba lagi.',
+                    "Draf tersimpan belum dapat dimuat. Periksa koneksi dan coba lagi.",
                 );
         } finally {
             busy.current = false;
@@ -396,7 +396,7 @@ function Editor({
     const reviewEdits = latest
         ? Object.keys(edits).filter(
               (id) =>
-                  trimAnswer(edits[id]) !== (latest.draft.answers[id] ?? ''),
+                  trimAnswer(edits[id]) !== (latest.draft.answers[id] ?? ""),
           )
         : [];
 
@@ -410,15 +410,15 @@ function Editor({
         setCompleted([]);
         setNotice(
             keepEdits
-                ? 'Periksa perubahan Anda, lalu pilih Simpan draf untuk menyimpannya.'
-                : '',
+                ? "Periksa perubahan Anda, lalu pilih Simpan draf untuk menyimpannya."
+                : "",
         );
     }
 
     return (
         <div className="space-y-4">
             <SectionProgress
-                titles={[...sections.map(([, item]) => item.title), 'Tinjau']}
+                titles={[...sections.map(([, item]) => item.title), "Tinjau"]}
                 current={preview ? sections.length : step}
                 completed={completed}
             />
@@ -432,14 +432,14 @@ function Editor({
                                 className="text-xl font-semibold"
                             >
                                 {preview
-                                    ? 'Pratinjau draf pribadi'
+                                    ? "Pratinjau draf pribadi"
                                     : section.title}
                             </h2>
                             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                                 <LockKeyhole
                                     className="size-4 shrink-0"
                                     aria-hidden
-                                />{' '}
+                                />{" "}
                                 Hanya Anda yang dapat melihat draf ini.
                             </p>
                         </div>
@@ -471,9 +471,9 @@ function Editor({
                     {recovery && (
                         <div className="space-y-3 rounded-lg border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
                             <p role="alert">
-                                {recovery === 'conflict'
-                                    ? 'Draf di penyimpanan telah berubah. Perubahan Anda masih ada di halaman ini.'
-                                    : 'Hasil penyimpanan belum dapat dipastikan. Periksa draf tersimpan sebelum menyimpan lagi.'}
+                                {recovery === "conflict"
+                                    ? "Draf di penyimpanan telah berubah. Perubahan Anda masih ada di halaman ini."
+                                    : "Hasil penyimpanan belum dapat dipastikan. Periksa draf tersimpan sebelum menyimpan lagi."}
                             </p>
                             {!latest ? (
                                 <Button
@@ -481,9 +481,9 @@ function Editor({
                                     disabled={Boolean(pending)}
                                     onClick={() => void loadLatest()}
                                 >
-                                    {pending === 'reload'
-                                        ? 'Memuat…'
-                                        : 'Periksa draf tersimpan'}
+                                    {pending === "reload"
+                                        ? "Memuat…"
+                                        : "Periksa draf tersimpan"}
                                 </Button>
                             ) : (
                                 <>
@@ -517,12 +517,12 @@ function Editor({
                                                                 {field.label}
                                                             </dt>
                                                             <dd>
-                                                                Tersimpan{' '}
+                                                                Tersimpan{" "}
                                                                 <span
                                                                     aria-hidden
                                                                 >
                                                                     ·
-                                                                </span>{' '}
+                                                                </span>{" "}
                                                                 <AnswerText
                                                                     value={
                                                                         latest
@@ -534,12 +534,12 @@ function Editor({
                                                                 />
                                                             </dd>
                                                             <dd>
-                                                                Isian Anda{' '}
+                                                                Isian Anda{" "}
                                                                 <span
                                                                     aria-hidden
                                                                 >
                                                                     ·
-                                                                </span>{' '}
+                                                                </span>{" "}
                                                                 <AnswerText
                                                                     value={
                                                                         edits[
@@ -555,8 +555,8 @@ function Editor({
                                     ) : (
                                         <p>
                                             {dirty
-                                                ? 'Draf tersimpan sudah memuat perubahan Anda.'
-                                                : 'Draf tersimpan siap dimuat.'}
+                                                ? "Draf tersimpan sudah memuat perubahan Anda."
+                                                : "Draf tersimpan siap dimuat."}
                                         </p>
                                     )}
                                     <div className="flex flex-wrap gap-2">
@@ -582,10 +582,10 @@ function Editor({
                         <>
                             <p role="status" className="text-sm font-medium">
                                 {dirty
-                                    ? 'Pratinjau memuat perubahan yang belum tersimpan.'
+                                    ? "Pratinjau memuat perubahan yang belum tersimpan."
                                     : loaded.draft.updated_at
-                                      ? 'Pratinjau menampilkan draf tersimpan.'
-                                      : 'Belum ada draf tersimpan.'}
+                                      ? "Pratinjau menampilkan draf tersimpan."
+                                      : "Belum ada draf tersimpan."}
                             </p>
                             <DraftPreview
                                 sections={sections}
@@ -608,9 +608,9 @@ function Editor({
                                         id={id}
                                         field={field}
                                         value={
-                                            (field.source === 'profile'
+                                            (field.source === "profile"
                                                 ? loaded.profile[id]
-                                                : answers[id]) ?? ''
+                                                : answers[id]) ?? ""
                                         }
                                         error={errors[id]}
                                         disabled={Boolean(pending || latest)}
@@ -626,14 +626,14 @@ function Editor({
                                             }));
                                             setErrors((current) => ({
                                                 ...current,
-                                                [id]: '',
+                                                [id]: "",
                                             }));
                                         }}
                                     />
                                 ),
                             )}
                             {Object.values(section.fields).some(
-                                (field) => field.source === 'profile',
+                                (field) => field.source === "profile",
                             ) && (
                                 <a
                                     className="inline-block text-sm font-medium text-emerald-900 underline underline-offset-4 dark:text-emerald-200"
@@ -650,15 +650,15 @@ function Editor({
                         aria-live="polite"
                         className="text-xs text-muted-foreground"
                     >
-                        {pending === 'save'
-                            ? 'Menyimpan…'
+                        {pending === "save"
+                            ? "Menyimpan…"
                             : recovery
-                              ? 'Penyimpanan perlu diperiksa'
+                              ? "Penyimpanan perlu diperiksa"
                               : dirty
-                                ? 'Perubahan belum tersimpan'
+                                ? "Perubahan belum tersimpan"
                                 : loaded.draft.updated_at
-                                  ? 'Draf tersimpan'
-                                  : 'Draf belum disimpan'}
+                                  ? "Draf tersimpan"
+                                  : "Draf belum disimpan"}
                     </p>
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         {preview ? (
@@ -694,8 +694,8 @@ function Editor({
                                 className="bg-emerald-800 text-white hover:bg-emerald-900 dark:bg-emerald-200 dark:text-emerald-950 dark:hover:bg-emerald-300"
                             >
                                 {step === sections.length - 1
-                                    ? 'Tinjau'
-                                    : 'Bagian berikutnya'}
+                                    ? "Tinjau"
+                                    : "Bagian berikutnya"}
                             </Button>
                         )}
                     </div>

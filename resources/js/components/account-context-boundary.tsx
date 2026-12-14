@@ -1,20 +1,20 @@
-import type { HttpExceptionResponse, Page } from '@inertiajs/core';
-import { usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import type { HttpExceptionResponse, Page } from "@inertiajs/core";
+import { usePage } from "@inertiajs/react";
+import type { ReactNode } from "react";
 import {
     createContext,
     useContext,
     useLayoutEffect,
     useRef,
     useState,
-} from 'react';
-import AlertError from '@/components/alert-error';
-import type { Auth } from '@/types';
+} from "react";
+import AlertError from "@/components/alert-error";
+import type { Auth } from "@/types";
 
 type AccountContext = {
     isCurrent: (page?: Page) => boolean;
     visitOptions: {
-        headers: { 'X-Account-Context': string };
+        headers: { "X-Account-Context": string };
         onBefore: () => boolean;
         onHttpException: (response: HttpExceptionResponse) => false | undefined;
     };
@@ -28,9 +28,9 @@ function isAccountConflict({ status, data }: HttpExceptionResponse): boolean {
     }
 
     try {
-        const body = typeof data === 'string' ? JSON.parse(data) : data;
+        const body = typeof data === "string" ? JSON.parse(data) : data;
 
-        return body?.code === 'account_context_changed';
+        return body?.code === "account_context_changed";
     } catch {
         return false;
     }
@@ -76,7 +76,7 @@ export default function AccountContextBoundary({
                 return active.current;
             },
             visitOptions: {
-                headers: { 'X-Account-Context': String(owner) },
+                headers: { "X-Account-Context": String(owner) },
                 onBefore: () => active.current,
                 onHttpException: (response) => {
                     if (!active.current) {
@@ -96,7 +96,7 @@ export default function AccountContextBoundary({
         return (
             <AlertError
                 title="Akun aktif telah berubah."
-                errors={['Buka kembali halaman ini untuk melanjutkan.']}
+                errors={["Buka kembali halaman ini untuk melanjutkan."]}
             />
         );
     }
@@ -107,7 +107,7 @@ export default function AccountContextBoundary({
 export function useAccountContext() {
     const context = useContext(Context);
     if (!context) {
-        throw new Error('An account context boundary is required.');
+        throw new Error("An account context boundary is required.");
     }
 
     return context;

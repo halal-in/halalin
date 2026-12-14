@@ -1,7 +1,7 @@
-import { Head } from '@inertiajs/react';
-import { useState } from 'react';
-import { CvEditor } from '@/components/cv/cv-editor';
-import type { CvAnswers, CvOwnerPageProps } from '@/types/cv';
+import { Head } from "@inertiajs/react";
+import { useState } from "react";
+import { CvEditor } from "@/components/cv/cv-editor";
+import type { CvAnswers, CvOwnerPageProps } from "@/types/cv";
 
 export default function CvEdit({ schema, profile, draft }: CvOwnerPageProps) {
     const [answers, setAnswers] = useState<CvAnswers>(() => ({
@@ -12,7 +12,7 @@ export default function CvEdit({ schema, profile, draft }: CvOwnerPageProps) {
         setAnswers((current) => {
             const next = { ...current };
 
-            if (value === '') {
+            if (value === "") {
                 delete next[fieldId];
             } else {
                 next[fieldId] = value;

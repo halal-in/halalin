@@ -1,19 +1,19 @@
-import { Form, Head, router } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { Form, Head, router } from "@inertiajs/react";
+import { ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
     assignments,
     management,
-} from '@/actions/App/Http/Controllers/PendampingAssociationController';
+} from "@/actions/App/Http/Controllers/PendampingAssociationController";
 import {
     entry,
     store,
-} from '@/actions/App/Http/Controllers/PendampingInvitationRedemptionController';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { logout, register } from '@/routes';
+} from "@/actions/App/Http/Controllers/PendampingInvitationRedemptionController";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { logout, register } from "@/routes";
 
 declare global {
     interface Window {
@@ -21,23 +21,23 @@ declare global {
     }
 }
 
-type RecipientState = 'guest' | 'unconfirmed' | 'ineligible' | 'ready';
+type RecipientState = "guest" | "unconfirmed" | "ineligible" | "ready";
 
 type Result =
-    | { status: 'accepted' }
-    | { status: 'account-changed' }
-    | { status: 'unknown'; assignmentsChanged: boolean }
-    | { status: 'sign-in' | 'reload' }
-    | { status: 'error'; message: string; field?: boolean };
+    | { status: "accepted" }
+    | { status: "account-changed" }
+    | { status: "unknown"; assignmentsChanged: boolean }
+    | { status: "sign-in" | "reload" }
+    | { status: "error"; message: string; field?: boolean };
 
 const recovery =
-    'Buka kembali tautan asli dari email undangan atau masukkan kode yang dibagikan kepada Anda.';
+    "Buka kembali tautan asli dari email undangan atau masukkan kode yang dibagikan kepada Anda.";
 const unavailable =
-    'Undangan ini tidak dapat digunakan oleh akun Anda. Periksa kode dan pastikan Anda masuk dengan email yang diundang.';
-const accountHeader = 'X-Pendamping-Redemption-Account';
-const contextMismatch = 'account_context_changed';
+    "Undangan ini tidak dapat digunakan oleh akun Anda. Periksa kode dan pastikan Anda masuk dengan email yang diundang.";
+const accountHeader = "X-Pendamping-Redemption-Account";
+const contextMismatch = "account_context_changed";
 
-function continuation(step: 'sign-in' | 'confirm-email') {
+function continuation(step: "sign-in" | "confirm-email") {
     return entry.url({ query: { continue: step } });
 }
 
@@ -45,8 +45,8 @@ function accountChanged(response: Response, payload: unknown): boolean {
     return (
         response.status === 409 &&
         payload !== null &&
-        typeof payload === 'object' &&
-        'code' in payload &&
+        typeof payload === "object" &&
+        "code" in payload &&
         payload.code === contextMismatch
     );
 }
@@ -58,15 +58,15 @@ async function readAssignmentIds(
     try {
         const response = await fetch(assignments.url(), {
             headers: {
-                Accept: 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
+                Accept: "application/json",
+                "X-Requested-With": "XMLHttpRequest",
                 [accountHeader]: accountContext,
             },
-            mode: 'same-origin',
-            credentials: 'same-origin',
-            redirect: 'error',
-            cache: 'no-store',
-            referrerPolicy: 'no-referrer',
+            mode: "same-origin",
+            credentials: "same-origin",
+            redirect: "error",
+            cache: "no-store",
+            referrerPolicy: "no-referrer",
             signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
         });
         if (!response.ok && response.status !== 409) return null;
@@ -75,8 +75,8 @@ async function readAssignmentIds(
         if (
             !response.ok ||
             !data ||
-            typeof data !== 'object' ||
-            !('assignments' in data) ||
+            typeof data !== "object" ||
+            !("assignments" in data) ||
             !Array.isArray(data.assignments)
         ) {
             return null;
@@ -85,9 +85,9 @@ async function readAssignmentIds(
         return new Set(
             data.assignments.flatMap((item: unknown) =>
                 item !== null &&
-                typeof item === 'object' &&
-                'assignment_id' in item &&
-                typeof item.assignment_id === 'number'
+                typeof item === "object" &&
+                "assignment_id" in item &&
+                typeof item.assignment_id === "number"
                     ? [item.assignment_id]
                     : [],
             ),
@@ -100,46 +100,46 @@ async function readAssignmentIds(
 function acceptanceError(response: Response, malformed: boolean): Result {
     switch (response.status) {
         case 401:
-            return { status: 'sign-in' };
+            return { status: "sign-in" };
         case 419:
-            return { status: 'reload' };
+            return { status: "reload" };
         case 403:
             return {
-                status: 'error',
+                status: "error",
                 message:
-                    'Akun ini tidak dapat menerima undangan Pendamping. Periksa peran dan konfirmasi email, lalu buka kembali undangan dengan akun yang dituju.',
+                    "Akun ini tidak dapat menerima undangan Pendamping. Periksa peran dan konfirmasi email, lalu buka kembali undangan dengan akun yang dituju.",
             };
         case 409:
             return {
-                status: 'error',
+                status: "error",
                 message:
-                    'Kapasitas pendampingan akun ini sudah penuh. Penugasan yang sudah ada tetap berlaku.',
+                    "Kapasitas pendampingan akun ini sudah penuh. Penugasan yang sudah ada tetap berlaku.",
             };
         case 422:
             return {
-                status: 'error',
+                status: "error",
                 message: malformed
-                    ? 'Masukkan 32 karakter sesuai kode pada undangan.'
+                    ? "Masukkan 32 karakter sesuai kode pada undangan."
                     : unavailable,
                 field: true,
             };
         case 429: {
-            const seconds = Number(response.headers.get('Retry-After'));
+            const seconds = Number(response.headers.get("Retry-After"));
             return {
-                status: 'error',
+                status: "error",
                 message:
                     seconds > 0
-                        ? 'Batas percobaan tercapai. Coba lagi dalam ' +
+                        ? "Batas percobaan tercapai. Coba lagi dalam " +
                           seconds +
-                          ' detik.'
-                        : 'Batas percobaan tercapai. Coba lagi beberapa saat lagi.',
+                          " detik."
+                        : "Batas percobaan tercapai. Coba lagi beberapa saat lagi.",
             };
         }
         default:
             return {
-                status: 'error',
+                status: "error",
                 message:
-                    'Undangan belum dapat diterima. Penugasan yang sudah ada tetap berlaku. Coba lagi nanti.',
+                    "Undangan belum dapat diterima. Penugasan yang sudah ada tetap berlaku. Coba lagi nanti.",
             };
     }
 }
@@ -154,7 +154,7 @@ export default function RedeemInvitation({
     canRegister: boolean;
 }) {
     const [accountContext] = useState(recipientAccountContext);
-    const [code, setCode] = useState('');
+    const [code, setCode] = useState("");
     const [pending, setPending] = useState(false);
     const [result, setResult] = useState<Result | null>(null);
     const request = useRef<AbortController | null>(null);
@@ -167,7 +167,7 @@ export default function RedeemInvitation({
             if (!fragment) return;
             history.replaceState(
                 history.state,
-                '',
+                "",
                 location.pathname + location.search,
             );
             const match = /^#code=([0-9a-f]{32})$/.exec(fragment);
@@ -184,27 +184,27 @@ export default function RedeemInvitation({
         function hide() {
             request.current?.abort();
             request.current = null;
-            flushSync(() => setCode(''));
+            flushSync(() => setCode(""));
         }
 
         function show(event: PageTransitionEvent) {
             if (event.persisted) location.reload();
         }
 
-        window.addEventListener('hashchange', receiveFragment);
-        window.addEventListener('pagehide', hide);
-        window.addEventListener('pageshow', show);
+        window.addEventListener("hashchange", receiveFragment);
+        window.addEventListener("pagehide", hide);
+        window.addEventListener("pageshow", show);
         return () => {
-            window.removeEventListener('hashchange', receiveFragment);
-            window.removeEventListener('pagehide', hide);
-            window.removeEventListener('pageshow', show);
+            window.removeEventListener("hashchange", receiveFragment);
+            window.removeEventListener("pagehide", hide);
+            window.removeEventListener("pageshow", show);
             request.current?.abort();
             request.current = null;
         };
     }, []);
 
     useEffect(() => {
-        if (result?.status === 'error' && result.field) {
+        if (result?.status === "error" && result.field) {
             codeField.current?.focus();
         }
     }, [result]);
@@ -214,7 +214,7 @@ export default function RedeemInvitation({
         if (
             request.current ||
             staleAccount.current ||
-            recipientState !== 'ready' ||
+            recipientState !== "ready" ||
             !accountContext
         )
             return;
@@ -228,13 +228,13 @@ export default function RedeemInvitation({
 
         function invalidateAccountContext() {
             staleAccount.current = true;
-            setCode('');
-            setResult({ status: 'account-changed' });
+            setCode("");
+            setResult({ status: "account-changed" });
         }
 
         const before = await readAssignmentIds(expectedAccount, signal);
         async function reconcile() {
-            setCode('');
+            setCode("");
             const current = await readAssignmentIds(expectedAccount, signal);
             if (signal.aborted) return;
             if (current === contextMismatch) {
@@ -242,7 +242,7 @@ export default function RedeemInvitation({
                 return;
             }
             setResult({
-                status: 'unknown',
+                status: "unknown",
                 assignmentsChanged:
                     before instanceof Set &&
                     current !== null &&
@@ -257,18 +257,18 @@ export default function RedeemInvitation({
                 return;
             }
             const headers = new Headers({
-                Accept: 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'Content-Type': 'application/json',
+                Accept: "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+                "Content-Type": "application/json",
                 [accountHeader]: expectedAccount,
             });
             const cookie = document.cookie
-                .split('; ')
-                .find((value) => value.startsWith('XSRF-TOKEN='));
+                .split("; ")
+                .find((value) => value.startsWith("XSRF-TOKEN="));
             if (cookie) {
                 headers.set(
-                    'X-XSRF-TOKEN',
-                    decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)),
+                    "X-XSRF-TOKEN",
+                    decodeURIComponent(cookie.slice("XSRF-TOKEN=".length)),
                 );
             }
 
@@ -276,46 +276,46 @@ export default function RedeemInvitation({
                 method: store().method,
                 headers,
                 body: JSON.stringify({ code: credential }),
-                mode: 'same-origin',
-                credentials: 'same-origin',
-                cache: 'no-store',
-                redirect: 'error',
-                referrerPolicy: 'no-referrer',
+                mode: "same-origin",
+                credentials: "same-origin",
+                cache: "no-store",
+                redirect: "error",
+                referrerPolicy: "no-referrer",
                 signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
             });
             const data: unknown = await response.json().catch(() => null);
-            const payload = data && typeof data === 'object' ? data : null;
+            const payload = data && typeof data === "object" ? data : null;
             if (signal.aborted) return;
             if (accountChanged(response, payload)) {
                 invalidateAccountContext();
             } else if (
                 response.status === 201 &&
                 payload &&
-                'status' in payload &&
-                payload.status === 'pending_eligibility' &&
-                'assignment_id' in payload &&
+                "status" in payload &&
+                payload.status === "pending_eligibility" &&
+                "assignment_id" in payload &&
                 Number.isInteger(payload.assignment_id)
             ) {
-                setCode('');
-                setResult({ status: 'accepted' });
+                setCode("");
+                setResult({ status: "accepted" });
             } else if (
                 [401, 403, 409, 419, 422, 429].includes(response.status) ||
                 (response.status === 503 &&
                     payload &&
-                    'message' in payload &&
+                    "message" in payload &&
                     payload.message ===
-                        'The invitation could not be accepted. Try again.')
+                        "The invitation could not be accepted. Try again.")
             ) {
                 const errors =
-                    payload && 'errors' in payload ? payload.errors : null;
+                    payload && "errors" in payload ? payload.errors : null;
                 const malformed = Boolean(
-                    errors && typeof errors === 'object' && 'code' in errors,
+                    errors && typeof errors === "object" && "code" in errors,
                 );
                 if (
                     [401, 403, 419].includes(response.status) ||
                     (response.status === 422 && !malformed)
                 ) {
-                    setCode('');
+                    setCode("");
                 }
                 setResult(acceptanceError(response, malformed));
             } else {
@@ -331,13 +331,13 @@ export default function RedeemInvitation({
         }
     }
 
-    const inputError = result?.status === 'error' && result.field;
+    const inputError = result?.status === "error" && result.field;
     const canAccept =
-        recipientState === 'ready' &&
+        recipientState === "ready" &&
         Boolean(accountContext) &&
-        (result === null || result.status === 'error');
+        (result === null || result.status === "error");
     const primary =
-        'w-full bg-emerald-700 text-white hover:bg-emerald-800 sm:w-fit';
+        "w-full bg-emerald-700 text-white hover:bg-emerald-800 sm:w-fit";
 
     return (
         <main className="min-h-dvh bg-background text-foreground">
@@ -370,7 +370,7 @@ export default function RedeemInvitation({
                 </aside>
 
                 <div className="space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-6">
-                    {recipientState === 'guest' && (
+                    {recipientState === "guest" && (
                         <>
                             <h2 className="font-semibold">
                                 Masuk untuk menerima undangan
@@ -401,7 +401,7 @@ export default function RedeemInvitation({
                             )}
                             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                                 <Button asChild className={primary}>
-                                    <a href={continuation('sign-in')}>Masuk</a>
+                                    <a href={continuation("sign-in")}>Masuk</a>
                                 </Button>
                                 {canRegister && (
                                     <Button asChild variant="outline">
@@ -426,7 +426,7 @@ export default function RedeemInvitation({
                         </>
                     )}
 
-                    {recipientState === 'unconfirmed' && (
+                    {recipientState === "unconfirmed" && (
                         <>
                             <h2 className="font-semibold">
                                 Konfirmasi email Anda
@@ -436,14 +436,14 @@ export default function RedeemInvitation({
                                 undangan. {recovery}
                             </p>
                             <Button asChild className={primary}>
-                                <a href={continuation('confirm-email')}>
+                                <a href={continuation("confirm-email")}>
                                     Buka konfirmasi email
                                 </a>
                             </Button>
                         </>
                     )}
 
-                    {recipientState === 'ineligible' && (
+                    {recipientState === "ineligible" && (
                         <>
                             <h2 className="font-semibold">
                                 Akun ini tidak dapat menerima undangan
@@ -476,8 +476,8 @@ export default function RedeemInvitation({
                                     aria-invalid={Boolean(inputError)}
                                     aria-describedby={
                                         inputError
-                                            ? 'code-hint acceptance-error'
-                                            : 'code-hint'
+                                            ? "code-hint acceptance-error"
+                                            : "code-hint"
                                     }
                                     className="font-mono text-xs sm:text-sm"
                                     onChange={(event) => {
@@ -493,7 +493,7 @@ export default function RedeemInvitation({
                                     email Anda.
                                 </p>
                             </div>
-                            {result?.status === 'error' && (
+                            {result?.status === "error" && (
                                 <p
                                     id="acceptance-error"
                                     role="alert"
@@ -508,17 +508,17 @@ export default function RedeemInvitation({
                                 className={primary}
                             >
                                 {pending
-                                    ? 'Memeriksa undangan…'
-                                    : 'Terima undangan'}
+                                    ? "Memeriksa undangan…"
+                                    : "Terima undangan"}
                             </Button>
                         </form>
                     )}
 
-                    {result?.status === 'accepted' && (
+                    {result?.status === "accepted" && (
                         <div role="status" className="space-y-2">
                             <h2 className="font-semibold">Undangan diterima</h2>
                             <p className="text-sm">
-                                Penugasan Anda berstatus{' '}
+                                Penugasan Anda berstatus{" "}
                                 <strong>menunggu kelayakan</strong>. Akses ke CV
                                 terlindungi, kasus, dan percakapan belum
                                 diberikan.
@@ -526,7 +526,7 @@ export default function RedeemInvitation({
                         </div>
                     )}
 
-                    {result?.status === 'account-changed' && (
+                    {result?.status === "account-changed" && (
                         <div role="alert" className="space-y-3 text-sm">
                             <h2 className="font-semibold">
                                 Sesi akun telah berubah.
@@ -541,7 +541,7 @@ export default function RedeemInvitation({
                         </div>
                     )}
 
-                    {result?.status === 'unknown' && (
+                    {result?.status === "unknown" && (
                         <div role="alert" className="space-y-2 text-sm">
                             <h2 className="font-semibold">
                                 Hasil penerimaan belum dapat dipastikan
@@ -560,8 +560,8 @@ export default function RedeemInvitation({
                         </div>
                     )}
 
-                    {(result?.status === 'sign-in' ||
-                        result?.status === 'reload') && (
+                    {(result?.status === "sign-in" ||
+                        result?.status === "reload") && (
                         <div className="space-y-3">
                             <p role="alert" className="text-sm">
                                 Sesi Anda perlu diperbarui. {recovery}
@@ -569,8 +569,8 @@ export default function RedeemInvitation({
                             <Button asChild variant="outline">
                                 <a
                                     href={
-                                        result.status === 'sign-in'
-                                            ? continuation('sign-in')
+                                        result.status === "sign-in"
+                                            ? continuation("sign-in")
                                             : entry.url()
                                     }
                                 >
@@ -581,9 +581,9 @@ export default function RedeemInvitation({
                     )}
                 </div>
 
-                {recipientState === 'ready' &&
-                    result?.status !== 'account-changed' &&
-                    result?.status !== 'sign-in' && (
+                {recipientState === "ready" &&
+                    result?.status !== "account-changed" &&
+                    result?.status !== "sign-in" && (
                         <Button asChild variant="outline" className="w-fit">
                             <a href={management.url()}>
                                 Lihat peserta dampingan
@@ -591,12 +591,12 @@ export default function RedeemInvitation({
                         </Button>
                     )}
 
-                {recipientState !== 'guest' && result?.status !== 'sign-in' && (
+                {recipientState !== "guest" && result?.status !== "sign-in" && (
                     <Form
                         {...logout.form()}
                         onBefore={() => {
                             router.flushAll();
-                            setCode('');
+                            setCode("");
                         }}
                     >
                         <Button type="submit" variant="outline">

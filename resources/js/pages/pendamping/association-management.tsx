@@ -1,32 +1,32 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, UserRoundCheck, UsersRound } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { management } from '@/actions/App/Http/Controllers/PendampingAssociationController';
-import { manage } from '@/actions/App/Http/Controllers/PendampingInvitationController';
-import { entry } from '@/actions/App/Http/Controllers/PendampingInvitationRedemptionController';
-import { edit } from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import { Button } from '@/components/ui/button';
+import { Head, Link } from "@inertiajs/react";
+import { ArrowLeft, UserRoundCheck, UsersRound } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { management } from "@/actions/App/Http/Controllers/PendampingAssociationController";
+import { manage } from "@/actions/App/Http/Controllers/PendampingInvitationController";
+import { entry } from "@/actions/App/Http/Controllers/PendampingInvitationRedemptionController";
+import { edit } from "@/actions/App/Http/Controllers/Settings/ProfileController";
+import { Button } from "@/components/ui/button";
 import {
     readAssociation,
     type AssociationRead,
     type Mode,
-} from './association-api';
+} from "./association-api";
 
-type View = AssociationRead | { status: 'loading' };
+type View = AssociationRead | { status: "loading" };
 
-const dateFormat = new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Jakarta',
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
 });
 
 const card =
-    'rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xs sm:p-6';
-const button = 'w-full bg-emerald-700 text-white hover:bg-emerald-800 sm:w-fit';
+    "rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xs sm:p-6";
+const button = "w-full bg-emerald-700 text-white hover:bg-emerald-800 sm:w-fit";
 
 function AssignmentRow({
     name,
@@ -42,13 +42,13 @@ function AssignmentRow({
             </span>
             <div className="min-w-0 flex-1 space-y-2">
                 <p className="font-semibold wrap-anywhere">
-                    {name ?? 'Nama tidak tersedia'}
+                    {name ?? "Nama tidak tersedia"}
                 </p>
                 <p className="w-fit rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100">
                     Menunggu kelayakan
                 </p>
                 <p className="text-sm text-muted-foreground">
-                    Diterima{' '}
+                    Diterima{" "}
                     <time dateTime={acceptedAt}>
                         {dateFormat.format(new Date(acceptedAt))} WIB
                     </time>
@@ -66,7 +66,7 @@ export default function AssociationManagement({
     accountContext: string;
 }) {
     const [openingAccount] = useState(accountContext);
-    const [view, setView] = useState<View>({ status: 'loading' });
+    const [view, setView] = useState<View>({ status: "loading" });
     const pending = useRef<AbortController | null>(null);
     const accessChanged = useRef(false);
 
@@ -74,7 +74,7 @@ export default function AssociationManagement({
         if (pending.current || accessChanged.current) return;
         const controller = new AbortController();
         pending.current = controller;
-        setView({ status: 'loading' });
+        setView({ status: "loading" });
         const result = await readAssociation(
             mode,
             openingAccount,
@@ -84,9 +84,9 @@ export default function AssociationManagement({
 
         pending.current = null;
         accessChanged.current =
-            result.status === 'account-changed' ||
-            result.status === 'signed-out' ||
-            result.status === 'forbidden';
+            result.status === "account-changed" ||
+            result.status === "signed-out" ||
+            result.status === "forbidden";
         setView(result);
     }, [mode, openingAccount]);
 
@@ -97,17 +97,17 @@ export default function AssociationManagement({
         }
 
         function syncVisibility() {
-            if (document.visibilityState === 'visible') {
+            if (document.visibilityState === "visible") {
                 void load();
             } else {
                 cancel();
-                if (!accessChanged.current) setView({ status: 'loading' });
+                if (!accessChanged.current) setView({ status: "loading" });
             }
         }
 
         function hide() {
             cancel();
-            flushSync(() => setView({ status: 'loading' }));
+            flushSync(() => setView({ status: "loading" }));
         }
 
         function show(event: PageTransitionEvent) {
@@ -115,21 +115,21 @@ export default function AssociationManagement({
         }
 
         syncVisibility();
-        document.addEventListener('visibilitychange', syncVisibility);
-        window.addEventListener('focus', syncVisibility);
-        window.addEventListener('pagehide', hide);
-        window.addEventListener('pageshow', show);
+        document.addEventListener("visibilitychange", syncVisibility);
+        window.addEventListener("focus", syncVisibility);
+        window.addEventListener("pagehide", hide);
+        window.addEventListener("pageshow", show);
         return () => {
             cancel();
-            document.removeEventListener('visibilitychange', syncVisibility);
-            window.removeEventListener('focus', syncVisibility);
-            window.removeEventListener('pagehide', hide);
-            window.removeEventListener('pageshow', show);
+            document.removeEventListener("visibilitychange", syncVisibility);
+            window.removeEventListener("focus", syncVisibility);
+            window.removeEventListener("pagehide", hide);
+            window.removeEventListener("pageshow", show);
         };
     }, [load]);
 
-    const participant = mode === 'participant';
-    const title = participant ? 'Pendamping saya' : 'Peserta dampingan';
+    const participant = mode === "participant";
+    const title = participant ? "Pendamping saya" : "Peserta dampingan";
 
     return (
         <main className="min-h-dvh bg-background text-foreground">
@@ -148,18 +148,18 @@ export default function AssociationManagement({
                     </h1>
                     <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                         {participant
-                            ? 'Lihat status penugasan Pendamping Ta’aruf Anda.'
-                            : 'Lihat peserta yang memilih Anda dan kapasitas pendampingan.'}
+                            ? "Lihat status penugasan Pendamping Ta’aruf Anda."
+                            : "Lihat peserta yang memilih Anda dan kapasitas pendampingan."}
                     </p>
                 </header>
 
-                {view.status === 'loading' && (
+                {view.status === "loading" && (
                     <p className={card} role="status">
                         Memuat penugasan…
                     </p>
                 )}
 
-                {view.status === 'participant' && (
+                {view.status === "participant" && (
                     <section
                         className={card}
                         aria-label="Penugasan Pendamping Ta’aruf"
@@ -183,7 +183,7 @@ export default function AssociationManagement({
                     </section>
                 )}
 
-                {view.status === 'pendamping' && (
+                {view.status === "pendamping" && (
                     <>
                         <section
                             className={card}
@@ -202,9 +202,9 @@ export default function AssociationManagement({
                             <dl className="mt-4 grid grid-cols-3 gap-2">
                                 {(
                                     [
-                                        ['Terpakai', view.capacity.used],
-                                        ['Tersedia', view.capacity.available],
-                                        ['Batas', view.capacity.limit],
+                                        ["Terpakai", view.capacity.used],
+                                        ["Tersedia", view.capacity.available],
+                                        ["Batas", view.capacity.limit],
                                     ] as const
                                 ).map(([label, value]) => (
                                     <div
@@ -260,18 +260,18 @@ export default function AssociationManagement({
                     </>
                 )}
 
-                {(view.status === 'participant' ||
-                    view.status === 'pendamping') && (
+                {(view.status === "participant" ||
+                    view.status === "pendamping") && (
                     <Button asChild className={button}>
                         <a href={participant ? manage.url() : entry.url()}>
                             {participant
-                                ? 'Kelola undangan'
-                                : 'Terima undangan'}
+                                ? "Kelola undangan"
+                                : "Terima undangan"}
                         </a>
                     </Button>
                 )}
 
-                {view.status === 'unavailable' && (
+                {view.status === "unavailable" && (
                     <div className={card} role="alert">
                         <h2 className="font-semibold">
                             Penugasan tidak dapat dimuat
@@ -289,27 +289,27 @@ export default function AssociationManagement({
                     </div>
                 )}
 
-                {(view.status === 'account-changed' ||
-                    view.status === 'signed-out' ||
-                    view.status === 'forbidden') && (
+                {(view.status === "account-changed" ||
+                    view.status === "signed-out" ||
+                    view.status === "forbidden") && (
                     <div className={card} role="alert">
                         <h2 className="font-semibold">
-                            {view.status === 'account-changed'
-                                ? 'Sesi akun telah berubah.'
-                                : view.status === 'signed-out'
-                                  ? 'Sesi Anda telah berakhir.'
-                                  : 'Akses pendampingan tidak tersedia.'}
+                            {view.status === "account-changed"
+                                ? "Sesi akun telah berubah."
+                                : view.status === "signed-out"
+                                  ? "Sesi Anda telah berakhir."
+                                  : "Akses pendampingan tidak tersedia."}
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {view.status === 'forbidden'
-                                ? 'Periksa peran akun dan konfirmasi email Anda.'
-                                : 'Buka kembali halaman ini dengan akun yang dituju.'}
+                            {view.status === "forbidden"
+                                ? "Periksa peran akun dan konfirmasi email Anda."
+                                : "Buka kembali halaman ini dengan akun yang dituju."}
                         </p>
                         <Button className="mt-3" variant="outline" asChild>
                             <a href={management.url()}>
-                                {view.status === 'signed-out'
-                                    ? 'Masuk kembali'
-                                    : 'Buka kembali halaman'}
+                                {view.status === "signed-out"
+                                    ? "Masuk kembali"
+                                    : "Buka kembali halaman"}
                             </a>
                         </Button>
                     </div>

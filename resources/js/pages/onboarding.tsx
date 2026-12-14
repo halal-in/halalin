@@ -1,10 +1,10 @@
-import { Head } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { progressSteps } from '@/features/onboarding/progress';
-import type { AccountProgress } from '@/features/onboarding/progress';
+import { Head } from "@inertiajs/react";
+import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { progressSteps } from "@/features/onboarding/progress";
+import type { AccountProgress } from "@/features/onboarding/progress";
 
 export default function Onboarding({
     progress,
@@ -63,7 +63,7 @@ export default function Onboarding({
                                             className="mt-3 min-h-11"
                                         >
                                             <a href={step.action.href}>
-                                                {step.action.label}{' '}
+                                                {step.action.label}{" "}
                                                 <ArrowRight aria-hidden />
                                             </a>
                                         </Button>

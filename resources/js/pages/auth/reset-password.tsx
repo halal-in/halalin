@@ -1,13 +1,13 @@
-import { Form, Head } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import ZawjanAuthLayout from '@/layouts/auth/zawjan-auth-layout';
-import { update } from '@/routes/password';
+import { Form, Head } from "@inertiajs/react";
+import type { ReactNode } from "react";
+import InputError from "@/components/input-error";
+import PasswordInput from "@/components/password-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
+import { update } from "@/routes/password";
 
 type Props = {
     token: string;
@@ -30,7 +30,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
             <Form
                 {...update.form()}
                 transform={(data) => ({ ...data, token, email })}
-                resetOnSuccess={['password', 'password_confirmation']}
+                resetOnSuccess={["password", "password_confirmation"]}
                 className="mt-6 flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
@@ -50,7 +50,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 value={email}
                                 readOnly
                                 aria-invalid={Boolean(errors.email)}
-                                className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-slate-50 px-3.5 text-base text-[#475569] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-slate-50 px-3.5 text-base text-[#475569] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                             />
                             <InputError message={errors.email} />
                         </div>
@@ -70,7 +70,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 placeholder="Kata sandi"
                                 passwordrules={passwordRules}
                                 aria-invalid={Boolean(errors.password)}
-                                className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                             />
                             <InputError message={errors.password} />
                         </div>
@@ -91,7 +91,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 aria-invalid={Boolean(
                                     errors.password_confirmation,
                                 )}
-                                className="min-h-[44px] rounded-[12px] border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
                             />
                             <InputError
                                 message={errors.password_confirmation}
@@ -101,7 +101,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-[44px] w-full rounded-[12px] bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
                             disabled={processing}
                             data-test="reset-password-button"
                         >

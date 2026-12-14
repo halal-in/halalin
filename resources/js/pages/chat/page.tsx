@@ -17,8 +17,6 @@ export default function ChatPage() {
         setMessages(initialMessages);
     }, [initialMessages]);
 
-    // Listener WebSocket resmi @laravel/echo-react
-    // Note: Jika room belum ada, subscribe ke channel dummy agar hook tetap dipanggil konsisten
     useEcho<{ message: Message }>(
         room?.id ? `chat.room.${room.id}` : "chat.room.0",
         ".MessageSent",
@@ -46,7 +44,7 @@ export default function ChatPage() {
                 ];
             });
         },
-        [room?.id, auth.user.id]
+        [room?.id, auth.user.id],
     );
 
     if (!room) {
@@ -59,7 +57,8 @@ export default function ChatPage() {
                     Belum Ada Ruang Taaruf Aktif
                 </h2>
                 <p className="mt-1 max-w-md text-sm text-gray-500">
-                    Ruang obrolan akan terbuka otomatis setelah pengajuan taaruf disetujui oleh kedua calon dan wali.
+                    Ruang obrolan akan terbuka otomatis setelah pengajuan taaruf
+                    disetujui oleh kedua calon dan wali.
                 </p>
             </div>
         );
@@ -94,7 +93,7 @@ export default function ChatPage() {
                 onError: () => {
                     setMessages((prev) => prev.filter((m) => m.id !== tempId));
                 },
-            }
+            },
         );
     };
 
