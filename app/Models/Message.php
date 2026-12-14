@@ -10,10 +10,11 @@ class Message extends Model
     protected $fillable = [
         'room_id',
         'sender_id',
+        'sender_role',
         'content',
     ];
 
-    public function chatRoom(): BelongsTo
+    public function room(): BelongsTo
     {
         return $this->belongsTo(ChatRoom::class, 'room_id');
     }

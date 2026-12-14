@@ -7,6 +7,11 @@ import AccountLayout from '@/layouts/account-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { initializeCrossTabHistory } from '@/lib/cross-tab-history';
 import UserLayout from './layouts/user-layout';
+import { configureEcho } from '@laravel/echo-react';
+
+configureEcho({
+    broadcaster: 'reverb',
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 

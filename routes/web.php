@@ -33,7 +33,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:pendamping-invitation-redemption')->name('pendamping.invitation.accept');
 
     Route::controller(ChatController::class)->group(function () {
-        Route::get('/chat', 'index')->name('chat');
+        Route::get('/chat/{room?}', 'index')->name('chat');
+        Route::post('/chat/{room}/messages', 'storeMessage')->name('chat.store');
     });
 
     Route::prefix('guardian')->name('guardian.')->group(function () {

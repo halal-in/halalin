@@ -22,6 +22,10 @@ class DatabaseSeeder extends Seeder
             'name' => 'admin',
         ]);
 
+        $this->call([
+            HalalinSeeder::class,
+        ]);
+
         User::factory()->create([
             'role_id' => $adminRole->getKey(),
             'name' => 'Test User',
