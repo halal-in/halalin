@@ -6,6 +6,10 @@
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
+        "test": "node --experimental-strip-types --test \"tests/Frontend/*.test.mjs\"",
+        "test:cv": "node tests/Browser/Cv/run.mjs",
+        "test:cv:unit": "node tests/Browser/Cv/run.mjs unit",
+        "test:cv:ui": "node tests/Browser/Cv/run.mjs ui",
         "check": "vp check",
         "check:fix": "vp check --fix",
         "types:check": "tsc --noEmit"
@@ -53,6 +57,7 @@
         "@types/node": "^22.13.5",
         "babel-plugin-react-compiler": "^1.0.0",
         "laravel-echo": "^2.6.3",
+        "playwright": "1.65.0",
         "pusher-js": "^8.6.0",
         "vite-plus": "0.3.0"
     },
