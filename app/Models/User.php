@@ -43,7 +43,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'location',
     'is_blocked',
     'gender',
-    'occupation',,
+    'occupation',
 ])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'date_of_birth'])]
 class User extends Authenticatable implements MustVerifyEmail
