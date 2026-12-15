@@ -32,5 +32,8 @@ class DatabaseSeeder extends Seeder
             'location' => 'GENTAR',
             'is_blocked' => false,
         ]);
+
+        // Panel Moderator: roles, permission matrix, demo moderators & data.
+        $this->call(AdminPanelSeeder::class);
     }
 }
