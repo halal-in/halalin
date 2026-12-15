@@ -55,13 +55,30 @@ export default function Navbar() {
     };
 
     return (
-        <header className="sticky top-0 z-30 w-full border-b border-border bg-white">
-            <div className="mx-auto flex h-14 items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-20">
+        <header className="sticky top-0 z-30 w-full border-b border-border/20 bg-white">
+            <div className="mx-auto flex h-14 items-center justify-between px-4 sm:h-16 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-20">
                 <div className="flex shrink-0 items-center">
                     <Link
                         href="/"
-                        className="font-serif text-xl font-bold tracking-tight text-[#125B44] sm:text-2xl"
+                        className="flex gap-3 items-center font-serif text-xl font-bold tracking-tight text-[#125B44] sm:text-2xl"
                     >
+                        <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
+                            <rect
+                                width="32"
+                                height="32"
+                                rx="8"
+                                fill="currentColor"
+                                className="text-brand"
+                            />
+                            <path
+                                d="M10 10h12L10 22h12"
+                                stroke="#fff"
+                                strokeWidth="2.6"
+                                fill="none"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
                         Zawjan
                     </Link>
                 </div>
@@ -96,7 +113,7 @@ export default function Navbar() {
                     })}
                 </nav>
 
-                <div className="flex items-center gap-2.5 sm:gap-4">
+                <div className="flex items-center justify-self-end gap-2.5 sm:gap-4">
                     <button
                         type="button"
                         aria-label="Notifikasi"

@@ -1,4 +1,5 @@
 import { Head } from "@inertiajs/react";
+import { PageHeader } from "@/components/pengajuan/shared/page-header";
 import CandidateFourPartyCard from "@/components/taaruf/candidate-four-party-card";
 import DynamicActionPanel from "@/components/taaruf/dynamic-action-panel";
 import StageStepper from "@/components/taaruf/stage-stepper";
@@ -66,23 +67,12 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
         <>
             <Head title="Status & Progres Taaruf" />
 
-            <div className="mx-auto max-w-4xl space-y-6 px-2 pb-8">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">
-                        Status & Progres Taaruf
-                    </h1>
-                    <p className="mt-1 text-sm text-gray-600">
-                        Pantau perkembangan proses taaruf antara{" "}
-                        <span className="font-medium text-gray-900">
-                            {interest.sender_name ?? "Calon Pengaju"}
-                        </span>{" "}
-                        dan{" "}
-                        <span className="font-medium text-gray-900">
-                            {interest.receiver_name ?? "Calon Penerima"}
-                        </span>
-                        .
-                    </p>
-                </div>
+            <div className="mx-auto max-w-4xl space-y-6 pb-8">
+                <PageHeader
+                    eyebrow="Progres Ta'aruf"
+                    title="Status & Progres Ta'aruf"
+                    subtitle={`Pantau perkembangan proses taaruf antara ${interest.sender_name ?? "Calon Pengaju"} dan ${interest.receiver_name ?? "Calon Penerima"}.`}
+                />
 
                 <StageStepper
                     currentStage={interest.current_stage}
