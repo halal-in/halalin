@@ -153,6 +153,9 @@ class KycController extends Controller
             'selfie' => [
                 'liveness' => $kyc->liveness_score,
                 'similarity' => $kyc->face_match_score,
+                'ktpInSelfie' => array_key_exists('selfie_ktp_detected', $ocr) && $ocr['selfie_ktp_detected'] !== null
+                    ? (bool) $ocr['selfie_ktp_detected']
+                    : null,
                 'code' => 'Zawjan - '.$kyc->created_at->format('d/m/y'),
                 'aurat' => 'Diperiksa moderator',
                 'manipulation' => $kyc->liveness_score === null ? 'Belum dinilai' : 'Tidak terdeteksi',

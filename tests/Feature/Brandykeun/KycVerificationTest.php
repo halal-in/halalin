@@ -69,6 +69,7 @@ function passingAiFields(array $overrides = []): array
         'ai_ocr_score' => 86,
         'ai_ocr_nik_matched' => true,
         'ai_ktp_authentic' => true,
+        'ai_selfie_ktp_detected' => true,
         'ai_warnings' => [],
     ], $overrides);
 }
@@ -505,4 +506,45 @@ test('resubmitting KYC supersedes older pending records so stale rows vanish fro
             ->has('approved', 1)
             ->where('approved.0.id', $latest->id)
             ->where('approved.0.ktp.name', 'RIZAL ASLI KTP'));
+});
+
+test('plain selfie without visible KTP routes to EAAA manual queue with ktpInSelfie=false', function () {
+    $user = User::factory()->candidate()->create([
+        'name' => 'Selfie Polos',
+        'is_verified' => false,
+    ]);
+    $nik = adultNik(false, '0088');
+
+    $this->actingAs($user)
+        ->post(route('brandykeun.kyc.store'), [
+            'nik' => $nik,
+            'ktp' => fakePngUpload('ktp.png', 900, 600),
+            'selfie' => fakePngUpload('selfie.png', 600, 600),
+            'client_blur_ktp' => 88.0,
+            'client_blur_selfie' => 86.0,
+            'client_watermarked' => true,
+            ...passingAiFields([
+                'ai_selfie_ktp_detected' => false,
+                'ai_ocr_nik' => $nik,
+            ]),
+        ])
+        ->assertRedirect();
+
+    $kyc = KycVerification::where('user_id', $user->id)->latest('id')->firstOrFail();
+
+    expect($kyc->status)->toBe('pending')
+        ->and($kyc->verification_method)->toBe('manual')
+        ->and($kyc->is_priority)->toBeTrue()
+        ->and($user->fresh()->is_verified)->toBeFalse();
+
+    $moderator = createModeratorWithPermissions('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+
+    $this->actingAs($moderator, 'admin')
+        ->get(route('admin.kyc'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/kyc')
+            ->has('applicants', 1)
+            ->where('applicants.0.id', $kyc->id)
+            ->where('applicants.0.selfie.ktpInSelfie', false));
 });

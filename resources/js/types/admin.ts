@@ -177,6 +177,7 @@ export type KycApplicant = {
     selfie: {
         liveness: number | null;
         similarity: number | null;
+        ktpInSelfie?: boolean | null;
         code: string;
         aurat: string;
         manipulation: string;

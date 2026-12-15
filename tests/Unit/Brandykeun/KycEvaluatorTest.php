@@ -33,6 +33,7 @@ function passingMetrics(array $overrides = []): array
         'ai_ocr_score' => 86,
         'ai_ocr_nik_matched' => true,
         'ai_ktp_authentic' => true,
+        'ai_selfie_ktp_detected' => true,
         'ai_warnings' => [],
     ], $overrides);
 }
@@ -299,5 +300,22 @@ test('evaluate never auto-approves when ai_ocr_nik_matched is false even if ktp 
         ->and($result['verification_method'])->toBe('manual')
         ->and($result['is_priority'])->toBeTrue()
         ->and($result['notes'])->toContain('Nomor NIK belum cocok dengan hasil pindaian OCR e-KTP; perlu verifikasi manual.')
+        ->and($result['notes'])->not->toContain('Verifikasi otomatis (AI Biometrik & OCR e-KTP) berhasil.');
+});
+
+test('evaluate routes plain selfie without held KTP card to manual priority queue even with high face match', function () {
+    $evaluator = new KycEvaluatorService;
+    $dob = CarbonImmutable::now('Asia/Jakarta')->subYears(25)->subDay();
+    $nik = makeNikForDate($dob, false);
+    $user = User::factory()->candidate()->create(['is_verified' => false]);
+
+    $result = $evaluator->evaluate($user, $nik, passingMetrics([
+        'ai_selfie_ktp_detected' => false,
+    ]));
+
+    expect($result['status'])->toBe('pending')
+        ->and($result['verification_method'])->toBe('manual')
+        ->and($result['is_priority'])->toBeTrue()
+        ->and($result['notes'])->toContain('Kartu e-KTP tidak terdeteksi pada foto swafoto; perlu verifikasi manual moderator.')
         ->and($result['notes'])->not->toContain('Verifikasi otomatis (AI Biometrik & OCR e-KTP) berhasil.');
 });

@@ -222,6 +222,7 @@ export default function KycVerificationPage({
                     {
                         ktpFaceDetected: result.ktpFaceDetected,
                         selfieFaceDetected: result.selfieFaceDetected,
+                        selfieKtpDetected: result.selfieKtpDetected,
                         faceMatchScore: result.faceMatchScore,
                         blurScoreKtp,
                     },
@@ -286,6 +287,7 @@ export default function KycVerificationPage({
             const rechecked = recheckNikAgainstOcr(prev.ocrRawText, cleaned, {
                 ktpFaceDetected: prev.ktpFaceDetected,
                 selfieFaceDetected: prev.selfieFaceDetected,
+                selfieKtpDetected: prev.selfieKtpDetected,
                 faceMatchScore: prev.faceMatchScore,
                 blurScoreKtp: ktpAsset?.blurScore,
             });
@@ -394,6 +396,10 @@ export default function KycVerificationPage({
                 'ai_selfie_face_detected',
                 aiResult.selfieFaceDetected ? '1' : '0',
             );
+            formData.append(
+                'ai_selfie_ktp_detected',
+                aiResult.selfieKtpDetected ? '1' : '0',
+            );
             if (aiResult.faceMatchScore !== null) {
                 formData.append(
                     'ai_face_match_score',
@@ -441,6 +447,7 @@ export default function KycVerificationPage({
         } else {
             formData.append('ai_ktp_face_detected', '0');
             formData.append('ai_selfie_face_detected', '0');
+            formData.append('ai_selfie_ktp_detected', '0');
             formData.append('ai_ocr_nik_matched', '0');
             formData.append('ai_ktp_authentic', '0');
             formData.append(
@@ -1091,9 +1098,9 @@ export default function KycVerificationPage({
                                                     <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
                                                         <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
                                                             <ScanFace className="h-3.5 w-3.5 text-[#137547]" />
-                                                            Wajah di Swafoto
+                                                            Swafoto &amp; KTP
                                                         </span>
-                                                        <div className="mt-1.5">
+                                                        <div className="mt-1.5 flex flex-wrap gap-1.5">
                                                             <span
                                                                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                                     aiResult.selfieFaceDetected
@@ -1102,8 +1109,19 @@ export default function KycVerificationPage({
                                                                 }`}
                                                             >
                                                                 {aiResult.selfieFaceDetected
-                                                                    ? 'Terdeteksi'
-                                                                    : 'Tidak Terdeteksi'}
+                                                                    ? 'Wajah Terdeteksi'
+                                                                    : 'Wajah Belum Terdeteksi'}
+                                                            </span>
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                                                    aiResult.selfieKtpDetected
+                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
+                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                }`}
+                                                            >
+                                                                {aiResult.selfieKtpDetected
+                                                                    ? 'KTP Terdeteksi'
+                                                                    : 'KTP Belum Terdeteksi'}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -1264,6 +1282,7 @@ export default function KycVerificationPage({
                                                     'unavailable' ||
                                                 !aiResult.ktpFaceDetected ||
                                                 !aiResult.selfieFaceDetected ||
+                                                !aiResult.selfieKtpDetected ||
                                                 aiResult.faceMatchScore ===
                                                     null ||
                                                 aiResult.faceMatchScore <

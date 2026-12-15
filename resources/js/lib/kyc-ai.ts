@@ -33,6 +33,7 @@ export interface KycAiAnalysisResult {
     engineStatus: 'completed' | 'unavailable';
     ktpFaceDetected: boolean;
     selfieFaceDetected: boolean;
+    selfieKtpDetected: boolean;
     faceMatchScore: number | null;
     faceDistance: number | null;
     livenessScore: number | null;
@@ -49,6 +50,7 @@ export interface KycAiAnalysisResult {
 export interface KycNikRecheckOptions {
     ktpFaceDetected?: boolean;
     selfieFaceDetected?: boolean;
+    selfieKtpDetected?: boolean;
     faceMatchScore?: number | null;
     blurScoreKtp?: number;
 }
@@ -711,6 +713,7 @@ function evaluateOcrMetrics(
 function buildWarnings(params: {
     ktpFaceDetected: boolean;
     selfieFaceDetected: boolean;
+    selfieKtpDetected: boolean;
     faceMatchScore: number | null;
     ocrNikMatched: boolean;
     ktpLooksAuthentic: boolean;
@@ -727,6 +730,10 @@ function buildWarnings(params: {
 
         if (!params.selfieFaceDetected) {
             warnings.push('Wajah pada swafoto bersama KTP tidak terdeteksi.');
+        } else if (!params.selfieKtpDetected) {
+            warnings.push(
+                'Kartu e-KTP belum terdeteksi pada swafoto; pastikan Anda memegang KTP sejajar dada. Pengajuan akan diteruskan ke Tinjauan Manual Moderator EAAA.',
+            );
         }
 
         if (
@@ -772,10 +779,12 @@ export function recheckNikAgainstOcr(
     const hasFaceContext =
         options?.ktpFaceDetected !== undefined ||
         options?.selfieFaceDetected !== undefined ||
+        options?.selfieKtpDetected !== undefined ||
         options?.faceMatchScore !== undefined;
 
     const ktpFaceDetected = options?.ktpFaceDetected ?? true;
     const selfieFaceDetected = options?.selfieFaceDetected ?? true;
+    const selfieKtpDetected = options?.selfieKtpDetected ?? true;
     const faceMatchScore = options?.faceMatchScore ?? null;
     const blurScoreKtp = options?.blurScoreKtp ?? 70;
 
@@ -793,6 +802,7 @@ export function recheckNikAgainstOcr(
     const warnings = buildWarnings({
         ktpFaceDetected,
         selfieFaceDetected,
+        selfieKtpDetected,
         faceMatchScore,
         ocrNikMatched,
         ktpLooksAuthentic,
@@ -807,6 +817,176 @@ export function recheckNikAgainstOcr(
         extractedData,
         warnings,
     };
+}
+
+function cropCanvasRegion(
+    sourceCanvas: HTMLCanvasElement,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(sw));
+    canvas.height = Math.max(1, Math.round(sh));
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+        ctx.drawImage(
+            sourceCanvas,
+            sx,
+            sy,
+            sw,
+            sh,
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+        );
+    }
+    return canvas;
+}
+
+function detectLocalizedCyanCardInSelfie(
+    selfieCanvas: HTMLCanvasElement,
+    faceBox: { x: number; y: number; width: number; height: number } | null,
+): boolean {
+    const scale = Math.min(1, 320 / Math.max(1, selfieCanvas.width));
+    const dw = Math.max(32, Math.round(selfieCanvas.width * scale));
+    const dh = Math.max(32, Math.round(selfieCanvas.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = dw;
+    canvas.height = dh;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+        return false;
+    }
+
+    ctx.drawImage(selfieCanvas, 0, 0, dw, dh);
+    const data = ctx.getImageData(0, 0, dw, dh).data;
+
+    const grid = 16;
+    const cellW = dw / grid;
+    const cellH = dh / grid;
+    const topExcludeY = Math.round(dh * 0.12);
+    const fx0 = faceBox ? faceBox.x * scale : -1;
+    const fy0 = faceBox ? faceBox.y * scale : -1;
+    const fx1 = faceBox ? (faceBox.x + faceBox.width) * scale : -1;
+    const fy1 = faceBox ? (faceBox.y + faceBox.height) * scale : -1;
+
+    const candidate = Array.from({ length: grid }, () =>
+        new Array<boolean>(grid).fill(false),
+    );
+
+    for (let gy = 0; gy < grid; gy += 1) {
+        const yStart = Math.floor(gy * cellH);
+        const yEnd = Math.min(dh, Math.floor((gy + 1) * cellH));
+        for (let gx = 0; gx < grid; gx += 1) {
+            const xStart = Math.floor(gx * cellW);
+            const xEnd = Math.min(dw, Math.floor((gx + 1) * cellW));
+
+            let valid = 0;
+            let cyan = 0;
+            let dark = 0;
+
+            for (let y = yStart; y < yEnd; y += 1) {
+                if (y < topExcludeY) continue;
+                for (let x = xStart; x < xEnd; x += 1) {
+                    if (
+                        faceBox &&
+                        x >= fx0 &&
+                        x <= fx1 &&
+                        y >= fy0 &&
+                        y <= fy1
+                    ) {
+                        continue;
+                    }
+                    const idx = (y * dw + x) * 4;
+                    const r = data[idx];
+                    const g = data[idx + 1];
+                    const b = data[idx + 2];
+                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+                    valid += 1;
+                    if (
+                        b >= 130 &&
+                        b - r >= 14 &&
+                        g - r >= 4 &&
+                        lum >= 110 &&
+                        lum <= 245
+                    ) {
+                        cyan += 1;
+                    } else if (lum < 110) {
+                        dark += 1;
+                    }
+                }
+            }
+
+            if (valid >= 10 && cyan / valid >= 0.25 && dark / valid >= 0.05) {
+                candidate[gy][gx] = true;
+            }
+        }
+    }
+
+    const visited = Array.from({ length: grid }, () =>
+        new Array<boolean>(grid).fill(false),
+    );
+    const dirs = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+    ];
+
+    for (let sy = 0; sy < grid; sy += 1) {
+        for (let sx = 0; sx < grid; sx += 1) {
+            if (!candidate[sy][sx] || visited[sy][sx]) continue;
+            const queue: Array<[number, number]> = [[sy, sx]];
+            visited[sy][sx] = true;
+
+            let count = 0;
+            let minX = sx;
+            let maxX = sx;
+            let minY = sy;
+            let maxY = sy;
+
+            while (queue.length > 0) {
+                const [cy, cx] = queue.shift()!;
+                count += 1;
+                minX = Math.min(minX, cx);
+                maxX = Math.max(maxX, cx);
+                minY = Math.min(minY, cy);
+                maxY = Math.max(maxY, cy);
+
+                for (const [dy, dx] of dirs) {
+                    const ny = cy + dy;
+                    const nx = cx + dx;
+                    if (
+                        ny >= 0 &&
+                        ny < grid &&
+                        nx >= 0 &&
+                        nx < grid &&
+                        candidate[ny][nx] &&
+                        !visited[ny][nx]
+                    ) {
+                        visited[ny][nx] = true;
+                        queue.push([ny, nx]);
+                    }
+                }
+            }
+
+            const ratio = count / (grid * grid);
+            const widthPx = (maxX - minX + 1) * cellW;
+            const heightPx = (maxY - minY + 1) * cellH;
+            const aspect = widthPx / Math.max(1, heightPx);
+
+            if (ratio >= 0.03 && ratio <= 0.28 && aspect >= 0.8 && aspect <= 2.6) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 /**
@@ -861,6 +1041,57 @@ export async function analyzeKycImages({
         const ktpFaceDetected = ktpBest !== null;
         const selfieFaceDetected = selfieBest !== null;
 
+        // Signal A: Second smaller face on the held KTP card in selfie
+        let signalAKtpFaceInSelfie = false;
+        if (selfieBest) {
+            const mainBox = selfieBest.detection.box;
+            const mainArea = mainBox.width * mainBox.height;
+
+            signalAKtpFaceInSelfie = selfieFaces.some((f) => {
+                if (f === selfieBest) return false;
+                const b = f.detection.box;
+                return b.width * b.height <= mainArea * 0.55;
+            });
+
+            if (!signalAKtpFaceInSelfie) {
+                const lowerSy = Math.max(
+                    0,
+                    Math.round(mainBox.y + mainBox.height * 0.65),
+                );
+                const lowerSh = selfieCanvas.height - lowerSy;
+                if (lowerSh >= 80) {
+                    const lowerCanvas = cropCanvasRegion(
+                        selfieCanvas,
+                        0,
+                        lowerSy,
+                        selfieCanvas.width,
+                        lowerSh,
+                    );
+                    const lowerFaces = await faceapi.detectAllFaces(
+                        lowerCanvas,
+                        new faceapi.TinyFaceDetectorOptions({
+                            inputSize: 320,
+                            scoreThreshold: 0.22,
+                        }),
+                    );
+                    if (lowerFaces.length > 0) {
+                        signalAKtpFaceInSelfie = true;
+                    }
+                }
+            }
+        }
+
+        // Signal B: Localized e-KTP cyan-blue card with dark-ink contrast in selfie
+        const signalBCyanCardInSelfie = selfieBest
+            ? detectLocalizedCyanCardInSelfie(
+                  selfieCanvas,
+                  selfieBest.detection.box,
+              )
+            : false;
+
+        let selfieKtpDetected =
+            signalAKtpFaceInSelfie || signalBCyanCardInSelfie;
+
         onProgress?.({
             stage: 'matching_biometrics',
             message: 'Membandingkan biometrik wajah…',
@@ -906,7 +1137,7 @@ export async function analyzeKycImages({
 
         onProgress?.({
             stage: 'scanning_ocr',
-            message: 'Memindai KTP (OCR)…',
+            message: 'Memindai KTP & kartu pada swafoto (OCR)…',
         });
 
         let ocrRawText = '';
@@ -944,6 +1175,52 @@ export async function analyzeKycImages({
                     }
                 }
 
+                // Signal C: Reuse worker on lower chest region of selfie if A & B did not fire
+                if (!selfieKtpDetected && selfieBest) {
+                    const mainBox = selfieBest.detection.box;
+                    const chestSy = Math.max(
+                        0,
+                        Math.round(mainBox.y + mainBox.height * 0.55),
+                    );
+                    const chestSh = selfieCanvas.height - chestSy;
+                    if (chestSh >= 60) {
+                        try {
+                            const chestCrop = cropCanvasRegion(
+                                selfieCanvas,
+                                0,
+                                chestSy,
+                                selfieCanvas.width,
+                                chestSh,
+                            );
+                            const chestEnhanced =
+                                createEnhancedKtpOcrCanvas(chestCrop);
+                            const chestResult =
+                                await worker.recognize(chestEnhanced);
+                            const chestUpper = (
+                                chestResult.data?.text ?? ''
+                            ).toUpperCase();
+                            const chestCleanDigits = chestUpper.replace(
+                                /\D/g,
+                                '',
+                            );
+                            const cleanNik = nik.replace(/\D/g, '');
+                            const hasKtpWord =
+                                [...E_KTP_KEYWORDS, 'KTP'].some((kw) =>
+                                    chestUpper.includes(kw),
+                                ) ||
+                                (cleanNik.length >= 8 &&
+                                    chestCleanDigits.includes(
+                                        cleanNik.slice(0, 8),
+                                    ));
+                            if (hasKtpWord) {
+                                selfieKtpDetected = true;
+                            }
+                        } catch {
+                            // Keep false gracefully
+                        }
+                    }
+                }
+
                 ocrRawText = textChunks.join('\n');
             } finally {
                 await worker.terminate();
@@ -957,6 +1234,7 @@ export async function analyzeKycImages({
                 ...buildWarnings({
                     ktpFaceDetected,
                     selfieFaceDetected,
+                    selfieKtpDetected,
                     faceMatchScore,
                     ocrNikMatched: true,
                     ktpLooksAuthentic: true,
@@ -975,6 +1253,7 @@ export async function analyzeKycImages({
                 engineStatus: 'completed',
                 ktpFaceDetected,
                 selfieFaceDetected,
+                selfieKtpDetected,
                 faceMatchScore,
                 faceDistance,
                 livenessScore,
@@ -1004,6 +1283,7 @@ export async function analyzeKycImages({
         const warnings = buildWarnings({
             ktpFaceDetected,
             selfieFaceDetected,
+            selfieKtpDetected,
             faceMatchScore,
             ocrNikMatched,
             ktpLooksAuthentic,
@@ -1020,6 +1300,7 @@ export async function analyzeKycImages({
             engineStatus: 'completed',
             ktpFaceDetected,
             selfieFaceDetected,
+            selfieKtpDetected,
             faceMatchScore,
             faceDistance,
             livenessScore,
@@ -1043,6 +1324,7 @@ export async function analyzeKycImages({
             engineStatus: 'unavailable',
             ktpFaceDetected: false,
             selfieFaceDetected: false,
+            selfieKtpDetected: false,
             faceMatchScore: null,
             faceDistance: null,
             livenessScore: null,

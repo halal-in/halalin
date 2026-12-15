@@ -621,6 +621,18 @@ export default function AdminKyc({
                                         strong
                                     />
                                     <Row
+                                        label="Deteksi KTP di Swafoto"
+                                        value={
+                                            selected.selfie.ktpInSelfie === true
+                                                ? 'Terdeteksi'
+                                                : selected.selfie.ktpInSelfie ===
+                                                    false
+                                                  ? 'Tidak Terdeteksi (Perlu Cek)'
+                                                  : 'Belum dinilai'
+                                        }
+                                        strong
+                                    />
+                                    <Row
                                         label="Tulisan Kertas Khusus"
                                         value={`"${selected.selfie.code}" (Valid)`}
                                     />

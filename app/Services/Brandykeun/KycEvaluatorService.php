@@ -82,6 +82,7 @@ class KycEvaluatorService
      *     ai_ocr_score?: float|int|null,
      *     ai_ocr_nik_matched?: bool|null,
      *     ai_ktp_authentic?: bool|null,
+     *     ai_selfie_ktp_detected?: bool|null,
      *     ai_warnings?: list<string>|null,
      * }  $metrics
      * @return array{
@@ -175,6 +176,7 @@ class KycEvaluatorService
         $selfieFaceDetected = ($metrics['ai_selfie_face_detected'] ?? false) === true;
         $ktpAuthentic = ($metrics['ai_ktp_authentic'] ?? false) === true;
         $ocrNikMatched = ($metrics['ai_ocr_nik_matched'] ?? false) === true;
+        $selfieKtpDetected = ($metrics['ai_selfie_ktp_detected'] ?? false) === true;
 
         $manualReasons = [];
 
@@ -204,6 +206,12 @@ class KycEvaluatorService
             $manualReasons[] = 'Deteksi wajah AI pada foto selfie tidak tersedia; perlu verifikasi manual.';
         } elseif (! $selfieFaceDetected) {
             $manualReasons[] = 'Wajah tidak terdeteksi pada foto selfie; perlu verifikasi manual.';
+        }
+
+        if (! array_key_exists('ai_selfie_ktp_detected', $metrics) || $metrics['ai_selfie_ktp_detected'] === null) {
+            $manualReasons[] = 'Deteksi kartu e-KTP pada swafoto tidak tersedia; perlu verifikasi manual.';
+        } elseif (! $selfieKtpDetected) {
+            $manualReasons[] = 'Kartu e-KTP tidak terdeteksi pada foto swafoto; perlu verifikasi manual moderator.';
         }
 
         if ($faceMatchScore === null) {

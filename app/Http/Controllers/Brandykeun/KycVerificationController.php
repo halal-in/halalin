@@ -79,6 +79,7 @@ class KycVerificationController extends Controller
             'ai_ocr_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'ai_ocr_nik_matched' => ['nullable', 'boolean'],
             'ai_ktp_authentic' => ['nullable', 'boolean'],
+            'ai_selfie_ktp_detected' => ['nullable', 'boolean'],
             'ai_ocr_name' => ['nullable', 'string', 'max:120'],
             'ai_ocr_birth' => ['nullable', 'string', 'max:120'],
             'ai_ocr_marital' => ['nullable', 'string', 'max:60'],
@@ -114,6 +115,8 @@ class KycVerificationController extends Controller
             isset($validated['client_blur_selfie']) ? (float) $validated['client_blur_selfie'] : null,
         );
 
+        $selfieKtpDetected = $this->validatedNullableBool($request, $validated, 'ai_selfie_ktp_detected');
+
         $evaluation = $this->evaluator->evaluate($user, $validated['nik'], [
             'ktp_width' => $ktpResult['width'],
             'ktp_height' => $ktpResult['height'],
@@ -128,6 +131,7 @@ class KycVerificationController extends Controller
             'ai_ocr_score' => isset($validated['ai_ocr_score']) ? (float) $validated['ai_ocr_score'] : null,
             'ai_ocr_nik_matched' => $this->validatedNullableBool($request, $validated, 'ai_ocr_nik_matched'),
             'ai_ktp_authentic' => $this->validatedNullableBool($request, $validated, 'ai_ktp_authentic'),
+            'ai_selfie_ktp_detected' => $selfieKtpDetected,
             'ai_warnings' => $validated['ai_warnings'] ?? [],
         ]);
 
@@ -162,6 +166,7 @@ class KycVerificationController extends Controller
             'marital' => $this->sanitizeOptionalOcrField($validated['ai_ocr_marital'] ?? null),
             'gender' => $this->sanitizeOptionalOcrField($validated['ai_ocr_gender'] ?? null),
             'nik_matched' => $ocrNikMatched ?? false,
+            'selfie_ktp_detected' => $selfieKtpDetected,
         ];
 
         KycVerification::create([
