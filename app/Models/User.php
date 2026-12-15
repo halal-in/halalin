@@ -5,13 +5,15 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -39,6 +41,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'gender',
     'suspended_until',
     'warning_count',
+    'occupation',
 ])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
@@ -64,16 +67,30 @@ class User extends Authenticatable
         ];
     }
 
-    public function role() {
+    /**
+     * @return BelongsTo<Role, $this>
+     */
+    public function role(): BelongsTo
+    {
         return $this->belongsTo(Role::class, 'role_id');
     }
 
-    public function userPhotos() {
+    public function userPhotos()
+    {
         return $this->hasMany(UserPhoto::class, 'user_id');
     }
 
-    public function guardians() {
-        return $this->hasOne(Guardian::class, 'user_id');
+    public function wards(): HasMany
+    {
+        return $this->hasMany(Guardian::class, 'user_id');
+    }
+
+    /**
+     * @return HasOne<Guardian, $this>
+     */
+    public function guardian(): HasOne
+    {
+        return $this->hasOne(Guardian::class, 'ward_user_id');
     }
 
     public function reportsSent(): HasMany
@@ -105,15 +122,24 @@ class User extends Authenticatable
         return $this->hasMany(KycVerification::class, 'user_id');
     }
 
-    /** Ta'aruf participants (role `user`): the population the moderator panel manages. */
+    /** Panel Moderator speaks ikhwan/akhwat; the users table stores male/female. */
+    public const PANEL_GENDER = ['ikhwan' => 'male', 'akhwat' => 'female'];
+
+    /** Ta'aruf participants (role `candidate`): the population the moderator panel manages. */
     public function scopeParticipants(Builder $query): Builder
     {
-        return $query->whereHas('role', fn (Builder $q) => $q->where('name', 'user'));
+        return $query->whereHas('role', fn (Builder $q) => $q->where('name', 'candidate'));
     }
 
     public function isParticipant(): bool
     {
-        return $this->role?->name === 'user';
+        return $this->role?->name === 'candidate';
+    }
+
+    /** This user's gender as the panel shows it (ikhwan/akhwat), or null if unknown. */
+    public function panelGender(): ?string
+    {
+        return array_search($this->gender, self::PANEL_GENDER, true) ?: null;
     }
 
     public function isModerator(): bool

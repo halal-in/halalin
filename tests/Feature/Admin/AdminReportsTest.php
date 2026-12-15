@@ -14,8 +14,8 @@ beforeEach(fn () => $this->withoutVite());
 function openReport(array $attrs = []): UserReport
 {
     return UserReport::create(array_merge([
-        'reporter_id' => makeParticipant(['gender' => 'akhwat'])->id,
-        'reported_id' => makeParticipant(['gender' => 'ikhwan'])->id,
+        'reporter_id' => makeParticipant(['gender' => 'female'])->id,
+        'reported_id' => makeParticipant(['gender' => 'male'])->id,
         'reason' => 'Meminta nomor WhatsApp pribadi sebelum tahap nadhor.',
         'category' => 'Kontak Pribadi',
         'urgency' => 'sedang',

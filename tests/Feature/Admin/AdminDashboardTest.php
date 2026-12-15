@@ -47,8 +47,8 @@ test('growth ranges count registrations per gender from users.created_at', funct
         ->has('growth.ranges.0.labels', 7)
         ->has('growth.ranges.0.ikhwan', 7)
         ->has('growth.ranges.1.labels', 6)
-        ->where('growth.ranges.1.totals.ikhwan', User::participants()->where('gender', 'ikhwan')->where('created_at', '>=', now()->subDays(30)->startOfDay())->count())
-        ->where('growth.ranges.1.totals.akhwat', User::participants()->where('gender', 'akhwat')->where('created_at', '>=', now()->subDays(30)->startOfDay())->count()));
+        ->where('growth.ranges.1.totals.ikhwan', User::participants()->where('gender', 'male')->where('created_at', '>=', now()->subDays(29)->startOfDay())->count())
+        ->where('growth.ranges.1.totals.akhwat', User::participants()->where('gender', 'female')->where('created_at', '>=', now()->subDays(29)->startOfDay())->count()));
 });
 
 test('ta\'aruf stages and akad summary come from interests', function () {

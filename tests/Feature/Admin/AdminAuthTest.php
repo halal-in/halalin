@@ -77,7 +77,7 @@ test('accounts without a moderator role cannot enter the panel', function (strin
         ->assertSessionHasErrors(['email' => 'Akun ini tidak memiliki akses ke panel moderator.']);
 
     expect(auth('admin')->check())->toBeFalse();
-})->with(['user', 'admin', 'wali']);
+})->with(['candidate', 'admin', 'guardian']);
 
 test('blocked or suspended moderators cannot sign in', function (array $sanction) {
     makeModerator(attrs: array_merge(['email' => 'mod@zawjan.id'], $sanction));

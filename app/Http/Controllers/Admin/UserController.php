@@ -114,7 +114,7 @@ class UserController extends Controller
                     ->orWhere('location', 'like', "%{$term}%")
                     ->when($id > 0, fn (Builder $x) => $x->orWhere('id', $id)));
             })
-            ->when($filters['gender'] !== 'all', fn (Builder $q) => $q->where('gender', $filters['gender']))
+            ->when($filters['gender'] !== 'all', fn (Builder $q) => $q->where('gender', User::PANEL_GENDER[$filters['gender']]))
             ->when($filters['status'] === 'banned', fn (Builder $q) => $q->where('is_blocked', true))
             ->when($filters['status'] === 'suspended', fn (Builder $q) => $q->where('is_blocked', false)->where('suspended_until', '>', $now))
             ->when($filters['status'] === 'review', fn (Builder $q) => $notSanctioned($q)->where('is_verified', false))
@@ -134,8 +134,8 @@ class UserController extends Controller
         $base = fn () => User::participants();
         $total = $base()->count();
         $pct = fn (int $n) => $total === 0 ? '0%' : number_format($n / $total * 100, 1).'%';
-        $ikhwan = $base()->where('gender', 'ikhwan')->count();
-        $akhwat = $base()->where('gender', 'akhwat')->count();
+        $ikhwan = $base()->where('gender', 'male')->count();
+        $akhwat = $base()->where('gender', 'female')->count();
         $active = $this->query(['q' => '', 'status' => 'active', 'gender' => 'all', 'wali' => 'all'])->count();
         $sanctioned = $base()->where(fn ($q) => $q->where('is_blocked', true)->orWhere('suspended_until', '>', now()))->count();
         $pairs = Interest::where('status', 'LANJUT')->where(fn ($q) => $q->whereNull('stage')->orWhere('stage', '!=', 'akad'))->count();
@@ -162,7 +162,7 @@ class UserController extends Controller
             default => ['pending', 'Belum Mengirim KYC'],
         };
 
-        $interest = Interest::with(['sender', 'receiver', 'chatRooms'])
+        $interest = Interest::with(['sender', 'receiver', 'chatRoom'])
             ->where(fn ($q) => $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id))
             ->latest('id')->first();
         $isSender = $interest?->sender_id === $user->id;
@@ -181,7 +181,7 @@ class UserController extends Controller
             $status === 'banned' || $status === 'suspended' => ['title' => "Akses Ta'aruf Dicabut", 'subtitle' => 'Akun sedang disanksi', 'tone' => 'danger'],
             $interest === null => ['title' => 'Belum Memulai', 'subtitle' => null, 'tone' => 'muted'],
             $interest->status !== 'LANJUT' => ['title' => $interest->status === 'JEDA' ? "Ta'aruf Dijeda" : "Ta'aruf Berhenti", 'subtitle' => null, 'tone' => 'muted'],
-            ($room = $interest->chatRooms->first()) !== null => ['title' => ($isSender ? $interest->receiver : $interest->sender)->name, 'subtitle' => "Ruang Ta'aruf #TR-{$room->id}", 'tone' => 'room'],
+            ($room = $interest->chatRoom) !== null => ['title' => ($isSender ? $interest->receiver : $interest->sender)->name, 'subtitle' => "Ruang Ta'aruf #TR-{$room->id}", 'tone' => 'room'],
             default => ['title' => 'Tukar Biodata', 'subtitle' => 'Menunggu persetujuan nazhar', 'tone' => 'plain'],
         };
 
@@ -191,7 +191,7 @@ class UserController extends Controller
             'id' => $user->id,
             'code' => 'Z-'.$user->id,
             'name' => $user->name,
-            'gender' => $user->gender,
+            'gender' => $user->panelGender(),
             'age' => (int) $user->age,
             'city' => $user->location,
             'kyc' => ['status' => $kycStatus[0], 'label' => $kycStatus[1]],

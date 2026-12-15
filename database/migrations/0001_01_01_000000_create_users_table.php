@@ -23,6 +23,8 @@ return new class extends Migration
             $table->char('age', 2);
             $table->text('location');
             $table->boolean('is_blocked')->default(false);
+            $table->string('gender', 10)->nullable(); // 'male', 'female'
+            $table->string('occupation')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

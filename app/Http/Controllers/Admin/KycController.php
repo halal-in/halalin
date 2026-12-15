@@ -126,7 +126,7 @@ class KycController extends Controller
             'code' => 'Z-'.$user->id,
             'name' => $user->name,
             'nik' => $kyc->NIK,
-            'gender' => $user->gender ?? 'ikhwan',
+            'gender' => $user->panelGender() ?? 'ikhwan',
             'age' => (int) $user->age,
             'city' => $user->location,
             'submitted' => $kyc->created_at->locale('id')->diffForHumans(short: true),

@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Guardian;
+use App\Models\Interest;
+use App\Models\User;
+
+class InterestPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return false;
+    }
+
+    /**
+     * Kandidat (sender/receiver) maupun wali dari kedua belah pihak dapat melihat interest.
+     */
+    public function view(User $user, Interest $interest): bool
+    {
+        if (in_array($user->id, [$interest->sender_id, $interest->receiver_id], true)) {
+            return true;
+        }
+
+        return $this->isGuardianOfInterest($user, $interest);
+    }
+
+    public function approveStage4(User $user, Interest $interest): bool
+    {
+        return ($user->id === $interest->sender_id || $user->id === $interest->receiver_id)
+            && $interest->current_stage === 4
+            && $interest->status === 'LANJUT';
+    }
+
+    public function pause(User $user, Interest $interest): bool
+    {
+        return ($user->id === $interest->sender_id || $user->id === $interest->receiver_id)
+            && $interest->status !== 'BERHENTI';
+    }
+
+    /**
+     * Baik kandidat maupun wali yang terlibat dapat menghentikan proses taaruf jika belum BERHENTI.
+     */
+    public function terminate(User $user, Interest $interest): bool
+    {
+        if ($interest->status === 'BERHENTI') {
+            return false;
+        }
+
+        $isCandidate = in_array($user->id, [$interest->sender_id, $interest->receiver_id], true);
+
+        return $isCandidate || $this->isGuardianOfInterest($user, $interest);
+    }
+
+    public function approve(User $user, Interest $interest): bool
+    {
+        if ($interest->status === 'BERHENTI') {
+            return false;
+        }
+
+        return $this->isGuardianOfInterest($user, $interest);
+    }
+
+    public function sendGuidance(User $user, Interest $interest): bool
+    {
+        if ($interest->status === 'BERHENTI') {
+            return false;
+        }
+
+        return $this->isGuardianOfInterest($user, $interest);
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->role?->name === 'candidate'
+            && $user->is_verified
+            && ! $user->is_blocked;
+    }
+
+    public function viewAsCandidate(User $user, Interest $interest): bool
+    {
+        return in_array($user->id, [$interest->sender_id, $interest->receiver_id], true);
+    }
+
+    public function respond(User $user, Interest $interest): bool
+    {
+        return $user->id === $interest->receiver_id
+            && $interest->isAwaitingResponse()
+            && ! $interest->isResponseExpired();
+    }
+
+    public function cancel(User $user, Interest $interest): bool
+    {
+        return $user->id === $interest->sender_id
+            && $interest->isAwaitingResponse()
+            && ! $interest->isResponseExpired();
+    }
+
+    private function isGuardianOfInterest(User $user, Interest $interest): bool
+    {
+        return Guardian::where('user_id', $user->id)
+            ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
+            ->exists();
+    }
+}

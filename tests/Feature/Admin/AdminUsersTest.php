@@ -29,11 +29,11 @@ test('the user directory lists participants only, 15 per page', function () {
 
 test('filters narrow the directory on the server', function () {
     actingAsModerator();
-    makeParticipant(['name' => 'Fajar Maulana', 'gender' => 'ikhwan']);
-    makeParticipant(['name' => 'Annisa Tri', 'gender' => 'akhwat']);
-    makeParticipant(['name' => 'Hendra Gunawan', 'gender' => 'ikhwan', 'suspended_until' => now()->addDays(3)]);
-    makeParticipant(['name' => 'Fikri M', 'gender' => 'ikhwan', 'is_blocked' => true]);
-    makeParticipant(['name' => 'Dimas P', 'gender' => 'ikhwan', 'is_verified' => false]);
+    makeParticipant(['name' => 'Fajar Maulana', 'gender' => 'male']);
+    makeParticipant(['name' => 'Annisa Tri', 'gender' => 'female']);
+    makeParticipant(['name' => 'Hendra Gunawan', 'gender' => 'male', 'suspended_until' => now()->addDays(3)]);
+    makeParticipant(['name' => 'Fikri M', 'gender' => 'male', 'is_blocked' => true]);
+    makeParticipant(['name' => 'Dimas P', 'gender' => 'male', 'is_verified' => false]);
 
     $names = fn (array $query) => collect($this->get(route('admin.users', $query))->viewData('page')['props']['users'])->pluck('name')->all();
 
@@ -47,9 +47,9 @@ test('filters narrow the directory on the server', function () {
 
 test('wali status comes from guardian approval on the user\'s side of a ta\'aruf', function () {
     actingAsModerator();
-    $ikhwan = makeParticipant(['name' => 'Ikhwan A', 'gender' => 'ikhwan']);
-    $akhwat = makeParticipant(['name' => 'Akhwat B', 'gender' => 'akhwat']);
-    makeParticipant(['name' => 'Tanpa Wali', 'gender' => 'ikhwan']);
+    $ikhwan = makeParticipant(['name' => 'Ikhwan A', 'gender' => 'male']);
+    $akhwat = makeParticipant(['name' => 'Akhwat B', 'gender' => 'female']);
+    makeParticipant(['name' => 'Tanpa Wali', 'gender' => 'male']);
     Interest::create(['sender_id' => $ikhwan->id, 'receiver_id' => $akhwat->id, 'status' => 'LANJUT', 'receiver_guardian_approved_at' => now()]);
 
     $names = fn (array $query) => collect($this->get(route('admin.users', $query))->viewData('page')['props']['users'])->pluck('name')->all();
@@ -100,8 +100,8 @@ test('moderators and guardians cannot be sanctioned from the panel', function ()
 
 test('export downloads the filtered directory as csv', function () {
     actingAsModerator();
-    makeParticipant(['name' => 'Fajar Maulana', 'gender' => 'ikhwan']);
-    makeParticipant(['name' => 'Annisa Tri', 'gender' => 'akhwat']);
+    makeParticipant(['name' => 'Fajar Maulana', 'gender' => 'male']);
+    makeParticipant(['name' => 'Annisa Tri', 'gender' => 'female']);
 
     $response = $this->get(route('admin.users.export', ['gender' => 'akhwat']));
 

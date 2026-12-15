@@ -9,14 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ChatRoom extends Model
 {
     protected $fillable = [
-        'guardian_id',
         'interest_id',
         'status', // 'locked', 'unlocked', 'blocked'
+        'expires_at',
     ];
 
-    public function guardian(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(Guardian::class);
+        return [
+            'expires_at' => 'datetime',
+        ];
     }
 
     public function interest(): BelongsTo
@@ -26,6 +28,6 @@ class ChatRoom extends Model
 
     public function messages(): HasMany
     {
-        return $this->hasMany(Message::class, 'room_id')->orderBy('created_at', 'asc');
+        return $this->hasMany(Message::class, 'room_id');
     }
 }

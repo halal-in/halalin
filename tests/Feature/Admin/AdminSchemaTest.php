@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 uses(RefreshDatabase::class);
 
 test('the moderator panel migrations add the new columns', function () {
-    expect(Schema::hasColumns('users', ['gender', 'suspended_until', 'warning_count']))->toBeTrue()
+    expect(Schema::hasColumns('users', ['suspended_until', 'warning_count']))->toBeTrue()
         ->and(Schema::hasColumns('roles', ['label', 'tier', 'description', 'scope', 'is_moderator']))->toBeTrue()
         ->and(Schema::hasColumns('kyc_verifications', ['status', 'is_priority', 'ocr_score', 'liveness_score', 'face_match_score', 'checklist', 'review_note', 'reviewed_by', 'reviewed_at']))->toBeTrue()
         ->and(Schema::hasColumns('user_reports', ['category', 'urgency', 'status', 'chat_room_id', 'evidence_url', 'sanction', 'sanction_days', 'resolution_note', 'handled_by', 'resolved_at']))->toBeTrue()
@@ -22,7 +22,7 @@ test('the moderator panel migrations add the new columns', function () {
 test('the moderator panel migrations roll back cleanly', function () {
     Artisan::call('migrate:rollback', ['--step' => 7]);
 
-    expect(Schema::hasColumn('users', 'gender'))->toBeFalse()
+    expect(Schema::hasColumn('users', 'suspended_until'))->toBeFalse()
         ->and(Schema::hasColumn('kyc_verifications', 'status'))->toBeFalse()
         ->and(Schema::hasColumn('user_reports', 'urgency'))->toBeFalse()
         ->and(Schema::hasColumn('interests', 'stage'))->toBeFalse()
@@ -35,7 +35,7 @@ test('the moderator panel migrations roll back cleanly', function () {
 
 function participant(array $attrs = []): User
 {
-    return User::factory()->participant()->create(array_merge(['gender' => 'ikhwan'], $attrs));
+    return User::factory()->participant()->create(array_merge(['gender' => 'male'], $attrs));
 }
 
 test('account status is derived from the sanction and verification columns', function () {

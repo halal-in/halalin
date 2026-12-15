@@ -1,0 +1,127 @@
+import { useState, useRef, useEffect, FormEvent } from "react";
+import { SendHorizontal } from "lucide-react";
+import { Message } from "@/types/chat";
+
+interface ChatSectionProps {
+    messages: Message[];
+    canSendMessage: boolean;
+    isSending: boolean;
+    onSendMessage: (content: string) => void;
+}
+
+export function ChatSection({
+    messages,
+    canSendMessage,
+    isSending,
+    onSendMessage,
+}: ChatSectionProps) {
+    const [messageInput, setMessageInput] = useState("");
+    const chatContainerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTop =
+                chatContainerRef.current.scrollHeight;
+        }
+    }, [messages]);
+
+    const handleSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        if (!messageInput.trim() || !canSendMessage || isSending) return;
+
+        onSendMessage(messageInput.trim());
+        setMessageInput("");
+    };
+
+    return (
+        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs lg:col-span-8">
+            {/* scrollable message area */}
+            <div
+                ref={chatContainerRef}
+                className="flex-1 overflow-y-auto px-6 pt-5 pb-2"
+            >
+                <div className="mb-5 text-center">
+                    <span className="text-xs text-gray-400">
+                        Awal percakapan ruang taaruf
+                    </span>
+                </div>
+
+                {messages.length === 0 ? (
+                    <div className="flex h-48 items-center justify-center text-sm text-gray-400">
+                        Belum ada pesan. Mulai percakapan dengan salam.
+                    </div>
+                ) : (
+                    <div className="flex flex-col space-y-5">
+                        {messages.map((msg) => {
+                            const isMe = msg.sender === "me";
+                            const isGuardian = msg.senderRole === "guardian";
+
+                            return (
+                                <div
+                                    key={msg.id}
+                                    className={`flex flex-col ${
+                                        isMe ? "items-end" : "items-start"
+                                    }`}
+                                >
+                                    <span className="mb-1.5 flex items-center gap-1.5 text-xs text-gray-500">
+                                        <span>{msg.senderName}</span>
+                                        {isGuardian && !isMe && (
+                                            <span className="rounded bg-[#EAF1EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#125B44]">
+                                                Wali
+                                            </span>
+                                        )}
+                                        <span>· {msg.time}</span>
+                                    </span>
+                                    <div
+                                        className={`max-w-[85%] rounded-2xl px-5 py-3.5 text-sm leading-relaxed sm:max-w-[78%] ${
+                                            isMe
+                                                ? "rounded-tr-sm bg-[#125B44] text-white"
+                                                : "rounded-tl-sm bg-[#EEF3EE] text-[#1E322B]"
+                                        }`}
+                                    >
+                                        {msg.content}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
+            <div className="shrink-0 bg-white px-6 pt-3 pb-5">
+                <div className="mb-3 text-center">
+                    <p className="text-xs text-gray-500">
+                        Terbaca oleh kedua wali · Penyaring kata aktif
+                    </p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="relative">
+                    <input
+                        type="text"
+                        value={messageInput}
+                        onChange={(e) => setMessageInput(e.target.value)}
+                        disabled={!canSendMessage || isSending}
+                        placeholder={
+                            canSendMessage
+                                ? "Tulis pesan..."
+                                : "Mode hanya menyimak pada tahap ini..."
+                        }
+                        className="w-full rounded-xl border border-gray-200 bg-white py-3.5 pr-12 pl-4 text-sm text-[#1E322B] placeholder-gray-400 transition-colors focus:border-[#125B44] focus:ring-1 focus:ring-[#125B44] focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50"
+                    />
+                    <button
+                        type="submit"
+                        disabled={!canSendMessage || !messageInput.trim() || isSending}
+                        aria-label="Kirim pesan"
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-[#125B44] transition-colors hover:bg-[#EAF1EC] disabled:opacity-40 disabled:hover:bg-transparent"
+                    >
+                        <SendHorizontal className="h-5 w-5" strokeWidth={1.8} />
+                    </button>
+                </form>
+
+                <p className="mt-3 text-center text-[11px] text-gray-400">
+                    Chat terenkripsi end to end
+                </p>
+            </div>
+        </section>
+    );
+}

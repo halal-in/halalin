@@ -148,7 +148,7 @@ class DashboardController extends Controller
     private function range(string $key, string $label, $buckets, int $days): array
     {
         $count = fn (string $gender, Carbon $from, Carbon $to) => User::participants()
-            ->where('gender', $gender)->whereBetween('created_at', [$from, $to])->count();
+            ->where('gender', User::PANEL_GENDER[$gender])->whereBetween('created_at', [$from, $to])->count();
 
         $ikhwan = $buckets->map(fn ($b) => $count('ikhwan', $b[0], $b[1]))->all();
         $akhwat = $buckets->map(fn ($b) => $count('akhwat', $b[0], $b[1]))->all();

@@ -121,7 +121,7 @@ class AdminPanelSeeder extends Seeder
     {
         $this->seedRoles();
         $moderators = $this->seedModerators();
-        $userRole = Role::firstOrCreate(['name' => 'user']);
+        $userRole = Role::firstOrCreate(['name' => 'candidate']);
         $this->seedParticipants($userRole, $moderators['hasan@zawjan.id']);
         $rooms = $this->seedInterests();
         $this->seedReports($rooms, $moderators['lina@zawjan.id']);
@@ -163,7 +163,7 @@ class AdminPanelSeeder extends Seeder
                 'is_verified' => true,
                 'age' => '35',
                 'location' => 'Bandung',
-                'gender' => $gender,
+                'gender' => User::PANEL_GENDER[$gender],
             ]);
         }
 
@@ -183,7 +183,7 @@ class AdminPanelSeeder extends Seeder
                 'is_verified' => ! $pending,
                 'age' => (string) $age,
                 'location' => $city,
-                'gender' => $gender,
+                'gender' => User::PANEL_GENDER[$gender],
                 'is_blocked' => $state === 'banned',
                 'suspended_until' => $state === 'suspended' ? now()->addDays(7) : null,
                 'warning_count' => match ($state) {
@@ -228,7 +228,7 @@ class AdminPanelSeeder extends Seeder
     private function seedInterests(): array
     {
         $wali = User::firstOrCreate(['email' => 'wali.contoh@zawjan.test'], [
-            'role_id' => Role::firstOrCreate(['name' => 'wali'])->id,
+            'role_id' => Role::firstOrCreate(['name' => 'guardian'])->id,
             'name' => 'Bpk. Abdul Karim (Wali)',
             'password' => Hash::make('password'),
             'email_verified_at' => now(),
@@ -237,7 +237,8 @@ class AdminPanelSeeder extends Seeder
             'age' => '52',
             'location' => 'Bandung',
         ]);
-        $guardian = Guardian::firstOrCreate(['user_id' => $wali->id]);
+        // Upstream schema: a guardian row links the wali to one ward (the first pair's akhwat).
+        Guardian::firstOrCreate(['user_id' => $wali->id, 'ward_user_id' => $this->people[self::INTERESTS[0][1]]->id]);
 
         $rooms = [];
 
@@ -262,7 +263,7 @@ class AdminPanelSeeder extends Seeder
             if ($stage !== 'biodata') {
                 $rooms["{$senderName}|{$receiverName}"] = ChatRoom::firstOrCreate(
                     ['interest_id' => $interest->id],
-                    ['guardian_id' => $guardian->id, 'status' => 'unlocked'],
+                    ['status' => 'unlocked'],
                 );
             }
         }

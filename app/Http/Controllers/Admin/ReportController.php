@@ -146,7 +146,7 @@ class ReportController extends Controller
         $person = fn (User $u) => [
             'id' => 'Z-'.$u->id,
             'name' => $u->name,
-            'gender' => $u->gender,
+            'gender' => $u->panelGender(),
             'initials' => collect(explode(' ', $u->name))->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode(''),
         ];
 
