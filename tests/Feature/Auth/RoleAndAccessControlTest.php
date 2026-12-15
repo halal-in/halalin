@@ -4,12 +4,10 @@ use App\Http\Middleware\EnsureUserHasRole;
 use App\Models\Message;
 use App\Models\User;
 use Database\Seeders\HalalinSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 uses(RefreshDatabase::class);
 
@@ -24,6 +22,7 @@ test('IT-AUTH-009: middleware EnsureUserHasRole meneruskan request bila peran us
     $nextCalled = false;
     $next = function ($req) use (&$nextCalled) {
         $nextCalled = true;
+
         return new Response('OK', 200);
     };
 

@@ -5,7 +5,6 @@ namespace App\Policies;
 use App\Models\ChatRoom;
 use App\Models\Guardian;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class ChatRoomPolicy
 {
