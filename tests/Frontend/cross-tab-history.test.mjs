@@ -132,3 +132,39 @@ test('throwing storage getters and native key removal stay inside the history mo
     );
     assert.doesNotThrow(() => browser.dispatchEvent(new Event('popstate')));
 });
+
+test('directory history and bfcache restores require a fresh authorization response', (t) => {
+    const { browser, cancel } = fixture(t);
+    const reload = t.mock.fn();
+    browser.location = { pathname: '/directory/42', reload };
+    const main = { hidden: false };
+    Object.defineProperty(globalThis, 'document', {
+        value: { querySelector: () => main },
+        configurable: true,
+    });
+    t.after(() => Reflect.deleteProperty(globalThis, 'document'));
+
+    initializeCrossTabHistory('/directory');
+    const staleRestore = t.mock.fn();
+    browser.addEventListener('popstate', staleRestore);
+    browser.dispatchEvent(new Event('popstate'));
+    assert.equal(staleRestore.mock.callCount(), 0);
+    assert.equal(cancel.mock.callCount(), 1);
+    assert.equal(reload.mock.callCount(), 1);
+    assert.equal(main.hidden, true);
+
+    main.hidden = false;
+    browser.dispatchEvent(
+        Object.assign(new Event('pagehide'), { persisted: true }),
+    );
+    assert.equal(main.hidden, true);
+    browser.dispatchEvent(
+        Object.assign(new Event('pageshow'), { persisted: true }),
+    );
+    assert.equal(reload.mock.callCount(), 2);
+
+    browser.location.pathname = '/pengajuan/42';
+    browser.dispatchEvent(new Event('popstate'));
+    assert.equal(staleRestore.mock.callCount(), 1);
+    assert.equal(reload.mock.callCount(), 2);
+});
