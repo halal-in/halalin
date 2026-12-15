@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Policies;
+
+use App\Domain\Cv\CvAudience;
+use App\Domain\Cv\CvPublicationAuthority;
+use App\Domain\Cv\CvPublicationContentValidator;
+use App\Domain\Directory\DirectoryDemoPreview;
+use App\Domain\Directory\DirectoryEligibility;
+use App\Models\CvPublication;
+use App\Models\Interest;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Validation\ValidationException;
+
+/** @phpstan-import-type AudienceMap from CvPublicationContentValidator */
+final class CandidateDirectoryPolicy
+{
+    public function __construct(private readonly ?DirectoryEligibility $eligibility = null) {}
+
+    /** Access to the directory shell is not permission to see candidates. */
+    public function viewAny(User $viewer): bool
+    {
+        return $viewer->hasVerifiedEmail()
+            && $viewer->isParticipant()
+            && ! $viewer->isSanctioned();
+    }
+
+    public function commitment(User $viewer): ?Interest
+    {
+        abort_unless($this->viewAny($viewer), 403);
+
+        return Interest::query()->activeCommitmentsFor($viewer->id)
+            ->latest('id')->first(['id', 'status', 'current_stage', 'receiver_approved_at']);
+    }
+
+    /**
+     * Return the viewer's authorized publication scope, or null if directory
+     * authorization cannot be established. Do not query candidates in that case.
+     *
+     * @return array{query: Builder<CvPublication>, maximums: AudienceMap, eligibility: DirectoryEligibility}|null
+     */
+    public function discoverablePublications(User $viewer): ?array
+    {
+        abort_unless($this->viewAny($viewer), 403);
+
+        $preview = $this->eligibility === null ? DirectoryDemoPreview::load() : null;
+        $eligibility = $this->eligibility ?? $preview;
+        // Publishing authority is a readiness requirement, not a viewer permission.
+        if ($eligibility === null || ($preview === null && ! App::bound(CvPublicationAuthority::class)) || ! $eligibility->isAvailable()) {
+            return null;
+        }
+
+        $maximums = $preview?->maximums() ?? $this->maximumVisibility();
+        if ($maximums === null) {
+            return null;
+        }
+
+        abort_unless($eligibility->canView($viewer), 403);
+
+        $query = CvPublication::query()
+            ->where('user_id', '!=', $viewer->getKey())
+            ->whereNotNull('snapshot')
+            ->whereNotNull('published_at')
+            ->where('publication_version', '>', 0)
+            ->whereNull('withdrawn_at')
+            // Recheck in the read itself if a commitment starts after the shell check.
+            ->whereNotExists(Interest::query()->activeCommitmentsFor($viewer->id)->selectRaw('1')->toBase())
+            ->whereHas('user', fn (Builder $users) => $users
+                ->whereNotNull('email_verified_at')
+                ->where('is_blocked', false)
+                ->where(fn (Builder $accounts) => $accounts
+                    ->whereNull('suspended_until')->orWhere('suspended_until', '<=', now()))
+                ->participants()
+                ->whereNotExists(Interest::query()->activeCommitmentsFor('users.id')->selectRaw('1')->toBase()));
+
+        $query
+            ->whereIn('user_id', $eligibility->discoverableUsers($viewer)->select('users.id')->toBase());
+        $this->constrainCatalogField($query, $maximums, 'displayName');
+
+        return ['query' => $query, 'maximums' => $maximums, 'eligibility' => $eligibility];
+    }
+
+    /**
+     * @param  Builder<CvPublication>  $query
+     * @param  AudienceMap  $maximums
+     */
+    public function constrainCatalogField(Builder $query, array $maximums, string $field): void
+    {
+        if (($maximums[$field] ?? null) !== CvAudience::Catalog->value) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where("snapshot->authorized_visibility->{$field}", CvAudience::Catalog->value)
+            ->where(fn (Builder $publication) => $publication
+                ->whereNull("visibility_restrictions->{$field}")
+                ->orWhere("visibility_restrictions->{$field}", CvAudience::Catalog->value));
+    }
+
+    /** @return AudienceMap|null */
+    private function maximumVisibility(): ?array
+    {
+        $maximums = Config::get('taaruf_cv_visibility.maximum_visibility');
+
+        if (! is_array($maximums)) {
+            return null;
+        }
+
+        try {
+            return CvPublicationContentValidator::validateVisibility($maximums, [])['authorized'];
+        } catch (ValidationException) {
+            return null;
+        }
+    }
+}

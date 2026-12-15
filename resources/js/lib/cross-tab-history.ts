@@ -39,7 +39,7 @@ function clearHistory(): boolean {
     }
 }
 
-export function initializeCrossTabHistory(): void {
+export function initializeCrossTabHistory(freshDirectoryPath?: string): void {
     if (typeof window === 'undefined') return;
 
     let epoch = readEpoch('sessionStorage');
@@ -93,11 +93,52 @@ export function initializeCrossTabHistory(): void {
     window.addEventListener('storage', (event) => {
         if (event.key === epochKey || event.key === null) reconcile();
     });
-    window.addEventListener('popstate', beforeRestore, true);
+    function restoringDirectory(): boolean {
+        if (!freshDirectoryPath) return false;
+        const path = window.location.pathname.replace(/\/$/, '');
+        return (
+            path === freshDirectoryPath ||
+            path.startsWith(`${freshDirectoryPath}/`)
+        );
+    }
+
+    function concealDirectory(): void {
+        const main = document.querySelector('main');
+        if (main) main.hidden = true;
+    }
+
+    // Do not replay a previously authorized directory response after a lock,
+    // withdrawal or policy change. Let the server reevaluate the destination.
+    window.addEventListener(
+        'popstate',
+        (event) => {
+            beforeRestore();
+            if (restoringDirectory()) {
+                event.stopImmediatePropagation();
+                router.cancelAll();
+                concealDirectory();
+                window.location.reload();
+            }
+        },
+        true,
+    );
+    window.addEventListener(
+        'pagehide',
+        (event) => {
+            if (event.persisted && restoringDirectory()) concealDirectory();
+        },
+        true,
+    );
     window.addEventListener(
         'pageshow',
         (event) => {
-            if (event.persisted) beforeRestore();
+            if (!event.persisted) return;
+            beforeRestore();
+            if (restoringDirectory()) {
+                event.stopImmediatePropagation();
+                concealDirectory();
+                window.location.reload();
+            }
         },
         true,
     );

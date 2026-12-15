@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { useAuth } from '@/hooks/use-auth';
 import { chat } from '@/routes';
+import { index as directory } from '@/routes/directory';
 import { portal } from '@/routes/guardian';
 
 export default function Navbar() {
@@ -23,11 +24,9 @@ export default function Navbar() {
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     const navItems = [
-        {
-            name: 'Direktori',
-            href: '/directory',
-            icon: LayoutGrid,
-        },
+        ...(user?.role?.name === 'candidate'
+            ? [{ name: 'Direktori', href: directory().url, icon: LayoutGrid }]
+            : []),
         {
             name: 'Pengajuan',
             href: '/pengajuan',
@@ -51,7 +50,8 @@ export default function Navbar() {
     ];
 
     const isActive = (href: string) => {
-        return url === href || url.startsWith(`${href}/`);
+        const path = url.split(/[?#]/, 1)[0];
+        return path === href || path.startsWith(`${href}/`);
     };
 
     return (

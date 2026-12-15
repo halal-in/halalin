@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\Directory\CandidateDirectoryController;
 use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PendampingAssociationController;
@@ -23,6 +24,12 @@ Route::middleware('auth')->name('pendamping.association.')->controller(Pendampin
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [HomeController::class, 'dashboard'])->name('dashboard');
+
+    Route::middleware('role:candidate')->group(function () {
+        Route::get('directory', [CandidateDirectoryController::class, 'index'])->name('directory.index');
+        Route::get('directory/{publication}', [CandidateDirectoryController::class, 'show'])
+            ->whereNumber('publication')->name('directory.show');
+    });
 
     Route::get('pendamping/invitation/manage', [PendampingInvitationController::class, 'manage'])->name('pendamping.manage');
     Route::get('pendamping/management', [PendampingAssociationController::class, 'management'])->name('pendamping.management');
