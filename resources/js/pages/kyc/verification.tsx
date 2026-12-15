@@ -1,21 +1,28 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
+    Camera,
     CheckCircle2,
     Clock,
     FileSearch,
+    FileUp,
     IdCard,
     Loader2,
-    Lock,
     RefreshCw,
     ScanFace,
+    ShieldAlert,
     ShieldCheck,
     Sparkles,
-    Upload,
+    Trash2,
     XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+    ZawjanCallout,
+    ZawjanPageHeader,
+    ZawjanPrivacyNotice,
+} from '@/components/brandykeun/zawjan-primitives';
 import { useAuth } from '@/hooks/use-auth';
 import {
     prepareWatermarkedImage,
@@ -65,50 +72,56 @@ const STATUS_META: Record<
     KycDisplayStatus,
     {
         label: string;
+        outcomeTitle: string;
         description: string;
         badgeClass: string;
-        cardClass: string;
+        iconColor: string;
         icon: typeof ShieldCheck;
     }
 > = {
     unverified: {
         label: 'Belum verifikasi',
+        outcomeTitle: 'Verifikasi identitas dan usia belum dimulai',
         description:
-            'Unggah KTP asli dan swafoto bersama KTP untuk mengaktifkan lencana Terverifikasi Zawjan.',
-        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
-        cardClass: 'border-slate-200 bg-white',
-        icon: ShieldCheck,
+            'Unggah dokumen KTP asli dan swafoto bersama KTP untuk mengaktifkan lencana Terverifikasi Zawjan.',
+        badgeClass: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
+        iconColor: 'text-[#64748B]',
+        icon: ShieldAlert,
     },
     pending: {
-        label: 'Menunggu tinjauan moderator',
+        label: 'Perlu tinjauan manual',
+        outcomeTitle: 'Menunggu tinjauan moderator',
         description:
-            'Berkas Anda sedang diperiksa oleh tim moderator syar’i kami. Hasil akan diperbarui otomatis setelah ditinjau.',
-        badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-        cardClass: 'border-amber-200 bg-amber-50/40',
+            'Identitas dan usia Anda sedang diperiksa oleh moderator berwenang. Anda tetap dapat mengelola CV, tetapi penjelajahan katalog belum tersedia.',
+        badgeClass: 'border-amber-200 bg-[#FEF3C7] text-[#92400E]',
+        iconColor: 'text-[#92400E]',
         icon: Clock,
     },
     approved: {
         label: 'Terverifikasi',
+        outcomeTitle: 'Identitas dan usia terverifikasi',
         description:
-            'Identitas Anda telah terverifikasi. Lencana Terverifikasi aktif di profil Anda.',
-        badgeClass: 'bg-[#EAF1EC] text-[#125B44] border-[#125B44]/25',
-        cardClass: 'border-[#125B44]/25 bg-[#EAF1EC]/50',
+            'Terima kasih. Identitas Anda telah terverifikasi dan lencana Terverifikasi aktif di profil Zawjan.',
+        badgeClass: 'border-[#137547]/25 bg-[#E8F5EE] text-[#137547]',
+        iconColor: 'text-[#15803D]',
         icon: CheckCircle2,
     },
     reupload: {
-        label: 'Perlu unggah ulang',
+        label: 'Perlu perbaikan dokumen',
+        outcomeTitle: 'Dokumen belum terbaca jelas',
         description:
-            'Moderator meminta Anda mengunggah ulang dokumen dengan pencahayaan lebih jelas dan sesuai panduan.',
-        badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-        cardClass: 'border-amber-200 bg-amber-50/40',
+            'Potret ulang dokumen KTP dan swafoto dengan pencahayaan cukup tanpa pantulan cahaya, lalu unggah kembali.',
+        badgeClass: 'border-amber-200 bg-[#FEF3C7] text-[#92400E]',
+        iconColor: 'text-[#92400E]',
         icon: AlertTriangle,
     },
     rejected: {
         label: 'Ditolak',
+        outcomeTitle: 'Verifikasi tidak dapat diselesaikan',
         description:
-            'Pengajuan verifikasi tidak memenuhi syarat. Periksa catatan di bawah sebelum mengajukan ulang.',
-        badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
-        cardClass: 'border-rose-200 bg-rose-50/40',
+            'Kami belum dapat memverifikasi identitas Anda. Periksa catatan di bawah sebelum mengajukan ulang.',
+        badgeClass: 'border-rose-200 bg-[#FEE2E2] text-[#B91C1C]',
+        iconColor: 'text-[#B91C1C]',
         icon: XCircle,
     },
 };
@@ -138,7 +151,9 @@ export default function KycVerificationPage({
     const [submitting, setSubmitting] = useState(false);
 
     const ktpInputRef = useRef<HTMLInputElement | null>(null);
+    const ktpCameraRef = useRef<HTMLInputElement | null>(null);
     const selfieInputRef = useRef<HTMLInputElement | null>(null);
+    const selfieCameraRef = useRef<HTMLInputElement | null>(null);
     const previewUrlsRef = useRef<{ ktp?: string; selfie?: string }>({});
     const nikRef = useRef('');
     const analysisRunIdRef = useRef(0);
@@ -327,6 +342,33 @@ export default function KycVerificationPage({
         }
     };
 
+    const clearAsset = (kind: 'ktp' | 'selfie') => {
+        analysisRunIdRef.current += 1;
+        setAiResult(null);
+        setAiStatus('idle');
+        setAiProgress(null);
+
+        if (kind === 'ktp') {
+            if (previewUrlsRef.current.ktp) {
+                URL.revokeObjectURL(previewUrlsRef.current.ktp);
+                previewUrlsRef.current.ktp = undefined;
+            }
+            setKtpAsset(null);
+            setRawKtpFile(null);
+            if (ktpInputRef.current) ktpInputRef.current.value = '';
+            if (ktpCameraRef.current) ktpCameraRef.current.value = '';
+        } else {
+            if (previewUrlsRef.current.selfie) {
+                URL.revokeObjectURL(previewUrlsRef.current.selfie);
+                previewUrlsRef.current.selfie = undefined;
+            }
+            setSelfieAsset(null);
+            setRawSelfieFile(null);
+            if (selfieInputRef.current) selfieInputRef.current.value = '';
+            if (selfieCameraRef.current) selfieCameraRef.current.value = '';
+        }
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -416,15 +458,8 @@ export default function KycVerificationPage({
                 analysisRunIdRef.current += 1;
                 setNik('');
                 nikRef.current = '';
-                setRawKtpFile(null);
-                setRawSelfieFile(null);
-                setKtpAsset(null);
-                setSelfieAsset(null);
-                setAiResult(null);
-                setAiStatus('idle');
-                setAiProgress(null);
-                if (ktpInputRef.current) ktpInputRef.current.value = '';
-                if (selfieInputRef.current) selfieInputRef.current.value = '';
+                clearAsset('ktp');
+                clearAsset('selfie');
             },
             onError: (formErrors) => {
                 const first = Object.values(formErrors)[0];
@@ -447,704 +482,884 @@ export default function KycVerificationPage({
 
     return (
         <>
-            <Head title="Verifikasi Identitas (KYC)" />
+            <Head title="Verifikasi identitas dan usia" />
 
-            <div className="mx-auto max-w-4xl space-y-6 text-[#1E322B]">
-                {/* Header */}
-                <div className="rounded-2xl border border-[#125B44]/15 bg-white p-6 shadow-xs sm:p-8">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[#EAF1EC] px-3 py-1 text-xs font-semibold text-[#125B44]">
-                        <Lock className="h-3.5 w-3.5" />
-                        Perlindungan Privasi &amp; Watermark Otomatis
-                    </div>
-                    <h1 className="mt-3 font-serif text-2xl font-bold text-[#1E322B] sm:text-3xl">
-                        Verifikasi Identitas (KYC)
-                    </h1>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                        Untuk menjaga amanah dan keamanan komunitas ta’aruf
-                        Zawjan, seluruh anggota wajib terverifikasi identitasnya
-                        (usia minimal{' '}
-                        <strong className="font-semibold text-[#1E322B]">
-                            {minimumAge} tahun
-                        </strong>
-                        ). Foto yang Anda pilih otomatis diberi watermark
-                        diagonal{' '}
-                        <span className="font-medium text-[#125B44]">
-                            KHUSUS VERIFIKASI ZAWJAN
-                        </span>{' '}
-                        di perangkat Anda sebelum diunggah ke penyimpanan
-                        privat.
-                    </p>
-                </div>
+            <div className="mx-auto max-w-5xl space-y-6 text-[#0F172A]">
+                <ZawjanPageHeader
+                    backHref="/dashboard"
+                    backLabel="Dasbor"
+                    title="Verifikasi identitas dan usia"
+                    description={`Lengkapi pemeriksaan identitas (usia minimal ${minimumAge} tahun). Foto Anda otomatis diberi watermark diagonal KHUSUS VERIFIKASI ZAWJAN di perangkat sebelum diunggah privat.`}
+                />
 
-                {/* Current Status Card */}
-                <section
-                    aria-label="Status verifikasi saat ini"
-                    className={`rounded-2xl border p-6 shadow-xs ${meta.cardClass}`}
-                >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex items-start gap-3.5">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs ring-1 ring-black/5">
-                                <StatusIcon className="h-6 w-6 text-[#125B44]" />
-                            </div>
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h2 className="text-base font-bold text-[#1E322B]">
-                                        Status Verifikasi
-                                    </h2>
-                                    <span
-                                        className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
-                                    >
-                                        {meta.label}
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+                    <div className="min-w-0 space-y-6">
+                        {/* Outcome / Current Status Card (zawjan-1 Outcome pattern) */}
+                        <section
+                            aria-label="Status verifikasi saat ini"
+                            className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
+                        >
+                            <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left">
+                                <div className="flex flex-1 flex-col items-center gap-3 sm:flex-row sm:items-start">
+                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F8FAFC] ring-1 ring-[#E2E8F0]">
+                                        <StatusIcon
+                                            className={`h-6 w-6 ${meta.iconColor}`}
+                                            aria-hidden="true"
+                                        />
                                     </span>
-                                    {kyc?.verificationMethod && (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
-                                            <Sparkles className="h-3 w-3 text-[#125B44]" />
-                                            {kyc.verificationMethod === 'auto'
-                                                ? 'Verifikasi Otomatis'
-                                                : 'Tinjauan Manual Moderator'}
-                                        </span>
-                                    )}
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                                            <span
+                                                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
+                                            >
+                                                {meta.label}
+                                            </span>
+                                            {kyc?.verificationMethod && (
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#475569]">
+                                                    <Sparkles className="h-3 w-3 text-[#137547]" />
+                                                    {kyc.verificationMethod ===
+                                                    'auto'
+                                                        ? 'Pemeriksaan Otomatis'
+                                                        : 'Tinjauan Moderator'}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <h2 className="mt-2 font-serif text-xl font-semibold text-[#093721]">
+                                            {meta.outcomeTitle}
+                                        </h2>
+                                        <p className="mt-1 text-sm leading-relaxed text-[#475569]">
+                                            {meta.description}
+                                        </p>
+                                        {kyc?.submittedAt && (
+                                            <p className="mt-1.5 text-xs text-[#64748B]">
+                                                Diajukan pada {kyc.submittedAt}{' '}
+                                                WIB
+                                                {kyc.watermarkedAt
+                                                    ? ' · Terproteksi Watermark'
+                                                    : ''}
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
-                                <p className="mt-1.5 text-sm text-slate-600">
-                                    {meta.description}
-                                </p>
-                                {kyc?.submittedAt && (
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Diajukan pada {kyc.submittedAt} WIB
-                                        {kyc.watermarkedAt
-                                            ? ' • Terproteksi Watermark'
-                                            : ''}
-                                    </p>
-                                )}
                             </div>
-                        </div>
 
-                        {kyc &&
-                            (kyc.ocrScore !== null ||
-                                kyc.livenessScore !== null ||
-                                kyc.faceMatchScore !== null) && (
-                                <div className="flex flex-wrap gap-3">
-                                    {kyc.ocrScore !== null && (
-                                        <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-center">
-                                            <span className="block text-[11px] font-medium text-slate-500">
+                            {kyc &&
+                                (kyc.ocrScore !== null ||
+                                    kyc.livenessScore !== null ||
+                                    kyc.faceMatchScore !== null) && (
+                                    <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-[#E2E8F0] pt-4">
+                                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-center">
+                                            <span className="block text-[11px] font-medium text-[#64748B]">
                                                 Skor KTP
                                             </span>
-                                            <span className="text-base font-bold text-[#125B44]">
-                                                {kyc.ocrScore}%
+                                            <span className="text-base font-bold text-[#093721]">
+                                                {kyc.ocrScore !== null
+                                                    ? `${kyc.ocrScore}%`
+                                                    : '—'}
                                             </span>
                                         </div>
-                                    )}
-                                    {kyc.livenessScore !== null && (
-                                        <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-center">
-                                            <span className="block text-[11px] font-medium text-slate-500">
-                                                Skor Selfie
+                                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-center">
+                                            <span className="block text-[11px] font-medium text-[#64748B]">
+                                                Skor Swafoto
                                             </span>
-                                            <span className="text-base font-bold text-[#125B44]">
-                                                {kyc.livenessScore}%
-                                            </span>
-                                        </div>
-                                    )}
-                                    {kyc.faceMatchScore !== null && (
-                                        <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-center">
-                                            <span className="block text-[11px] font-medium text-slate-500">
-                                                Skor Kemiripan Wajah
-                                            </span>
-                                            <span className="text-base font-bold text-[#125B44]">
-                                                {kyc.faceMatchScore}%
+                                            <span className="text-base font-bold text-[#093721]">
+                                                {kyc.livenessScore !== null
+                                                    ? `${kyc.livenessScore}%`
+                                                    : '—'}
                                             </span>
                                         </div>
-                                    )}
-                                </div>
-                            )}
-                    </div>
-
-                    {kyc?.reviewNote && (
-                        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-                            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                                Catatan Moderator
-                            </p>
-                            <p className="mt-1 text-sm text-[#1E322B]">
-                                {kyc.reviewNote}
-                            </p>
-                        </div>
-                    )}
-
-                    {kyc && kyc.autoCheckNotes.length > 0 && (
-                        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-                            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                                Hasil Pemeriksaan Sistem
-                            </p>
-                            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-700">
-                                {kyc.autoCheckNotes.map((note, idx) => (
-                                    <li key={idx}>{note}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-
-                    {kyc && (kyc.ktpPreviewUrl || kyc.selfiePreviewUrl) && (
-                        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            {kyc.ktpPreviewUrl && (
-                                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3">
-                                    <p className="mb-2 text-xs font-semibold text-slate-600">
-                                        Dokumen KTP Tersimpan (Watermarked)
-                                    </p>
-                                    <img
-                                        src={kyc.ktpPreviewUrl}
-                                        alt="Pratinjau KTP terverifikasi"
-                                        className="h-40 w-full rounded-lg bg-slate-50 object-contain"
-                                    />
-                                </div>
-                            )}
-                            {kyc.selfiePreviewUrl && (
-                                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3">
-                                    <p className="mb-2 text-xs font-semibold text-slate-600">
-                                        Swafoto KTP Tersimpan (Watermarked)
-                                    </p>
-                                    <img
-                                        src={kyc.selfiePreviewUrl}
-                                        alt="Pratinjau selfie terverifikasi"
-                                        className="h-40 w-full rounded-lg bg-slate-50 object-contain"
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </section>
-
-                {/* Submission Form */}
-                {showUploadForm && (
-                    <form
-                        onSubmit={handleSubmit}
-                        className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
-                    >
-                        <div>
-                            <h2 className="text-lg font-bold text-[#1E322B]">
-                                {kyc
-                                    ? 'Ajukan Ulang Berkas Verifikasi'
-                                    : 'Formulir Pengajuan Verifikasi'}
-                            </h2>
-                            <p className="mt-1 text-sm text-slate-600">
-                                Pastikan foto tajam, terang, dan seluruh
-                                informasi KTP terbaca jelas.
-                            </p>
-                        </div>
-
-                        {/* NIK */}
-                        <div>
-                            <div className="flex items-center justify-between gap-2">
-                                <label
-                                    htmlFor="nik"
-                                    className="block text-sm font-semibold text-[#1E322B]"
-                                >
-                                    Nomor Induk Kependudukan (NIK 16 Digit)
-                                </label>
-                                <span
-                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                        nik.length === 16
-                                            ? 'bg-[#EAF1EC] text-[#125B44]'
-                                            : 'bg-slate-100 text-slate-600'
-                                    }`}
-                                >
-                                    {nik.length}/16 digit
-                                </span>
-                            </div>
-                            <input
-                                id="nik"
-                                name="nik"
-                                type="text"
-                                inputMode="numeric"
-                                value={nik}
-                                onChange={(e) =>
-                                    handleNikChange(e.target.value)
-                                }
-                                placeholder="Contoh: 3201011505980001"
-                                required
-                                className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-[#F8F9F5] px-4 text-sm font-medium tracking-wider text-[#1E322B] placeholder:text-slate-400 focus:border-[#125B44] focus:bg-white focus:ring-4 focus:ring-[#EAF1EC] focus:outline-none"
-                            />
-                            {errors.nik && (
-                                <p className="mt-1.5 text-xs font-medium text-rose-600">
-                                    {errors.nik}
-                                </p>
-                            )}
-                        </div>
-
-                        {/* File Inputs */}
-                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                            {/* KTP */}
-                            <div className="flex flex-col rounded-xl border border-slate-200 bg-[#F8F9F5]/60 p-4">
-                                <div className="flex items-center justify-between">
-                                    <span className="flex items-center gap-2 text-sm font-semibold text-[#1E322B]">
-                                        <IdCard className="h-4 w-4 text-[#125B44]" />
-                                        Foto KTP Asli
-                                    </span>
-                                    <span className="text-[11px] text-slate-500">
-                                        Min. 600×400px
-                                    </span>
-                                </div>
-                                <p className="mt-1 text-xs text-slate-500">
-                                    Gunakan foto KTP asli tanpa crop, tanpa
-                                    pantulan cahaya.
-                                </p>
-
-                                <input
-                                    ref={ktpInputRef}
-                                    id="ktp"
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    onChange={(e) =>
-                                        void handleFileSelect(
-                                            'ktp',
-                                            e.target.files?.[0],
-                                        )
-                                    }
-                                    className="sr-only"
-                                />
-
-                                <button
-                                    type="button"
-                                    onClick={() => ktpInputRef.current?.click()}
-                                    disabled={processingKind === 'ktp'}
-                                    className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#125B44]/40 bg-white px-4 py-3 text-xs font-semibold text-[#125B44] transition hover:bg-[#EAF1EC]/50 disabled:cursor-wait disabled:opacity-60"
-                                >
-                                    <Upload className="h-4 w-4" />
-                                    {processingKind === 'ktp'
-                                        ? 'Memproses watermark…'
-                                        : ktpAsset
-                                          ? 'Ganti Foto KTP'
-                                          : 'Pilih Foto KTP'}
-                                </button>
-
-                                {ktpAsset && (
-                                    <div className="mt-3 space-y-2">
-                                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                                            <img
-                                                src={ktpAsset.previewUrl}
-                                                alt="Pratinjau KTP ber-watermark"
-                                                className="h-44 w-full object-contain"
-                                            />
-                                        </div>
-                                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                            <span className="text-slate-600">
-                                                {ktpAsset.width}×
-                                                {ktpAsset.height}px
+                                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-center">
+                                            <span className="block text-[11px] font-medium text-[#64748B]">
+                                                Kemiripan Wajah
                                             </span>
-                                            <span
-                                                className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                                                    ktpSharpEnough
-                                                        ? 'bg-[#EAF1EC] text-[#125B44]'
-                                                        : 'bg-amber-100 text-amber-800'
-                                                }`}
-                                            >
-                                                Ketajaman: {ktpAsset.blurScore}
-                                                /100
+                                            <span className="text-base font-bold text-[#093721]">
+                                                {kyc.faceMatchScore !== null
+                                                    ? `${kyc.faceMatchScore}%`
+                                                    : '—'}
                                             </span>
                                         </div>
-                                        {!ktpSharpEnough && (
-                                            <p className="text-[11px] text-amber-700">
-                                                Ketajaman atau resolusi di bawah
-                                                ambang otomatis — pengajuan akan
-                                                ditinjau moderator.
-                                            </p>
-                                        )}
                                     </div>
                                 )}
 
-                                {errors.ktp && (
-                                    <p className="mt-2 text-xs font-medium text-rose-600">
-                                        {errors.ktp}
-                                    </p>
-                                )}
-                            </div>
-
-                            {/* Selfie */}
-                            <div className="flex flex-col rounded-xl border border-slate-200 bg-[#F8F9F5]/60 p-4">
-                                <div className="flex items-center justify-between">
-                                    <span className="flex items-center gap-2 text-sm font-semibold text-[#1E322B]">
-                                        <ScanFace className="h-4 w-4 text-[#125B44]" />
-                                        Swafoto dengan KTP
-                                    </span>
-                                    <span className="text-[11px] text-slate-500">
-                                        Min. 400×400px
-                                    </span>
-                                </div>
-                                <p className="mt-1 text-xs text-slate-500">
-                                    Pegang KTP sejajar dada, pakaian syar’i
-                                    menutup aurat, wajah terlihat jelas.
-                                </p>
-
-                                <input
-                                    ref={selfieInputRef}
-                                    id="selfie"
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    onChange={(e) =>
-                                        void handleFileSelect(
-                                            'selfie',
-                                            e.target.files?.[0],
-                                        )
-                                    }
-                                    className="sr-only"
-                                />
-
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        selfieInputRef.current?.click()
-                                    }
-                                    disabled={processingKind === 'selfie'}
-                                    className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#125B44]/40 bg-white px-4 py-3 text-xs font-semibold text-[#125B44] transition hover:bg-[#EAF1EC]/50 disabled:cursor-wait disabled:opacity-60"
+                            {kyc?.reviewNote && (
+                                <ZawjanCallout
+                                    tone="warning"
+                                    title="Catatan Moderator"
+                                    className="mt-4"
                                 >
-                                    <Upload className="h-4 w-4" />
-                                    {processingKind === 'selfie'
-                                        ? 'Memproses watermark…'
-                                        : selfieAsset
-                                          ? 'Ganti Foto Selfie'
-                                          : 'Pilih Foto Selfie'}
-                                </button>
+                                    {kyc.reviewNote}
+                                </ZawjanCallout>
+                            )}
 
-                                {selfieAsset && (
-                                    <div className="mt-3 space-y-2">
-                                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                                            <img
-                                                src={selfieAsset.previewUrl}
-                                                alt="Pratinjau selfie ber-watermark"
-                                                className="h-44 w-full object-contain"
-                                            />
-                                        </div>
-                                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                            <span className="text-slate-600">
-                                                {selfieAsset.width}×
-                                                {selfieAsset.height}px
-                                            </span>
-                                            <span
-                                                className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                                                    selfieSharpEnough
-                                                        ? 'bg-[#EAF1EC] text-[#125B44]'
-                                                        : 'bg-amber-100 text-amber-800'
-                                                }`}
-                                            >
-                                                Ketajaman:{' '}
-                                                {selfieAsset.blurScore}/100
-                                            </span>
-                                        </div>
-                                        {!selfieSharpEnough && (
-                                            <p className="text-[11px] text-amber-700">
-                                                Ketajaman atau resolusi di bawah
-                                                ambang otomatis — pengajuan akan
-                                                ditinjau moderator.
-                                            </p>
+                            {kyc && kyc.autoCheckNotes.length > 0 && (
+                                <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                                    <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">
+                                        Hasil Pemeriksaan Sistem
+                                    </p>
+                                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-[#0F172A] sm:text-sm">
+                                        {kyc.autoCheckNotes.map((note, idx) => (
+                                            <li key={idx}>{note}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {kyc &&
+                                (kyc.ktpPreviewUrl || kyc.selfiePreviewUrl) && (
+                                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        {kyc.ktpPreviewUrl && (
+                                            <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                                                <p className="mb-2 text-xs font-semibold text-[#475569]">
+                                                    Dokumen KTP Tersimpan
+                                                    (Watermarked)
+                                                </p>
+                                                <img
+                                                    src={kyc.ktpPreviewUrl}
+                                                    alt="Pratinjau KTP terverifikasi"
+                                                    className="h-40 w-full rounded-lg bg-white object-contain"
+                                                />
+                                            </div>
+                                        )}
+                                        {kyc.selfiePreviewUrl && (
+                                            <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                                                <p className="mb-2 text-xs font-semibold text-[#475569]">
+                                                    Swafoto Tersimpan
+                                                    (Watermarked)
+                                                </p>
+                                                <img
+                                                    src={kyc.selfiePreviewUrl}
+                                                    alt="Pratinjau selfie terverifikasi"
+                                                    className="h-40 w-full rounded-lg bg-white object-contain"
+                                                />
+                                            </div>
                                         )}
                                     </div>
                                 )}
+                        </section>
 
-                                {errors.selfie && (
-                                    <p className="mt-2 text-xs font-medium text-rose-600">
-                                        {errors.selfie}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* AI Pre-Screening Card */}
-                        {rawKtpFile && rawSelfieFile && (
-                            <div
-                                aria-live="polite"
-                                className="rounded-2xl border border-[#125B44]/20 bg-[#F8F9F5] p-5"
+                        {/* Capture & Submit Form (DocumentCapture pattern from zawjan-1) */}
+                        {showUploadForm && (
+                            <form
+                                onSubmit={handleSubmit}
+                                className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
                             >
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF1EC] text-[#125B44]">
-                                            <Sparkles className="h-4.5 w-4.5" />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-sm font-bold text-[#1E322B]">
-                                                Pra-Pemeriksaan AI Perangkat
-                                            </h3>
-                                            <p className="text-xs text-slate-600">
-                                                Deteksi wajah, biometrik, dan
-                                                OCR e-KTP dijalankan lokal pada
-                                                foto asli sebelum watermark.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            void runAiAnalysis(
-                                                rawKtpFile,
-                                                rawSelfieFile,
-                                                ktpAsset?.blurScore,
-                                                selfieAsset?.blurScore,
-                                            )
-                                        }
-                                        disabled={aiStatus === 'running'}
-                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#125B44]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#125B44] transition hover:bg-[#EAF1EC]/70 disabled:cursor-wait disabled:opacity-60"
-                                    >
-                                        <RefreshCw
-                                            className={`h-3.5 w-3.5 ${
-                                                aiStatus === 'running'
-                                                    ? 'animate-spin'
-                                                    : ''
-                                            }`}
-                                        />
-                                        Analisis AI Ulang
-                                    </button>
+                                <div>
+                                    <h2 className="font-serif text-xl font-semibold text-[#093721]">
+                                        {kyc
+                                            ? 'Perbaiki dan unggah ulang dokumen'
+                                            : 'Unggah dokumen dan swafoto'}
+                                    </h2>
+                                    <p className="mt-1 text-sm text-[#475569]">
+                                        Pastikan foto tajam, terang, dan seluruh
+                                        informasi KTP terbaca jelas.
+                                    </p>
                                 </div>
 
-                                {aiStatus === 'running' && (
-                                    <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#125B44]/15 bg-white px-4 py-3 text-xs font-medium text-[#1E322B]">
-                                        <Loader2 className="h-4 w-4 animate-spin text-[#125B44]" />
-                                        <span>
-                                            {aiProgress?.message ??
-                                                'Menjalankan analisis AI di perangkat…'}
+                                {/* NIK */}
+                                <div>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <label
+                                            htmlFor="nik"
+                                            className="block text-sm font-semibold text-[#0F172A]"
+                                        >
+                                            Nomor Induk Kependudukan (NIK 16
+                                            Digit)
+                                        </label>
+                                        <span
+                                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                                nik.length === 16
+                                                    ? 'bg-[#E8F5EE] text-[#137547]'
+                                                    : 'bg-[#F8FAFC] text-[#64748B] ring-1 ring-[#E2E8F0]'
+                                            }`}
+                                        >
+                                            {nik.length}/16 digit
                                         </span>
                                     </div>
-                                )}
+                                    <input
+                                        id="nik"
+                                        name="nik"
+                                        type="text"
+                                        inputMode="numeric"
+                                        value={nik}
+                                        onChange={(e) =>
+                                            handleNikChange(e.target.value)
+                                        }
+                                        placeholder="Contoh: 3201011505980001"
+                                        required
+                                        className="mt-2 h-11 w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 text-sm font-medium tracking-wider text-[#0F172A] placeholder:text-[#64748B] focus:border-[#137547] focus:bg-white focus:ring-[3px] focus:ring-[#137547]/25 focus:outline-none"
+                                    />
+                                    {errors.nik && (
+                                        <p className="mt-1.5 text-xs font-medium text-[#B91C1C]">
+                                            {errors.nik}
+                                        </p>
+                                    )}
+                                </div>
 
-                                {aiResult && aiStatus !== 'running' && (
-                                    <div className="mt-4 space-y-3">
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                                            {/* KTP Face */}
-                                            <div className="rounded-xl border border-slate-200 bg-white p-3">
-                                                <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                                                    <IdCard className="h-3.5 w-3.5 text-[#125B44]" />
-                                                    Wajah di KTP
-                                                </span>
-                                                <div className="mt-1.5">
-                                                    <span
-                                                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                                            aiResult.ktpFaceDetected
-                                                                ? 'bg-[#EAF1EC] text-[#125B44]'
-                                                                : 'bg-amber-100 text-amber-800'
-                                                        }`}
-                                                    >
-                                                        {aiResult.ktpFaceDetected
-                                                            ? 'Terdeteksi'
-                                                            : 'Tidak Terdeteksi'}
-                                                    </span>
-                                                </div>
+                                {/* Document Capture Cards */}
+                                <div className="space-y-4">
+                                    {/* KTP Card */}
+                                    <section
+                                        aria-labelledby="capture-ktp-label"
+                                        className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-4"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <h3
+                                                    id="capture-ktp-label"
+                                                    className="flex items-center gap-2 font-semibold text-[#0F172A]"
+                                                >
+                                                    <IdCard className="h-4 w-4 text-[#137547]" />
+                                                    Dokumen identitas (KTP)
+                                                </h3>
+                                                <p className="mt-0.5 text-xs leading-relaxed text-[#475569] sm:text-sm">
+                                                    Foto seluruh kartu dengan
+                                                    cahaya cukup, tanpa
+                                                    pantulan. Min. 600×400px
+                                                    (JPG, PNG, WEBP maks. 5 MB).
+                                                </p>
                                             </div>
-
-                                            {/* Selfie Face */}
-                                            <div className="rounded-xl border border-slate-200 bg-white p-3">
-                                                <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                                                    <ScanFace className="h-3.5 w-3.5 text-[#125B44]" />
-                                                    Wajah di Swafoto
+                                            {processingKind === 'ktp' ? (
+                                                <span className="shrink-0 rounded-full bg-[#DBEAFE] px-2.5 py-0.5 text-xs font-semibold text-[#1D4ED8]">
+                                                    Memproses…
                                                 </span>
-                                                <div className="mt-1.5">
-                                                    <span
-                                                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                                            aiResult.selfieFaceDetected
-                                                                ? 'bg-[#EAF1EC] text-[#125B44]'
-                                                                : 'bg-amber-100 text-amber-800'
-                                                        }`}
-                                                    >
-                                                        {aiResult.selfieFaceDetected
-                                                            ? 'Terdeteksi'
-                                                            : 'Tidak Terdeteksi'}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {/* Face Match Score */}
-                                            <div className="rounded-xl border border-slate-200 bg-white p-3">
-                                                <span className="block text-[11px] font-medium text-slate-500">
-                                                    Kemiripan Wajah KTP vs Swafoto
+                                            ) : ktpAsset ? (
+                                                <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                                                    Terunggah
                                                 </span>
-                                                <div className="mt-1 flex items-baseline gap-2">
-                                                    <span
-                                                        className={`text-lg font-bold ${
-                                                            aiResult.faceMatchScore !==
-                                                                null &&
-                                                            aiResult.faceMatchScore >=
-                                                                FACE_MATCH_PASS_THRESHOLD
-                                                                ? 'text-[#125B44]'
-                                                                : 'text-amber-700'
-                                                        }`}
-                                                    >
-                                                        {aiResult.faceMatchScore !==
-                                                        null
-                                                            ? `${aiResult.faceMatchScore}%`
-                                                            : '—'}
-                                                    </span>
-                                                    {aiResult.livenessScore !==
-                                                        null && (
-                                                        <span className="text-[11px] text-slate-500">
-                                                            Liveness:{' '}
-                                                            {
-                                                                aiResult.livenessScore
-                                                            }
-                                                            %
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* OCR & NIK Match */}
-                                            <div className="rounded-xl border border-slate-200 bg-white p-3">
-                                                <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                                                    <FileSearch className="h-3.5 w-3.5 text-[#125B44]" />
-                                                    Skor OCR e-KTP &amp; NIK
-                                                </span>
-                                                <div className="mt-1 flex flex-wrap items-center gap-2">
-                                                    <span className="text-lg font-bold text-[#125B44]">
-                                                        {aiResult.ocrScore !==
-                                                        null
-                                                            ? `${aiResult.ocrScore}%`
-                                                            : '—'}
-                                                    </span>
-                                                    <span
-                                                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                                            aiResult.ocrNikMatched
-                                                                ? 'bg-[#EAF1EC] text-[#125B44]'
-                                                                : 'bg-amber-100 text-amber-800'
-                                                        }`}
-                                                    >
-                                                        {aiResult.ocrNikMatched
-                                                            ? 'NIK Cocok'
-                                                            : 'NIK Belum Cocok'}
-                                                    </span>
-                                                </div>
-                                            </div>
+                                            ) : null}
                                         </div>
 
-                                        {(aiResult.extractedData.name ||
-                                            aiResult.extractedData.birth ||
-                                            aiResult.extractedData.marital ||
-                                            aiResult.extractedData.nik) && (
-                                            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                                                <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                                                    Data Terbaca OCR e-KTP
-                                                </p>
-                                                <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
-                                                    <div>
-                                                        <dt className="text-slate-500">
-                                                            Nama Terbaca
-                                                        </dt>
-                                                        <dd className="font-semibold text-[#1E322B]">
-                                                            {aiResult
-                                                                .extractedData
-                                                                .name ?? '—'}
-                                                        </dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt className="text-slate-500">
-                                                            NIK Terbaca
-                                                        </dt>
-                                                        <dd className="font-semibold tracking-wide text-[#1E322B]">
-                                                            {aiResult
-                                                                .extractedData
-                                                                .nik ?? '—'}
-                                                        </dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt className="text-slate-500">
-                                                            Tempat / Tgl Lahir
-                                                        </dt>
-                                                        <dd className="font-semibold text-[#1E322B]">
-                                                            {aiResult
-                                                                .extractedData
-                                                                .birth ?? '—'}
-                                                        </dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt className="text-slate-500">
-                                                            Status Perkawinan
-                                                        </dt>
-                                                        <dd className="font-semibold text-[#1E322B]">
-                                                            {aiResult
-                                                                .extractedData
-                                                                .marital ?? '—'}
-                                                        </dd>
-                                                    </div>
-                                                </dl>
-                                            </div>
-                                        )}
+                                        <input
+                                            ref={ktpInputRef}
+                                            id="ktp"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={(e) =>
+                                                void handleFileSelect(
+                                                    'ktp',
+                                                    e.target.files?.[0],
+                                                )
+                                            }
+                                            className="sr-only"
+                                        />
+                                        <input
+                                            ref={ktpCameraRef}
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            capture="environment"
+                                            onChange={(e) =>
+                                                void handleFileSelect(
+                                                    'ktp',
+                                                    e.target.files?.[0],
+                                                )
+                                            }
+                                            className="sr-only"
+                                        />
 
-                                        {aiResult.warnings.length > 0 && (
-                                            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
-                                                <p className="font-semibold">
-                                                    Catatan Pra-Pemeriksaan AI:
-                                                </p>
-                                                <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                                                    {aiResult.warnings.map(
-                                                        (warning, idx) => (
-                                                            <li key={idx}>
-                                                                {warning}
-                                                            </li>
-                                                        ),
-                                                    )}
-                                                </ul>
-                                            </div>
-                                        )}
-
-                                        {aiResult.engineStatus ===
-                                            'unavailable' ||
-                                        !aiResult.ktpFaceDetected ||
-                                        !aiResult.selfieFaceDetected ||
-                                        aiResult.faceMatchScore === null ||
-                                        aiResult.faceMatchScore <
-                                            FACE_MATCH_PASS_THRESHOLD ||
-                                        !aiResult.ocrNikMatched ||
-                                        !aiResult.ktpLooksAuthentic ||
-                                        aiResult.warnings.length > 0 ? (
-                                            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-white p-3.5 text-xs text-slate-700">
-                                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                                                <p>
-                                                    Sebagian pemeriksaan AI
-                                                    belum terpenuhi atau mesin
-                                                    AI tidak tersedia. Pengajuan
-                                                    tetap dapat dikirim dan akan
-                                                    diteruskan ke{' '}
-                                                    <strong className="font-semibold text-[#1E322B]">
-                                                        Tinjauan Manual Moderator
-                                                        EAAA
-                                                    </strong>{' '}
-                                                    (tanpa persetujuan otomatis).
-                                                </p>
+                                        {!ktpAsset ? (
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        ktpInputRef.current?.click()
+                                                    }
+                                                    disabled={
+                                                        processingKind === 'ktp'
+                                                    }
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                >
+                                                    <FileUp className="h-4 w-4 text-[#137547]" />
+                                                    Pilih berkas
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        ktpCameraRef.current?.click()
+                                                    }
+                                                    disabled={
+                                                        processingKind === 'ktp'
+                                                    }
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                >
+                                                    <Camera className="h-4 w-4 text-[#137547]" />
+                                                    Gunakan kamera
+                                                </button>
                                             </div>
                                         ) : (
-                                            <div className="flex items-start gap-2.5 rounded-xl border border-[#125B44]/25 bg-[#EAF1EC] p-3.5 text-xs text-[#125B44]">
-                                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <p>
-                                                    Deteksi wajah, kecocokan
-                                                    biometrik, dan pembacaan OCR
-                                                    e-KTP memenuhi ambang awal.
-                                                    Silakan kirim berkas untuk
-                                                    diverifikasi sistem.
+                                            <div className="mt-3 space-y-2.5">
+                                                <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                    <img
+                                                        src={
+                                                            ktpAsset.previewUrl
+                                                        }
+                                                        alt="Pratinjau KTP ber-watermark"
+                                                        className="h-14 w-20 shrink-0 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] object-contain"
+                                                    />
+                                                    <div className="min-w-0 flex-1 text-xs sm:text-sm">
+                                                        <p className="truncate font-semibold text-[#0F172A]">
+                                                            {rawKtpFile?.name ??
+                                                                'Foto KTP'}
+                                                        </p>
+                                                        <p className="text-[#475569]">
+                                                            {ktpAsset.width}×
+                                                            {ktpAsset.height}px
+                                                            {rawKtpFile
+                                                                ? ` · ${Math.max(1, Math.round(rawKtpFile.size / 1024))} KB`
+                                                                : ''}
+                                                        </p>
+                                                        <span
+                                                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                                                ktpSharpEnough
+                                                                    ? 'bg-[#E8F5EE] text-[#137547]'
+                                                                    : 'bg-[#FEF3C7] text-[#92400E]'
+                                                            }`}
+                                                        >
+                                                            Ketajaman:{' '}
+                                                            {ktpAsset.blurScore}
+                                                            /100
+                                                        </span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        aria-label="Hapus Dokumen KTP"
+                                                        onClick={() =>
+                                                            clearAsset('ktp')
+                                                        }
+                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#475569] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </button>
+                                                </div>
+                                                <p className="text-xs text-[#64748B]">
+                                                    Pratinjau ber-watermark hanya
+                                                    tersimpan sementara di
+                                                    perangkat ini dan dihapus
+                                                    saat Anda keluar dari
+                                                    halaman.
                                                 </p>
+                                            </div>
+                                        )}
+
+                                        {errors.ktp && (
+                                            <p className="mt-2 text-xs font-medium text-[#B91C1C]">
+                                                {errors.ktp}
+                                            </p>
+                                        )}
+                                    </section>
+
+                                    {/* Selfie Card */}
+                                    <section
+                                        aria-labelledby="capture-selfie-label"
+                                        className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-4"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <h3
+                                                    id="capture-selfie-label"
+                                                    className="flex items-center gap-2 font-semibold text-[#0F172A]"
+                                                >
+                                                    <ScanFace className="h-4 w-4 text-[#137547]" />
+                                                    Swafoto dengan KTP
+                                                </h3>
+                                                <p className="mt-0.5 text-xs leading-relaxed text-[#475569] sm:text-sm">
+                                                    Wajah terlihat jelas tanpa
+                                                    masker atau kacamata hitam,
+                                                    pakaian sopan menutup aurat.
+                                                    Min. 400×400px (JPG, PNG,
+                                                    WEBP).
+                                                </p>
+                                            </div>
+                                            {processingKind === 'selfie' ? (
+                                                <span className="shrink-0 rounded-full bg-[#DBEAFE] px-2.5 py-0.5 text-xs font-semibold text-[#1D4ED8]">
+                                                    Memproses…
+                                                </span>
+                                            ) : selfieAsset ? (
+                                                <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                                                    Terunggah
+                                                </span>
+                                            ) : null}
+                                        </div>
+
+                                        <input
+                                            ref={selfieInputRef}
+                                            id="selfie"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={(e) =>
+                                                void handleFileSelect(
+                                                    'selfie',
+                                                    e.target.files?.[0],
+                                                )
+                                            }
+                                            className="sr-only"
+                                        />
+                                        <input
+                                            ref={selfieCameraRef}
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            capture="user"
+                                            onChange={(e) =>
+                                                void handleFileSelect(
+                                                    'selfie',
+                                                    e.target.files?.[0],
+                                                )
+                                            }
+                                            className="sr-only"
+                                        />
+
+                                        {!selfieAsset ? (
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        selfieInputRef.current?.click()
+                                                    }
+                                                    disabled={
+                                                        processingKind ===
+                                                        'selfie'
+                                                    }
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                >
+                                                    <FileUp className="h-4 w-4 text-[#137547]" />
+                                                    Pilih berkas
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        selfieCameraRef.current?.click()
+                                                    }
+                                                    disabled={
+                                                        processingKind ===
+                                                        'selfie'
+                                                    }
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                >
+                                                    <Camera className="h-4 w-4 text-[#137547]" />
+                                                    Gunakan kamera
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <div className="mt-3 space-y-2.5">
+                                                <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                    <img
+                                                        src={
+                                                            selfieAsset.previewUrl
+                                                        }
+                                                        alt="Pratinjau swafoto ber-watermark"
+                                                        className="h-14 w-14 shrink-0 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] object-cover"
+                                                    />
+                                                    <div className="min-w-0 flex-1 text-xs sm:text-sm">
+                                                        <p className="truncate font-semibold text-[#0F172A]">
+                                                            {rawSelfieFile?.name ??
+                                                                'Swafoto KTP'}
+                                                        </p>
+                                                        <p className="text-[#475569]">
+                                                            {selfieAsset.width}×
+                                                            {selfieAsset.height}
+                                                            px
+                                                            {rawSelfieFile
+                                                                ? ` · ${Math.max(1, Math.round(rawSelfieFile.size / 1024))} KB`
+                                                                : ''}
+                                                        </p>
+                                                        <span
+                                                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                                                selfieSharpEnough
+                                                                    ? 'bg-[#E8F5EE] text-[#137547]'
+                                                                    : 'bg-[#FEF3C7] text-[#92400E]'
+                                                            }`}
+                                                        >
+                                                            Ketajaman:{' '}
+                                                            {
+                                                                selfieAsset.blurScore
+                                                            }
+                                                            /100
+                                                        </span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        aria-label="Hapus Swafoto KTP"
+                                                        onClick={() =>
+                                                            clearAsset('selfie')
+                                                        }
+                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#475569] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </button>
+                                                </div>
+                                                <p className="text-xs text-[#64748B]">
+                                                    Pratinjau ber-watermark hanya
+                                                    tersimpan sementara di
+                                                    perangkat ini dan dihapus
+                                                    saat Anda keluar dari
+                                                    halaman.
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {errors.selfie && (
+                                            <p className="mt-2 text-xs font-medium text-[#B91C1C]">
+                                                {errors.selfie}
+                                            </p>
+                                        )}
+                                    </section>
+                                </div>
+
+                                {/* AI Pre-Screening Card */}
+                                {rawKtpFile && rawSelfieFile && (
+                                    <div
+                                        aria-live="polite"
+                                        className="rounded-2xl border border-[#137547]/20 bg-[#E8F5EE]/45 p-5"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#137547] ring-1 ring-[#137547]/15">
+                                                    <Sparkles className="h-4 w-4" />
+                                                </div>
+                                                <div>
+                                                    <h3 className="text-sm font-bold text-[#093721]">
+                                                        Pra-Pemeriksaan AI
+                                                        Perangkat
+                                                    </h3>
+                                                    <p className="text-xs text-[#475569]">
+                                                        Deteksi wajah,
+                                                        biometrik, dan OCR e-KTP
+                                                        dijalankan lokal sebelum
+                                                        watermark.
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    void runAiAnalysis(
+                                                        rawKtpFile,
+                                                        rawSelfieFile,
+                                                        ktpAsset?.blurScore,
+                                                        selfieAsset?.blurScore,
+                                                    )
+                                                }
+                                                disabled={
+                                                    aiStatus === 'running'
+                                                }
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#137547]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#137547] transition hover:bg-[#E8F5EE] disabled:cursor-wait disabled:opacity-60"
+                                            >
+                                                <RefreshCw
+                                                    className={`h-3.5 w-3.5 ${
+                                                        aiStatus === 'running'
+                                                            ? 'animate-spin'
+                                                            : ''
+                                                    }`}
+                                                />
+                                                Analisis AI Ulang
+                                            </button>
+                                        </div>
+
+                                        {aiStatus === 'running' && (
+                                            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#137547]/15 bg-white px-4 py-3 text-xs font-medium text-[#093721]">
+                                                <Loader2 className="h-4 w-4 animate-spin text-[#137547]" />
+                                                <span>
+                                                    {aiProgress?.message ??
+                                                        'Menjalankan analisis AI di perangkat…'}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        {aiResult && aiStatus !== 'running' && (
+                                            <div className="mt-4 space-y-3">
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
+                                                            <IdCard className="h-3.5 w-3.5 text-[#137547]" />
+                                                            Wajah di KTP
+                                                        </span>
+                                                        <div className="mt-1.5">
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                                                    aiResult.ktpFaceDetected
+                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
+                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                }`}
+                                                            >
+                                                                {aiResult.ktpFaceDetected
+                                                                    ? 'Terdeteksi'
+                                                                    : 'Tidak Terdeteksi'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
+                                                            <ScanFace className="h-3.5 w-3.5 text-[#137547]" />
+                                                            Wajah di Swafoto
+                                                        </span>
+                                                        <div className="mt-1.5">
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                                                    aiResult.selfieFaceDetected
+                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
+                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                }`}
+                                                            >
+                                                                {aiResult.selfieFaceDetected
+                                                                    ? 'Terdeteksi'
+                                                                    : 'Tidak Terdeteksi'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                        <span className="block text-[11px] font-medium text-[#64748B]">
+                                                            Kemiripan Wajah KTP
+                                                            vs Swafoto
+                                                        </span>
+                                                        <div className="mt-1 flex items-baseline gap-2">
+                                                            <span
+                                                                className={`text-lg font-bold ${
+                                                                    aiResult.faceMatchScore !==
+                                                                        null &&
+                                                                    aiResult.faceMatchScore >=
+                                                                        FACE_MATCH_PASS_THRESHOLD
+                                                                        ? 'text-[#137547]'
+                                                                        : 'text-[#92400E]'
+                                                                }`}
+                                                            >
+                                                                {aiResult.faceMatchScore !==
+                                                                null
+                                                                    ? `${aiResult.faceMatchScore}%`
+                                                                    : '—'}
+                                                            </span>
+                                                            {aiResult.livenessScore !==
+                                                                null && (
+                                                                <span className="text-[11px] text-[#64748B]">
+                                                                    Liveness:{' '}
+                                                                    {
+                                                                        aiResult.livenessScore
+                                                                    }
+                                                                    %
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
+                                                            <FileSearch className="h-3.5 w-3.5 text-[#137547]" />
+                                                            Skor OCR e-KTP &amp;
+                                                            NIK
+                                                        </span>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                            <span className="text-lg font-bold text-[#093721]">
+                                                                {aiResult.ocrScore !==
+                                                                null
+                                                                    ? `${aiResult.ocrScore}%`
+                                                                    : '—'}
+                                                            </span>
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                                                    aiResult.ocrNikMatched
+                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
+                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                }`}
+                                                            >
+                                                                {aiResult.ocrNikMatched
+                                                                    ? 'NIK Cocok'
+                                                                    : 'NIK Belum Cocok'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {(aiResult.extractedData.name ||
+                                                    aiResult.extractedData
+                                                        .birth ||
+                                                    aiResult.extractedData
+                                                        .marital ||
+                                                    aiResult.extractedData
+                                                        .nik) && (
+                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5">
+                                                        <p className="text-[11px] font-semibold tracking-wide text-[#475569] uppercase">
+                                                            Data Terbaca OCR
+                                                            e-KTP
+                                                        </p>
+                                                        <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
+                                                            <div>
+                                                                <dt className="text-[#64748B]">
+                                                                    Nama Terbaca
+                                                                </dt>
+                                                                <dd className="font-semibold text-[#0F172A]">
+                                                                    {aiResult
+                                                                        .extractedData
+                                                                        .name ??
+                                                                        '—'}
+                                                                </dd>
+                                                            </div>
+                                                            <div>
+                                                                <dt className="text-[#64748B]">
+                                                                    NIK Terbaca
+                                                                </dt>
+                                                                <dd className="font-semibold tracking-wide text-[#0F172A]">
+                                                                    {aiResult
+                                                                        .extractedData
+                                                                        .nik ??
+                                                                        '—'}
+                                                                </dd>
+                                                            </div>
+                                                            <div>
+                                                                <dt className="text-[#64748B]">
+                                                                    Tempat / Tgl
+                                                                    Lahir
+                                                                </dt>
+                                                                <dd className="font-semibold text-[#0F172A]">
+                                                                    {aiResult
+                                                                        .extractedData
+                                                                        .birth ??
+                                                                        '—'}
+                                                                </dd>
+                                                            </div>
+                                                            <div>
+                                                                <dt className="text-[#64748B]">
+                                                                    Status
+                                                                    Perkawinan
+                                                                </dt>
+                                                                <dd className="font-semibold text-[#0F172A]">
+                                                                    {aiResult
+                                                                        .extractedData
+                                                                        .marital ??
+                                                                        '—'}
+                                                                </dd>
+                                                            </div>
+                                                        </dl>
+                                                    </div>
+                                                )}
+
+                                                {aiResult.warnings.length >
+                                                    0 && (
+                                                    <ZawjanCallout
+                                                        tone="warning"
+                                                        title="Catatan Pra-Pemeriksaan AI:"
+                                                    >
+                                                        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                                                            {aiResult.warnings.map(
+                                                                (
+                                                                    warning,
+                                                                    idx,
+                                                                ) => (
+                                                                    <li
+                                                                        key={
+                                                                            idx
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            warning
+                                                                        }
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    </ZawjanCallout>
+                                                )}
+
+                                                {aiResult.engineStatus ===
+                                                    'unavailable' ||
+                                                !aiResult.ktpFaceDetected ||
+                                                !aiResult.selfieFaceDetected ||
+                                                aiResult.faceMatchScore ===
+                                                    null ||
+                                                aiResult.faceMatchScore <
+                                                    FACE_MATCH_PASS_THRESHOLD ||
+                                                !aiResult.ocrNikMatched ||
+                                                !aiResult.ktpLooksAuthentic ||
+                                                aiResult.warnings.length > 0 ? (
+                                                    <ZawjanCallout tone="warning">
+                                                        Sebagian pemeriksaan AI
+                                                        belum terpenuhi atau
+                                                        mesin AI tidak tersedia.
+                                                        Pengajuan tetap dapat
+                                                        dikirim dan akan
+                                                        diteruskan ke{' '}
+                                                        <strong className="font-semibold">
+                                                            Tinjauan Manual
+                                                            Moderator EAAA
+                                                        </strong>
+                                                        .
+                                                    </ZawjanCallout>
+                                                ) : (
+                                                    <ZawjanCallout tone="success">
+                                                        Deteksi wajah,
+                                                        kecocokan biometrik, dan
+                                                        pembacaan OCR e-KTP
+                                                        memenuhi ambang awal.
+                                                        Silakan kirim berkas
+                                                        untuk diperiksa sistem.
+                                                    </ZawjanCallout>
+                                                )}
                                             </div>
                                         )}
                                     </div>
                                 )}
-                            </div>
-                        )}
 
-                        <div className="flex flex-col items-stretch justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
-                            <p className="text-xs text-slate-500">
-                                Dokumen disimpan terenkripsi aksesnya dan hanya
-                                dapat dilihat oleh Anda dan moderator berwenang.
+                                <div className="flex flex-col items-stretch justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row sm:items-center">
+                                    <p className="text-xs text-[#64748B]">
+                                        Dokumen tidak pernah ditampilkan di
+                                        profil Anda atau di Jelajahi.
+                                    </p>
+                                    <button
+                                        type="submit"
+                                        disabled={
+                                            submitting ||
+                                            processingKind !== null ||
+                                            !ktpAsset ||
+                                            !selfieAsset
+                                        }
+                                        className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#137547] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#0F5E39] disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        <ShieldCheck className="h-4 w-4" />
+                                        {submitting
+                                            ? 'Mengirim…'
+                                            : 'Kirim untuk diperiksa'}
+                                    </button>
+                                </div>
+                            </form>
+                        )}
+                    </div>
+
+                    {/* Sticky Privacy Notice Sidebar (matching FocusedLayout aside in zawjan-1) */}
+                    <div className="space-y-4 lg:sticky lg:top-24">
+                        <ZawjanPrivacyNotice title="Data identitas Anda">
+                            <p>
+                                Verifikasi identitas tidak membuktikan status
+                                perkawinan, hubungan dengan pendamping, atau
+                                niat seseorang.
                             </p>
-                            <button
-                                type="submit"
-                                disabled={
-                                    submitting ||
-                                    processingKind !== null ||
-                                    !ktpAsset ||
-                                    !selfieAsset
-                                }
-                                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#125B44] px-6 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#0e4835] disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <ShieldCheck className="h-4 w-4" />
-                                {submitting
-                                    ? 'Mengirim Berkas…'
-                                    : 'Kirim Berkas Verifikasi'}
-                            </button>
-                        </div>
-                    </form>
-                )}
+                            <ul className="mt-3 space-y-2 border-t border-[#137547]/15 pt-3 text-xs">
+                                <li className="flex gap-2">
+                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#137547]" />
+                                    <span>
+                                        Memastikan Anda orang yang sama dengan
+                                        dokumen identitas dan memenuhi batas
+                                        usia {minimumAge}+ tahun.
+                                    </span>
+                                </li>
+                                <li className="flex gap-2">
+                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#137547]" />
+                                    <span>
+                                        Bila pemeriksaan otomatis belum yakin,
+                                        moderator berwenang meninjau secara
+                                        manual.
+                                    </span>
+                                </li>
+                                <li className="flex gap-2">
+                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#137547]" />
+                                    <span>
+                                        Dokumen tersimpan privat dan tidak pernah
+                                        dibagikan ke katalog atau kandidat.
+                                    </span>
+                                </li>
+                            </ul>
+                        </ZawjanPrivacyNotice>
+                    </div>
+                </div>
             </div>
         </>
     );

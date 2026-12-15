@@ -1,26 +1,20 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { FileImage, Lock, MessagesSquare, X } from 'lucide-react';
 import {
-    AlertTriangle,
-    ArrowLeft,
-    FileImage,
-    Lock,
-    MessagesSquare,
-    Send,
-    ShieldAlert,
-    X,
-} from 'lucide-react';
-import { type ChangeEvent, type FormEvent, useEffect, useState } from 'react';
+    type ChangeEvent,
+    type FormEvent,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import { toast } from 'sonner';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+    ZawjanCallout,
+    ZawjanConsentSummary,
+    ZawjanPageHeader,
+    ZawjanPrivacyNotice,
+} from '@/components/brandykeun/zawjan-primitives';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -83,10 +77,15 @@ export default function SafetyReportNew({
     const { auth } = usePage<{ auth: Auth }>().props;
     const currentUserId = auth.user.id;
 
+    const [step, setStep] = useState<'form' | 'review'>('form');
     const [reportedId, setReportedId] = useState<string>(
-        selectedSubjectId ? String(selectedSubjectId) : '',
+        selectedSubjectId
+            ? String(selectedSubjectId)
+            : eligibleSubjects[0]
+              ? String(eligibleSubjects[0].id)
+              : '',
     );
-    const [category, setCategory] = useState<string>(categories[0] ?? '');
+    const [category, setCategory] = useState<string>('');
     const [otherReason, setOtherReason] = useState<string>('');
     const [description, setDescription] = useState<string>('');
     const [attachment, setAttachment] = useState<File | null>(null);
@@ -96,7 +95,11 @@ export default function SafetyReportNew({
     >({});
     const [decrypting, setDecrypting] = useState<boolean>(false);
     const [submitting, setSubmitting] = useState<boolean>(false);
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>(
+        {},
+    );
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const otherReasonRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
         if (!room || roomMessages.length === 0) {
@@ -170,6 +173,7 @@ export default function SafetyReportNew({
     const handleOtherReasonChange = (e: ChangeEvent<HTMLInputElement>) => {
         const sanitized = e.target.value.replace(/[\r\n]+/g, ' ').slice(0, 100);
         setOtherReason(sanitized);
+        setClientErrors((prev) => ({ ...prev, other_reason: '' }));
     };
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -177,38 +181,84 @@ export default function SafetyReportNew({
         setAttachment(file);
     };
 
-    const handleSubmit = (e: FormEvent) => {
+    const selectedSubject = eligibleSubjects.find(
+        (s) => String(s.id) === reportedId,
+    );
+    const subjectDisplayName = selectedSubject
+        ? `${selectedSubject.name} (${selectedSubject.roleLabel})`
+        : reportedId
+          ? `Pengguna #${reportedId}`
+          : '—';
+
+    const evidenceItems = room
+        ? selectedMessageIds
+              .map((id) => {
+                  const raw = roomMessages.find((m) => m.id === id);
+                  const entry = decryptedMap[id];
+                  const plaintext = entry?.ok
+                      ? entry.plaintext
+                      : (raw?.content ?? '');
+
+                  return {
+                      message_id: id,
+                      sender_name: raw?.sender_name ?? 'Anggota',
+                      time_label: raw?.time_label ?? '',
+                      plaintext: plaintext.trim(),
+                  };
+              })
+              .filter((item) => item.plaintext !== '')
+        : [];
+
+    const toReview = (e: FormEvent) => {
         e.preventDefault();
+        const nextErrors: Record<string, string> = {};
+
+        if (!reportedId) {
+            nextErrors.reported_id = 'Pilih pengguna yang dilaporkan.';
+        }
+        if (!category) {
+            nextErrors.category = 'Pilih kategori laporan.';
+        }
+        if (
+            category === 'Lainnya' &&
+            (otherReason.trim().length === 0 ||
+                otherReason.trim().length > 100 ||
+                /[\r\n]/.test(otherReason))
+        ) {
+            nextErrors.other_reason =
+                'Tulis alasan dalam satu baris, maksimal 100 karakter.';
+        }
+
+        if (Object.keys(nextErrors).length > 0) {
+            setClientErrors(nextErrors);
+            if (nextErrors.other_reason) {
+                otherReasonRef.current?.focus();
+            }
+            return;
+        }
+
+        setClientErrors({});
+        setStep('review');
+    };
+
+    const sendReport = () => {
         if (submitting) {
             return;
         }
 
-        const evidenceMessages = room
-            ? selectedMessageIds
-                  .map((id) => {
-                      const entry = decryptedMap[id];
-                      const fallback =
-                          roomMessages.find((m) => m.id === id)?.content ?? '';
-                      const plaintext = entry?.ok ? entry.plaintext : fallback;
-
-                      return {
-                          message_id: id,
-                          plaintext: plaintext.trim(),
-                      };
-                  })
-                  .filter((item) => item.plaintext !== '')
-            : [];
-
         const payload: Record<string, unknown> = {
             reported_id: reportedId ? Number(reportedId) : '',
             category,
-            other_reason: category === 'Lainnya' ? otherReason : null,
+            other_reason: category === 'Lainnya' ? otherReason.trim() : null,
             description: description.trim() || null,
             chat_room_id: room ? room.id : null,
         };
 
-        if (evidenceMessages.length > 0) {
-            payload.evidence_messages = evidenceMessages;
+        if (evidenceItems.length > 0) {
+            payload.evidence_messages = evidenceItems.map((item) => ({
+                message_id: item.message_id,
+                plaintext: item.plaintext,
+            }));
         }
 
         if (attachment) {
@@ -225,6 +275,7 @@ export default function SafetyReportNew({
             onFinish: () => setSubmitting(false),
             onError: (errs) => {
                 setErrors(errs);
+                setStep('form');
                 const firstError = Object.values(errs)[0];
                 if (firstError) {
                     toast.error(firstError);
@@ -233,361 +284,469 @@ export default function SafetyReportNew({
         });
     };
 
+    const backHref = room ? `/chat/${room.id}` : '/keamanan';
+    const backLabel = room ? 'Kembali ke obrolan' : 'Keamanan';
+
     return (
         <>
-            <Head title="Buat Laporan Pelanggaran" />
+            <Head title="Buat laporan" />
 
-            <div className="mx-auto w-full max-w-3xl space-y-6 text-[#1E322B]">
-                <div className="flex items-center justify-between gap-4">
-                    <div>
-                        <Link
-                            href="/keamanan"
-                            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#125B44] hover:underline"
-                        >
-                            <ArrowLeft className="size-4" />
-                            Kembali ke Keamanan &amp; Laporan
-                        </Link>
-                        <h1 className="mt-2 font-serif text-2xl font-bold text-[#1E322B] sm:text-3xl">
-                            Buat Laporan Pelanggaran
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-600">
-                            Setiap laporan ditinjau secara rahasia oleh tim moderator Zawjan sesuai adab dan SOP syar&apos;i.
-                        </p>
-                    </div>
-                </div>
+            <div className="mx-auto w-full max-w-3xl space-y-5 text-[#0F172A]">
+                <ZawjanPageHeader
+                    backHref={backHref}
+                    backLabel={backLabel}
+                    title="Buat laporan"
+                    description="Pilih pesan yang akan dikirim sebagai bukti. Moderator hanya dapat meninjau bukti yang Anda kirimkan."
+                />
 
                 {room && (
-                    <Alert className="rounded-2xl border-amber-300 bg-amber-50 text-amber-950">
-                        <AlertTriangle className="size-4 text-amber-700" />
-                        <AlertTitle className="font-semibold text-amber-900">
-                            Perhatian: Pembekuan Ruang Ta&apos;aruf ({room.label})
-                        </AlertTitle>
-                        <AlertDescription className="text-amber-900/90">
-                            Mengirim laporan dari ruang obrolan ini akan langsung membekukan ruang ta&apos;aruf (tidak ada pesan baru yang dapat dikirim) selama moderator meninjau bukti yang Anda lampirkan.
-                        </AlertDescription>
-                    </Alert>
+                    <ZawjanCallout
+                        tone="warning"
+                        title={`Pembekuan ruang ta'aruf (${room.label})`}
+                    >
+                        Mengirim laporan dari ruang obrolan ini akan langsung
+                        membekukan ruang agar tidak ada pesan baru selama
+                        moderator meninjau bukti yang Anda lampirkan.
+                    </ZawjanCallout>
                 )}
 
-                <Card className="rounded-2xl border-gray-200 bg-white shadow-xs">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg text-[#1E322B]">
-                            <ShieldAlert className="size-5 text-[#125B44]" />
-                            Formulir Pengaduan
-                        </CardTitle>
-                        <CardDescription>
-                            Lengkapi detail pelanggaran dengan jujur dan proporsional.
-                        </CardDescription>
-                    </CardHeader>
+                {step === 'review' ? (
+                    <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6">
+                        <h2 className="font-serif text-xl font-semibold text-[#093721]">
+                            Tinjau laporan sebelum dikirim
+                        </h2>
 
-                    <CardContent>
-                        <form onSubmit={handleSubmit} className="space-y-5">
-                            {/* Subject */}
-                            <div className="space-y-2">
-                                <Label htmlFor="reported_id">
-                                    Pengguna yang Dilaporkan
-                                </Label>
-                                {eligibleSubjects.length > 0 ? (
-                                    <Select
-                                        value={reportedId}
-                                        onValueChange={setReportedId}
-                                    >
-                                        <SelectTrigger
-                                            id="reported_id"
-                                            className="w-full rounded-xl"
+                        <ZawjanConsentSummary
+                            items={[
+                                {
+                                    label: 'Pengguna dilaporkan',
+                                    value: subjectDisplayName,
+                                },
+                                {
+                                    label: 'Kategori',
+                                    value: category || '—',
+                                },
+                                ...(category === 'Lainnya'
+                                    ? [
+                                          {
+                                              label: 'Alasan lain',
+                                              value: otherReason.trim(),
+                                          },
+                                      ]
+                                    : []),
+                                {
+                                    label: 'Keterangan tambahan',
+                                    value: description.trim() || '—',
+                                },
+                                {
+                                    label: 'Bukti pesan',
+                                    value:
+                                        evidenceItems.length > 0
+                                            ? `${evidenceItems.length} pesan dipilih`
+                                            : 'Tanpa bukti pesan',
+                                },
+                                ...(attachment
+                                    ? [
+                                          {
+                                              label: 'Lampiran gambar',
+                                              value: attachment.name,
+                                          },
+                                      ]
+                                    : []),
+                                {
+                                    label: 'Setelah dikirim',
+                                    value: room
+                                        ? 'Ruang obrolan dibekukan sementara investigasi moderator'
+                                        : 'Laporan profil dikirim ke moderator tanpa membekukan ta’aruf',
+                                },
+                            ]}
+                        />
+
+                        <ZawjanPrivacyNotice title="Ruang lingkup bukti yang dikirim">
+                            <p>
+                                Hanya pesan yang Anda pilih di bawah beserta
+                                detail formulir yang dikirimkan ke moderator.
+                            </p>
+                            {evidenceItems.length > 0 && (
+                                <ul className="mt-2.5 flex flex-col gap-2">
+                                    {evidenceItems.map((ev) => (
+                                        <li
+                                            key={ev.message_id}
+                                            className="rounded-xl border border-[#E2E8F0] bg-white p-2.5 text-xs text-[#0F172A] [overflow-wrap:anywhere]"
                                         >
-                                            <SelectValue placeholder="Pilih pengguna..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {eligibleSubjects.map((subject) => (
-                                                <SelectItem
-                                                    key={subject.id}
-                                                    value={String(subject.id)}
-                                                >
-                                                    {subject.name} (
-                                                    {subject.roleLabel})
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                ) : (
-                                    <Input
-                                        id="reported_id"
-                                        type="number"
-                                        min={1}
-                                        value={reportedId}
-                                        onChange={(e) =>
-                                            setReportedId(e.target.value)
-                                        }
-                                        placeholder="Masukkan ID pengguna"
-                                        className="rounded-xl"
-                                    />
-                                )}
-                                {errors.reported_id && (
-                                    <p className="text-xs font-medium text-rose-600">
-                                        {errors.reported_id}
-                                    </p>
-                                )}
-                            </div>
+                                            <span className="block text-[11px] font-medium text-[#64748B]">
+                                                {ev.sender_name}
+                                                {ev.time_label
+                                                    ? ` · ${ev.time_label}`
+                                                    : ''}
+                                            </span>
+                                            <span className="mt-0.5 block">
+                                                {ev.plaintext}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </ZawjanPrivacyNotice>
 
-                            {/* Category */}
-                            <div className="space-y-2">
-                                <Label htmlFor="category">
-                                    Kategori Pelanggaran
-                                </Label>
+                        <div className="flex flex-col-reverse gap-2.5 border-t border-[#E2E8F0] pt-4 sm:flex-row">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={submitting}
+                                onClick={() => setStep('form')}
+                                className="rounded-xl"
+                            >
+                                Kembali ubah
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={submitting}
+                                onClick={sendReport}
+                                className="cursor-pointer rounded-xl bg-[#B91C1C] hover:bg-[#991B1B]"
+                            >
+                                {submitting
+                                    ? 'Mengirim laporan…'
+                                    : 'Kirim laporan'}
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <form
+                        onSubmit={toReview}
+                        noValidate
+                        className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
+                    >
+                        {/* Subject */}
+                        <div className="space-y-2">
+                            <Label
+                                htmlFor="reported_id"
+                                className="text-sm font-semibold text-[#0F172A]"
+                            >
+                                Pengguna yang dilaporkan
+                            </Label>
+                            {eligibleSubjects.length > 0 ? (
                                 <Select
-                                    value={category}
+                                    value={reportedId}
                                     onValueChange={(value) => {
-                                        setCategory(value);
-                                        if (value !== 'Lainnya') {
-                                            setOtherReason('');
-                                        }
+                                        setReportedId(value);
+                                        setClientErrors((prev) => ({
+                                            ...prev,
+                                            reported_id: '',
+                                        }));
                                     }}
                                 >
                                     <SelectTrigger
-                                        id="category"
-                                        className="w-full rounded-xl"
+                                        id="reported_id"
+                                        className="w-full rounded-xl border-[#CBD5E1]"
                                     >
-                                        <SelectValue placeholder="Pilih kategori..." />
+                                        <SelectValue placeholder="Pilih pengguna..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {categories.map((cat) => (
-                                            <SelectItem key={cat} value={cat}>
-                                                {cat}
+                                        {eligibleSubjects.map((subject) => (
+                                            <SelectItem
+                                                key={subject.id}
+                                                value={String(subject.id)}
+                                            >
+                                                {subject.name} (
+                                                {subject.roleLabel})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.category && (
-                                    <p className="text-xs font-medium text-rose-600">
-                                        {errors.category}
-                                    </p>
-                                )}
-                            </div>
-
-                            {/* Conditional Single-Line Other Reason */}
-                            {category === 'Lainnya' && (
-                                <div className="space-y-2 rounded-xl border border-[#125B44]/20 bg-[#EAF1EC]/50 p-4">
-                                    <div className="flex items-center justify-between">
-                                        <Label htmlFor="other_reason">
-                                            Sebutkan Alasan Lainnya (1 baris, maks. 100 karakter)
-                                        </Label>
-                                        <span className="text-xs text-gray-500">
-                                            {otherReason.length}/100
-                                        </span>
-                                    </div>
-                                    <Input
-                                        id="other_reason"
-                                        type="text"
-                                        maxLength={100}
-                                        value={otherReason}
-                                        onChange={handleOtherReasonChange}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                            }
-                                        }}
-                                        placeholder="Ringkasan singkat alasan pelaporan..."
-                                        className="rounded-xl bg-white"
-                                    />
-                                    {errors.other_reason && (
-                                        <p className="text-xs font-medium text-rose-600">
-                                            {errors.other_reason}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Chronology */}
-                            <div className="space-y-2">
-                                <Label htmlFor="description">
-                                    Kronologi Kejadian
-                                </Label>
-                                <Textarea
-                                    id="description"
-                                    rows={4}
-                                    maxLength={2000}
-                                    value={description}
-                                    onChange={(e) =>
-                                        setDescription(e.target.value)
-                                    }
-                                    placeholder="Jelaskan kronologi kejadian, ucapan, atau tindakan yang melanggar adab ta'aruf..."
-                                    className="rounded-xl"
+                            ) : (
+                                <Input
+                                    id="reported_id"
+                                    type="number"
+                                    min={1}
+                                    value={reportedId}
+                                    onChange={(e) => {
+                                        setReportedId(e.target.value);
+                                        setClientErrors((prev) => ({
+                                            ...prev,
+                                            reported_id: '',
+                                        }));
+                                    }}
+                                    placeholder="Masukkan ID pengguna"
+                                    className="rounded-xl border-[#CBD5E1]"
                                 />
-                                {errors.description && (
-                                    <p className="text-xs font-medium text-rose-600">
-                                        {errors.description}
+                            )}
+                            {(clientErrors.reported_id ||
+                                errors.reported_id) && (
+                                <p className="text-xs font-medium text-[#B91C1C]">
+                                    {clientErrors.reported_id ||
+                                        errors.reported_id}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Category Radio Grid (zawjan-1 ReportNewPage pattern) */}
+                        <fieldset>
+                            <legend className="mb-2 text-sm font-semibold text-[#0F172A]">
+                                Kategori{' '}
+                                <span className="font-medium text-[#64748B]">
+                                    (wajib)
+                                </span>
+                            </legend>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {categories.map((cat) => {
+                                    const active = category === cat;
+                                    const inputId = `cat-${cat.replace(/\s+/g, '-').toLowerCase()}`;
+                                    return (
+                                        <label
+                                            key={cat}
+                                            htmlFor={inputId}
+                                            className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition ${
+                                                active
+                                                    ? 'border-[#137547] bg-[#E8F5EE] font-semibold text-[#093721]'
+                                                    : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#137547]/50'
+                                            }`}
+                                        >
+                                            <input
+                                                id={inputId}
+                                                type="radio"
+                                                name="category"
+                                                value={cat}
+                                                checked={active}
+                                                onChange={() => {
+                                                    setCategory(cat);
+                                                    setClientErrors((prev) => ({
+                                                        ...prev,
+                                                        category: '',
+                                                    }));
+                                                    if (cat !== 'Lainnya') {
+                                                        setOtherReason('');
+                                                    }
+                                                }}
+                                                className="h-4 w-4 accent-[#137547]"
+                                            />
+                                            <span>{cat}</span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            {(clientErrors.category || errors.category) && (
+                                <p
+                                    role="alert"
+                                    className="mt-1.5 text-xs font-medium text-[#B91C1C]"
+                                >
+                                    {clientErrors.category || errors.category}
+                                </p>
+                            )}
+                        </fieldset>
+
+                        {/* Conditional Single-Line Other Reason */}
+                        {category === 'Lainnya' && (
+                            <div className="space-y-2 rounded-xl border border-[#137547]/20 bg-[#E8F5EE]/50 p-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <Label
+                                        htmlFor="other_reason"
+                                        className="text-sm font-semibold text-[#093721]"
+                                    >
+                                        Alasan lain{' '}
+                                        <span className="text-[#B91C1C]">
+                                            *
+                                        </span>
+                                    </Label>
+                                    <span className="text-xs font-medium text-[#475569]">
+                                        {otherReason.length}/100
+                                    </span>
+                                </div>
+                                <Input
+                                    ref={otherReasonRef}
+                                    id="other_reason"
+                                    type="text"
+                                    maxLength={100}
+                                    value={otherReason}
+                                    onChange={handleOtherReasonChange}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                        }
+                                    }}
+                                    placeholder="Satu baris, maksimal 100 karakter..."
+                                    className="rounded-xl border-[#CBD5E1] bg-white"
+                                />
+                                {(clientErrors.other_reason ||
+                                    errors.other_reason) && (
+                                    <p
+                                        role="alert"
+                                        className="text-xs font-medium text-[#B91C1C]"
+                                    >
+                                        {clientErrors.other_reason ||
+                                            errors.other_reason}
                                     </p>
                                 )}
                             </div>
+                        )}
 
-                            {/* E2EE Room Message Picker */}
-                            {room && (
-                                <div className="space-y-3 rounded-xl border border-gray-200 bg-[#F8F9F5] p-4">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div>
-                                            <Label className="flex items-center gap-1.5 text-sm font-semibold text-[#1E322B]">
-                                                <MessagesSquare className="size-4 text-[#125B44]" />
-                                                Pilih Pesan Bukti dari Obrolan
-                                            </Label>
-                                            <p className="text-xs text-gray-600">
-                                                Pesan didekripsi secara lokal di perangkat Anda. Centang pesan yang relevan untuk dilampirkan ke moderator.
-                                            </p>
-                                        </div>
-                                        <Badge
-                                            variant="outline"
-                                            className="border-[#125B44]/20 bg-[#EAF1EC] text-[#125B44]"
-                                        >
-                                            {selectedMessageIds.length} dipilih
-                                        </Badge>
-                                    </div>
+                        {/* Description */}
+                        <div className="space-y-2">
+                            <Label
+                                htmlFor="description"
+                                className="text-sm font-semibold text-[#0F172A]"
+                            >
+                                Ceritakan singkat apa yang terjadi
+                            </Label>
+                            <Textarea
+                                id="description"
+                                rows={4}
+                                maxLength={2000}
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                placeholder="Jelaskan kronologi kejadian secara proporsional..."
+                                className="rounded-xl border-[#CBD5E1]"
+                            />
+                            {errors.description && (
+                                <p className="text-xs font-medium text-[#B91C1C]">
+                                    {errors.description}
+                                </p>
+                            )}
+                        </div>
 
-                                    {decrypting ? (
-                                        <p className="py-4 text-center text-xs text-gray-500">
-                                            Mendekripsi riwayat obrolan secara lokal...
-                                        </p>
-                                    ) : roomMessages.length === 0 ? (
-                                        <p className="py-4 text-center text-xs text-gray-500">
-                                            Belum ada pesan di ruang ta&apos;aruf ini.
-                                        </p>
-                                    ) : (
-                                        <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
-                                            {roomMessages.map((msg) => {
-                                                const decrypted =
-                                                    decryptedMap[msg.id];
-                                                const displayText = decrypted
-                                                    ? decrypted.plaintext
-                                                    : msg.is_encrypted
-                                                      ? 'Memuat...'
-                                                      : msg.content;
-                                                const isChecked =
-                                                    selectedMessageIds.includes(
-                                                        msg.id,
-                                                    );
-                                                const canSelect =
-                                                    !msg.is_encrypted ||
-                                                    decrypted?.ok === true;
+                        {/* Decrypted E2EE Evidence Picker */}
+                        <fieldset className="min-w-0 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <legend className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                                    <MessagesSquare className="size-4 text-[#137547]" />
+                                    Pilih bukti dari percakapan
+                                </legend>
+                                {room && (
+                                    <span className="rounded-full bg-[#E8F5EE] px-2.5 py-0.5 text-xs font-semibold text-[#137547]">
+                                        {selectedMessageIds.length} pesan
+                                        dipilih
+                                    </span>
+                                )}
+                            </div>
+                            <p
+                                className="text-xs text-[#475569] sm:text-sm"
+                                aria-live="polite"
+                            >
+                                {!room
+                                    ? 'Tidak ada percakapan yang dipilih. Anda tetap dapat mengirim laporan tanpa bukti pesan.'
+                                    : decrypting
+                                      ? 'Mendekripsi pesan E2EE di perangkat Anda…'
+                                      : roomMessages.length === 0
+                                        ? 'Belum ada pesan di ruang ta’aruf ini.'
+                                        : 'Pesan didekripsi secara lokal. Centang pesan yang ingin Anda lampirkan ke moderator.'}
+                            </p>
 
-                                                return (
-                                                    <li
-                                                        key={msg.id}
-                                                        className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-3"
-                                                    >
-                                                        <Checkbox
-                                                            id={`msg-${msg.id}`}
-                                                            checked={isChecked}
-                                                            disabled={!canSelect}
-                                                            onCheckedChange={(
-                                                                val,
-                                                            ) =>
-                                                                toggleMessage(
-                                                                    msg.id,
-                                                                    val === true,
-                                                                )
-                                                            }
-                                                            className="mt-1"
-                                                        />
-                                                        <label
-                                                            htmlFor={`msg-${msg.id}`}
-                                                            className="min-w-0 flex-1 cursor-pointer space-y-1"
-                                                        >
-                                                            <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                                <span className="font-semibold text-[#1E322B]">
-                                                                    {
-                                                                        msg.sender_name
-                                                                    }
-                                                                </span>
-                                                                <span className="text-gray-400">
-                                                                    {
-                                                                        msg.time_label
-                                                                    }
-                                                                </span>
-                                                                {msg.is_encrypted && (
-                                                                    <span className="inline-flex items-center gap-1 rounded bg-[#EAF1EC] px-1.5 py-0.5 text-[10px] font-medium text-[#125B44]">
-                                                                        <Lock className="size-2.5" />
-                                                                        E2EE
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            <p className="text-sm break-words text-gray-700">
-                                                                {displayText}
-                                                            </p>
-                                                        </label>
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    )}
+                            {room && roomMessages.length > 0 && !decrypting && (
+                                <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                                    {roomMessages.map((msg) => {
+                                        const decrypted = decryptedMap[msg.id];
+                                        const displayText = decrypted
+                                            ? decrypted.plaintext
+                                            : msg.is_encrypted
+                                              ? 'Memuat…'
+                                              : msg.content;
+                                        const isChecked =
+                                            selectedMessageIds.includes(msg.id);
+                                        const canSelect =
+                                            !msg.is_encrypted ||
+                                            decrypted?.ok === true;
 
-                                    {errors.evidence_messages && (
-                                        <p className="text-xs font-medium text-rose-600">
-                                            {errors.evidence_messages}
-                                        </p>
-                                    )}
-                                </div>
+                                        return (
+                                            <li
+                                                key={msg.id}
+                                                className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3 [overflow-wrap:anywhere]"
+                                            >
+                                                <Checkbox
+                                                    id={`msg-${msg.id}`}
+                                                    checked={isChecked}
+                                                    disabled={!canSelect}
+                                                    onCheckedChange={(val) =>
+                                                        toggleMessage(
+                                                            msg.id,
+                                                            val === true,
+                                                        )
+                                                    }
+                                                    className="mt-1"
+                                                />
+                                                <label
+                                                    htmlFor={`msg-${msg.id}`}
+                                                    className="min-w-0 flex-1 cursor-pointer space-y-1"
+                                                >
+                                                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                                                        <span className="font-semibold text-[#0F172A]">
+                                                            {msg.sender_name}
+                                                        </span>
+                                                        <span className="text-[#64748B]">
+                                                            {msg.time_label}
+                                                        </span>
+                                                        {msg.is_encrypted && (
+                                                            <span className="inline-flex items-center gap-1 rounded bg-[#E8F5EE] px-1.5 py-0.5 text-[10px] font-medium text-[#137547]">
+                                                                <Lock className="size-2.5" />
+                                                                E2EE
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-sm text-[#0F172A]">
+                                                        {displayText}
+                                                    </p>
+                                                </label>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
                             )}
 
-                            {/* Screenshot Upload */}
-                            <div className="space-y-2">
-                                <Label htmlFor="attachment">
-                                    Lampiran Tangkapan Layar (Opsional, maks. 5 MB)
-                                </Label>
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <Input
-                                        id="attachment"
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={handleFileChange}
-                                        className="rounded-xl file:mr-3 file:rounded-lg file:border-0 file:bg-[#EAF1EC] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#125B44]"
-                                    />
-                                    {attachment && (
-                                        <div className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-[#F8F9F5] px-3 py-1.5 text-xs text-[#1E322B]">
-                                            <FileImage className="size-3.5 text-[#125B44]" />
-                                            <span className="max-w-48 truncate">
-                                                {attachment.name}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setAttachment(null)
-                                                }
-                                                aria-label="Hapus lampiran"
-                                                className="text-gray-400 hover:text-rose-600"
-                                            >
-                                                <X className="size-3.5" />
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                                {errors.attachment && (
-                                    <p className="text-xs font-medium text-rose-600">
-                                        {errors.attachment}
-                                    </p>
+                            {errors.evidence_messages && (
+                                <p className="text-xs font-medium text-[#B91C1C]">
+                                    {errors.evidence_messages}
+                                </p>
+                            )}
+                        </fieldset>
+
+                        {/* Screenshot Attachment */}
+                        <div className="space-y-2">
+                            <Label
+                                htmlFor="attachment"
+                                className="text-sm font-semibold text-[#0F172A]"
+                            >
+                                Lampiran tangkapan layar (opsional, maks. 5 MB)
+                            </Label>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <Input
+                                    id="attachment"
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleFileChange}
+                                    className="rounded-xl border-[#CBD5E1] file:mr-3 file:rounded-lg file:border-0 file:bg-[#E8F5EE] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#137547]"
+                                />
+                                {attachment && (
+                                    <div className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs text-[#0F172A]">
+                                        <FileImage className="size-3.5 text-[#137547]" />
+                                        <span className="max-w-48 truncate">
+                                            {attachment.name}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setAttachment(null)}
+                                            aria-label="Hapus lampiran"
+                                            className="text-[#64748B] hover:text-[#B91C1C]"
+                                        >
+                                            <X className="size-3.5" />
+                                        </button>
+                                    </div>
                                 )}
                             </div>
+                            {errors.attachment && (
+                                <p className="text-xs font-medium text-[#B91C1C]">
+                                    {errors.attachment}
+                                </p>
+                            )}
+                        </div>
 
-                            <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
-                                <Button
-                                    asChild
-                                    type="button"
-                                    variant="outline"
-                                    className="rounded-xl"
-                                >
-                                    <Link href="/keamanan">Batal</Link>
-                                </Button>
-                                <Button
-                                    type="submit"
-                                    disabled={submitting}
-                                    className="rounded-xl bg-[#125B44] text-white hover:bg-[#0e4835]"
-                                >
-                                    <Send className="size-4" />
-                                    {submitting
-                                        ? 'Mengirim Laporan...'
-                                        : 'Kirim Laporan'}
-                                </Button>
-                            </div>
-                        </form>
-                    </CardContent>
-                </Card>
+                        <Button
+                            type="submit"
+                            className="min-h-11 w-full cursor-pointer rounded-xl bg-[#137547] text-white hover:bg-[#0F5E39] sm:w-fit sm:px-6"
+                        >
+                            Tinjau laporan
+                        </Button>
+                    </form>
+                )}
             </div>
         </>
     );

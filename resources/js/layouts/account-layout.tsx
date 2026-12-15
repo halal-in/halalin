@@ -32,15 +32,15 @@ export default function AccountLayout({
     ];
 
     return (
-        <div className="min-h-screen bg-[#f8f9f5] text-foreground dark:bg-background">
-            <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs">
+        <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-background">
+            <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
                 <nav
                     aria-label="Navigasi akun"
                     className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6"
                 >
                     <Link
                         href={logoHref}
-                        className="font-serif text-2xl font-bold tracking-tight text-[#125B44]"
+                        className="font-serif text-2xl font-bold tracking-tight text-[#093721]"
                     >
                         Zawjan
                     </Link>
@@ -57,12 +57,12 @@ export default function AccountLayout({
                                     href={item.href}
                                     className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm transition-colors ${
                                         active
-                                            ? 'bg-[#EAF1EC] font-semibold text-[#125B44]'
-                                            : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-[#125B44]'
+                                            ? 'bg-[#E8F5EE] font-semibold text-[#137547]'
+                                            : 'font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#093721]'
                                     }`}
                                 >
                                     <Icon
-                                        className={`h-4 w-4 ${active ? 'text-[#125B44]' : 'text-slate-500'}`}
+                                        className={`h-4 w-4 ${active ? 'text-[#137547]' : 'text-[#64748B]'}`}
                                     />
                                     <span>{item.label}</span>
                                 </Link>
