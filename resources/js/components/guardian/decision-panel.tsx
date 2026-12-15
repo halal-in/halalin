@@ -50,12 +50,12 @@ export function DecisionPanel({
 
     return (
         <aside className="space-y-4">
-            <div className="rounded-2xl border border-[#E1E7DF] bg-white p-6">
+            <div className="rounded-2xl border border-border/35 bg-white p-6">
                 <h2 className="text-sm font-semibold text-[#1E322B]">
-                    Keputusan wali
+                    Keputusan Wali
                 </h2>
 
-                <div className="mt-4 divide-y divide-[#E1E7DF]">
+                <div className="mt-4 divide-y divide-border">
                     <button
                         type="button"
                         onClick={onOpenApprovals}
@@ -104,7 +104,7 @@ export function DecisionPanel({
                         type="button"
                         disabled={advancing}
                         onClick={handleAdvanceStage}
-                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#125B44] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50"
+                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#125B44] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50 cursor-pointer"
                     >
                         <span>
                             {advancing

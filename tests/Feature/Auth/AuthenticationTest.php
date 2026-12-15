@@ -1,77 +1,106 @@
 <?php
 
-// use App\Models\User;
-// use Illuminate\Support\Facades\RateLimiter;
-// use Laravel\Fortify\Features;
+use App\Models\User;
+use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Fortify\Features;
 
-// test('login screen can be rendered', function () {
-//     $response = $this->get(route('login'));
+test('login screen can be rendered', function () {
+    $response = $this->get(route('login'));
 
-//     $response->assertOk();
-// });
+    $response->assertOk();
+});
 
-// test('users can authenticate using the login screen', function () {
-//     $user = User::factory()->create();
+test('login advertises registration only when policies are available', function () {
+    $this->skipUnlessFortifyHas(Features::registration());
 
-//     $response = $this->post(route('login.store'), [
-//         'email' => $user->email,
-//         'password' => 'password',
-//     ]);
+    config(['registration.policies' => []]);
+    $this->get(route('login'))->assertInertia(fn (Assert $page) => $page
+        ->component('auth/login')
+        ->where('canRegister', false));
 
-//     $this->assertAuthenticated();
-//     $response->assertRedirect(route('dashboard', absolute: false));
-// });
+    config(['registration.policies' => array_fill_keys(
+        ['terms_of_service', 'privacy_policy', 'taaruf_acknowledgement'],
+        ['version' => 'test-version', 'url' => 'https://example.test/policy', 'status' => 'approved'],
+    )]);
+    $this->get(route('login'))->assertInertia(fn (Assert $page) => $page
+        ->component('auth/login')
+        ->where('canRegister', true));
+});
 
-// test('users with two factor enabled are redirected to two factor challenge', function () {
-//     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+test('users can authenticate using the login screen', function () {
+    $user = User::factory()->create();
 
-//     Features::twoFactorAuthentication([
-//         'confirm' => true,
-//         'confirmPassword' => true,
-//     ]);
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
 
-//     $user = User::factory()->withTwoFactor()->create();
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('dashboard', absolute: false));
+});
 
-//     $response = $this->post(route('login'), [
-//         'email' => $user->email,
-//         'password' => 'password',
-//     ]);
+test('users with two factor enabled are redirected to two factor challenge', function () {
+    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 
-//     $response->assertRedirect(route('two-factor.login'));
-//     $response->assertSessionHas('login.id', $user->id);
-//     $this->assertGuest();
-// });
+    Features::twoFactorAuthentication([
+        'confirm' => true,
+        'confirmPassword' => true,
+    ]);
 
-// test('users can not authenticate with invalid password', function () {
-//     $user = User::factory()->create();
+    $user = User::factory()->withTwoFactor()->create();
 
-//     $this->post(route('login.store'), [
-//         'email' => $user->email,
-//         'password' => 'wrong-password',
-//     ]);
+    $response = $this->post(route('login'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
 
-//     $this->assertGuest();
-// });
+    $response->assertRedirect(route('two-factor.login'));
+    $response->assertSessionHas('login.id', $user->id);
+    $this->assertGuest();
+});
 
-// test('users can logout', function () {
-//     $user = User::factory()->create();
+test('users can not authenticate with invalid password', function () {
+    $user = User::factory()->create();
 
-//     $response = $this->actingAs($user)->post(route('logout'));
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ]);
 
-//     $response->assertRedirect(route('home'));
+    $this->assertGuest();
+});
 
-//     $this->assertGuest();
-// });
+test('users can logout and the next Inertia page clears history', function () {
+    $user = User::factory()->create();
 
-// test('users are rate limited', function () {
-//     $user = User::factory()->create();
+    $response = $this->actingAs($user)->post(route('logout'));
 
-//     RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    $response->assertRedirect(route('home'));
+    $this->assertGuest();
 
-//     $response = $this->post(route('login.store'), [
-//         'email' => $user->email,
-//         'password' => 'wrong-password',
-//     ]);
+    $this->withCookie(config('session.cookie'), session()->getId());
+    $this->get(route('home'))->assertOk()->assertViewHas('page.clearHistory', true);
+    $this->get(route('home'))->assertOk()->assertViewMissing('page.clearHistory');
+});
 
-//     $response->assertTooManyRequests();
-// });
+test('JSON logout retains its no-content response and queues the history clear', function () {
+    $this->actingAs(User::factory()->create())->postJson(route('logout'))->assertNoContent();
+    $this->assertGuest();
+
+    $this->withCookie(config('session.cookie'), session()->getId());
+    $this->get(route('home'))->assertOk()->assertViewHas('page.clearHistory', true);
+});
+
+test('users are rate limited', function () {
+    $user = User::factory()->create();
+
+    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ]);
+
+    $response->assertTooManyRequests();
+});

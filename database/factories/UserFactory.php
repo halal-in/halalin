@@ -28,18 +28,16 @@ class UserFactory extends Factory
         $gender = fake()->randomElement(['male', 'female']);
 
         return [
-            'role_id' => fn () => Role::firstOrCreate(['name' => 'candidate'])->getKey(),
-            'name' => fake()->name($gender),
+            'role_id' => fn () => Role::query()->where('name', 'user')->sole()->getKey(),
+            'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'phone_number' => fake()->unique()->numerify('08##########'),
-            'is_verified' => true,
-            'age' => (string) fake()->numberBetween(20, 40),
+            'phone_number' => fake()->numerify('08##########'),
+            'is_verified' => false,
+            'age' => '19',
             'location' => fake()->city(),
             'is_blocked' => false,
-            'gender' => $gender,
-            'occupation' => fake()->randomElement(['Guru', 'Dokter Umum', 'Pengusaha', 'Software Engineer', 'Desainer']),
             'remember_token' => Str::random(10),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,

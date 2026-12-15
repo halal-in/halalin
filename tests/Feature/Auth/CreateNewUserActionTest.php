@@ -4,9 +4,9 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\HalalinSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 

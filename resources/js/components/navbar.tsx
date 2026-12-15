@@ -2,30 +2,31 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
     ChevronDown,
+    Handshake,
     Inbox,
     LayoutGrid,
     LogOut,
+    Menu,
     MessageSquareText,
     ShieldCheck,
-    HeartHandshake,
-    Handshake
+    X,
 } from 'lucide-react';
 import { useState } from "react";
 import { useAuth } from '@/hooks/use-auth';
 import { chat } from '@/routes';
+import { index as directory } from '@/routes/directory';
 import { portal } from '@/routes/guardian';
 
 export default function Navbar() {
     const { url } = usePage();
     const { user } = useAuth();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     const navItems = [
-        {
-            name: 'Direktori',
-            href: '/directory',
-            icon: LayoutGrid,
-        },
+        ...(user?.role?.name === 'candidate'
+            ? [{ name: 'Direktori', href: directory().url, icon: LayoutGrid }]
+            : []),
         {
             name: 'Pengajuan',
             href: '/pengajuan',
@@ -49,7 +50,8 @@ export default function Navbar() {
     ];
 
     const isActive = (href: string) => {
-        return url === href || url.startsWith(`${href}/`);
+        const path = url.split(/[?#]/, 1)[0];
+        return path === href || path.startsWith(`${href}/`);
     };
 
     return (
@@ -107,7 +109,7 @@ export default function Navbar() {
                         <button
                             type="button"
                             onClick={() => setMenuOpen((prev) => !prev)}
-                            className="max-w-32.5truncate flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#1E322B] sm:max-w-50 sm:text-sm cursor-pointer transition-colors hover:bg-gray-100"
+                            className="flex max-w-32.5 cursor-pointer items-center gap-1.5 truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#1E322B] transition-colors hover:bg-gray-100 sm:max-w-50 sm:text-sm"
                         >
                             <span>{user?.name ?? 'Guest'}</span>
                             <ChevronDown className="h-4 w-4 text-gray-500" />
@@ -148,31 +150,52 @@ export default function Navbar() {
                             </div>
                         )}
                     </div>
+
+                    <button
+                        type="button"
+                        aria-label="Toggle menu"
+                        onClick={() => setMobileNavOpen((prev) => !prev)}
+                        className="rounded-lg p-1.5 text-gray-700 transition-colors hover:bg-gray-100 md:hidden"
+                    >
+                        {mobileNavOpen ? (
+                            <X className="h-5 w-5" strokeWidth={2} />
+                        ) : (
+                            <Menu className="h-5 w-5" strokeWidth={2} />
+                        )}
+                    </button>
                 </div>
             </div>
 
-            {/* Navigasi Mobile (Android / Layar Kecil) */}
-            <nav className="grid grid-cols-4 border-t border-border bg-white px-2 py-1.5 md:hidden">
-                {navItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = isActive(item.href);
+            {/* Navigasi Mobile (Hamburger Dropdown) */}
+            {mobileNavOpen && (
+                <nav className="flex flex-col gap-1 border-t border-border bg-white px-4 py-3 md:hidden">
+                    {navItems.map((item) => {
+                        const Icon = item.icon;
+                        const active = isActive(item.href);
 
-                    return (
-                        <Link
-                            key={item.name}
-                            href={item.href}
-                            className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] transition-colors ${
-                                active
-                                    ? 'bg-[#EAF1EC] font-semibold text-[#125B44]'
-                                    : 'font-medium text-gray-500'
-                            }`}
-                        >
-                            <Icon className="h-4 w-4" strokeWidth={2} />
-                            <span className="truncate">{item.name}</span>
-                        </Link>
-                    );
-                })}
-            </nav>
+                        return (
+                            <Link
+                                key={item.name}
+                                href={item.href}
+                                onClick={() => setMobileNavOpen(false)}
+                                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                                    active
+                                        ? 'bg-[#EAF1EC] font-semibold text-[#125B44]'
+                                        : 'font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                                }`}
+                            >
+                                <Icon
+                                    className={`h-4 w-4 ${
+                                        active ? 'text-[#125B44]' : 'text-gray-500'
+                                    }`}
+                                    strokeWidth={2}
+                                />
+                                <span>{item.name}</span>
+                            </Link>
+                        );
+                    })}
+                </nav>
+            )}
         </header>
     );
 }

@@ -18,9 +18,9 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        // Role::create([
-        //     'name' => 'admin',
-        // ]);
+        $adminRole = Role::firstOrCreate([
+            'name' => 'admin',
+        ]);
 
         $this->call([
             HalalinSeeder::class,
@@ -28,7 +28,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         User::factory()->create([
-            'role_id' => 1,
+            'role_id' => $adminRole->getKey(),
             'name' => 'Test User',
             'email' => 'test@example.com',
             'phone_number' => '081122334455',

@@ -65,6 +65,7 @@ test('password can be updated', function () {
 
     $response = $this
         ->actingAs($user)
+        ->withHeader('X-Account-Context', (string) $user->id)
         ->from(route('security.edit'))
         ->put(route('user-password.update'), [
             'current_password' => 'password',
@@ -84,6 +85,7 @@ test('correct password must be provided to update password', function () {
 
     $response = $this
         ->actingAs($user)
+        ->withHeader('X-Account-Context', (string) $user->id)
         ->from(route('security.edit'))
         ->put(route('user-password.update'), [
             'current_password' => 'wrong-password',

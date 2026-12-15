@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -180,7 +179,7 @@ class HalalinSeeder extends Seeder
         foreach (range(2, 9) as $userId) {
             DB::table('kyc_verifications')->insert([
                 'user_id' => $userId,
-                'NIK' => '320400000000000' . $userId,
+                'NIK' => '320400000000000'.$userId,
                 'ktp_url' => "https://placehold.co/600x400?text=KTP+User+{$userId}",
                 'selfie_photo_url' => "https://placehold.co/400x400?text=Selfie+User+{$userId}",
                 'created_at' => $now,

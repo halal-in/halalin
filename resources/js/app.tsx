@@ -4,9 +4,11 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AdminGuestLayout from '@/layouts/admin-guest-layout';
 import AdminLayout from '@/layouts/admin-layout';
-import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import AccountLayout from '@/layouts/account-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { initializeCrossTabHistory } from '@/lib/cross-tab-history';
+import { index as directory } from '@/routes/directory';
 import UserLayout from './layouts/user-layout';
 import { configureEcho } from '@laravel/echo-react';
 
@@ -22,20 +24,27 @@ configureEcho({
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+initializeCrossTabHistory(directory().url);
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    serverHead: 'publicFontLinks',
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
+            case name === 'cv/editor':
                 return null;
             case name === 'admin/login':
                 return AdminGuestLayout;
             case name.startsWith('admin/'):
                 return AdminLayout;
+            case name === 'dashboard':
+            case name === 'onboarding':
+                return AccountLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
+                return SettingsLayout;
             default:
                 return UserLayout;
         }

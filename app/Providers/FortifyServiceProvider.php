@@ -4,19 +4,31 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Actions\Fortify\SendRegistrationVerification;
+use App\Http\Controllers\Auth\RegisterUser;
+use App\Http\Controllers\Auth\ResendVerificationNotification;
+use App\Http\Middleware\EnsureAccountContext;
+use App\Http\Responses\LogoutResponse;
+use App\Http\Responses\PrivateInertiaPage;
 use App\Models\User;
+use App\Support\RegistrationPolicies;
 use App\Support\SanctionMessage;
+use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController;
+use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -25,7 +37,10 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(SendEmailVerificationNotification::class, SendRegistrationVerification::class);
+        $this->app->bind(EmailVerificationNotificationController::class, ResendVerificationNotification::class);
+        $this->app->bind(RegisteredUserController::class, RegisterUser::class);
+        $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
     }
 
     /**
@@ -36,6 +51,22 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+
+        $this->app->booted(function (): void {
+            $twoFactorManagement = [
+                'two-factor.enable', 'two-factor.confirm', 'two-factor.disable',
+                'two-factor.qr-code', 'two-factor.secret-key',
+                'two-factor.recovery-codes', 'two-factor.regenerate-recovery-codes',
+            ];
+
+            foreach (Route::getRoutes()->getRoutes() as $route) {
+                if (in_array($route->getName(), $twoFactorManagement, true)) {
+                    $route->middleware([EnsureAccountContext::class, 'verified']);
+                } elseif (in_array($route->getName(), ['verification.send', 'password.confirm.store'], true)) {
+                    $route->middleware(EnsureAccountContext::class);
+                }
+            }
+        });
     }
 
     /**
@@ -70,6 +101,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
+            'canRegister' => Features::enabled(Features::registration()) && RegistrationPolicies::available(),
             'status' => $request->session()->get('status'),
         ]));
 
@@ -83,13 +115,28 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
+        Fortify::registerView(function (Request $request) {
+            $policies = RegistrationPolicies::current();
+            $invited = $request->boolean('invited');
+
+            $props = [
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+                'policies' => $policies,
+                'invited' => $invited,
+            ];
+
+            return $invited
+                ? PrivateInertiaPage::render($request, 'auth/register', $props)
+                : Inertia::render('auth/register', $props);
+        });
+
+        Fortify::verifyEmailView(fn (Request $request) => PrivateInertiaPage::render($request, 'auth/verify-email', [
+            'status' => $request->session()->get('status'),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+        Fortify::confirmPasswordView(fn (Request $request) => PrivateInertiaPage::render($request, 'auth/confirm-password'));
     }
 
     /**

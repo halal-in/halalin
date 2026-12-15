@@ -1,25 +1,55 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\Directory\CandidateDirectoryController;
 use App\Http\Controllers\GuardianPortalController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PendampingAssociationController;
+use App\Http\Controllers\PendampingInvitationController;
+use App\Http\Controllers\PendampingInvitationRedemptionController;
 use App\Http\Controllers\Pengajuan\IncomingInterestController;
 use App\Http\Controllers\Pengajuan\PengajuanController;
 use App\Http\Controllers\Pengajuan\SentInterestController;
 use App\Http\Controllers\TaarufStatusController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', [HomeController::class, 'welcome'])->name('home');
+Route::get('onboarding', [HomeController::class, 'onboarding'])->middleware('auth')->name('onboarding');
+Route::get('pendamping/invitation/redeem', [PendampingInvitationRedemptionController::class, 'entry'])->name('pendamping.invitation.entry');
+Route::middleware('auth')->name('pendamping.association.')->controller(PendampingAssociationController::class)->group(function () {
+    Route::get('pendamping/association', 'show')->name('show');
+    Route::get('pendamping/assignments', 'assignments')->name('assignments');
+    Route::delete('pendamping/associations/{assignment}', 'destroy')->where('assignment', '[1-9][0-9]*')->name('destroy');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [HomeController::class, 'dashboard'])->name('dashboard');
+
+    Route::middleware('role:candidate')->group(function () {
+        Route::get('directory', [CandidateDirectoryController::class, 'index'])->name('directory.index');
+        Route::get('directory/{publication}', [CandidateDirectoryController::class, 'show'])
+            ->whereNumber('publication')->name('directory.show');
+    });
+
+    Route::get('pendamping/invitation/manage', [PendampingInvitationController::class, 'manage'])->name('pendamping.manage');
+    Route::get('pendamping/management', [PendampingAssociationController::class, 'management'])->name('pendamping.management');
+
+    Route::prefix('pendamping/invitation')->name('pendamping.invitation.')->controller(PendampingInvitationController::class)->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('/', 'store')->middleware('throttle:pendamping-invitation-delivery')->name('store');
+        Route::delete('/', 'destroy')->name('destroy');
+        Route::post('retry', 'retry')->middleware('throttle:pendamping-invitation-delivery')->name('retry');
+    });
+    Route::post('pendamping/invitation/redeem', [PendampingInvitationRedemptionController::class, 'store'])
+        ->middleware('throttle:pendamping-invitation-redemption')->name('pendamping.invitation.accept');
 
     Route::controller(ChatController::class)->group(function () {
         Route::get('/chat/{room?}', 'index')->name('chat');
         Route::post('/chat/{room}/messages', 'storeMessage')->name('chat.store');
     });
 
-    Route::middleware('role:guardian')->prefix('guardian')->name('guardian.')->group(function () {
-        Route::get('/portal/{interest?}', [GuardianPortalController::class, 'index'])->name('portal');
+    Route::prefix('guardian')->name('guardian.')->group(function () {
+        Route::get('/portal', [GuardianPortalController::class, 'index'])->name('portal');
         Route::post('/interests/{interest}/approve', [GuardianPortalController::class, 'approve'])->name('interests.approve');
         Route::post('/interests/{interest}/pause', [GuardianPortalController::class, 'pause'])->name('interests.pause');
         Route::post('/interests/{interest}/advance-stage', [GuardianPortalController::class, 'advanceStage'])->name('interests.advance-stage');
@@ -46,5 +76,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+require __DIR__.'/cv.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/brandykeun.php';

@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,6 +30,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $date_of_birth
  */
 #[Fillable([
     'role_id',
@@ -36,6 +40,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'phone_number',
     'is_verified',
     'age',
+    'date_of_birth',
     'location',
     'is_blocked',
     'gender',
@@ -43,11 +48,21 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'warning_count',
     'occupation',
 ])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'date_of_birth'])]
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
+
+    public const MINIMUM_AGES_BY_ROLE = ['user' => 19, 'wali' => 18];
+
+    /** @return list<string> */
+    public function requiredOnboardingProfileFields(): array
+    {
+        return isset(self::MINIMUM_AGES_BY_ROLE[$this->role->name ?? ''])
+            ? ['name', 'email', 'date_of_birth', 'phone_number', 'location']
+            : [];
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -58,6 +73,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'date_of_birth' => 'immutable_date',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'is_verified' => 'boolean',
@@ -67,9 +83,76 @@ class User extends Authenticatable
         ];
     }
 
-    /**
-     * @return BelongsTo<Role, $this>
-     */
+    /** @return Attribute<string|null, never> */
+    protected function age(): Attribute
+    {
+        return Attribute::get(fn (?string $legacyAge): ?string => $this->date_of_birth === null
+            ? $legacyAge
+            : (string) self::ageOn($this->date_of_birth, self::ageCalendarDate()));
+    }
+
+    public static function ageCalendarDate(): CarbonImmutable
+    {
+        return CarbonImmutable::today('Asia/Jakarta');
+    }
+
+    public static function ageOn(CarbonImmutable $birthDate, CarbonImmutable $date): int
+    {
+        // A February 29 birthday reaches its anniversary on March 1 in non-leap years.
+        return $date->year - $birthDate->year - (int) ($date->format('md') < $birthDate->format('md'));
+    }
+
+    public function markEmailAsVerified(): bool
+    {
+        return $this->getConnection()->transaction(function (): bool {
+            $current = $this->newModelQuery()->whereKey($this->getKey())->lockForUpdate()->first();
+
+            if ($current === null || $current->email !== $this->email || $current->hasVerifiedEmail()) {
+                return false;
+            }
+
+            $verifiedAt = $this->freshTimestamp();
+            if (! $current->forceFill(['email_verified_at' => $verifiedAt])->save()) {
+                return false;
+            }
+
+            $this->forceFill(['email_verified_at' => $verifiedAt])->syncOriginalAttribute('email_verified_at');
+
+            return true;
+        });
+    }
+
+    /** @return HasMany<PolicyConsent, $this> */
+    public function policyConsents(): HasMany
+    {
+        return $this->hasMany(PolicyConsent::class);
+    }
+
+    /** @return HasOne<CvDraft, $this> */
+    public function cvDraft(): HasOne
+    {
+        return $this->hasOne(CvDraft::class);
+    }
+
+    /** @return HasOne<PendampingInvitation, $this> */
+    public function pendampingInvitation(): HasOne
+    {
+        return $this->hasOne(PendampingInvitation::class, 'participant_id');
+    }
+
+    /** @return HasOne<PendampingAssociation, $this> */
+    public function pendampingAssociation(): HasOne
+    {
+        return $this->hasOne(PendampingAssociation::class, 'participant_id');
+    }
+
+    /** @return HasMany<PendampingAssociation, $this> */
+    public function pendampingAssignments(): HasMany
+    {
+        return $this->hasMany(PendampingAssociation::class, 'pendamping_id');
+    }
+
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id');
@@ -78,6 +161,11 @@ class User extends Authenticatable
     public function userPhotos()
     {
         return $this->hasMany(UserPhoto::class, 'user_id');
+    }
+
+    public function guardians()
+    {
+        return $this->hasOne(Guardian::class, 'user_id');
     }
 
     public function wards(): HasMany

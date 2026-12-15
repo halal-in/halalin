@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
-import { PageHeader } from '@/components/pengajuan/shared/page-header';
+import { Head } from "@inertiajs/react";
+import { PageHeader } from "@/components/pengajuan/shared/page-header";
 
 // Placeholder Fase 0: UI final dikerjakan di Fase 1 (B).
 export default function PengajuanKonfirmasi() {

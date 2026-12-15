@@ -7,7 +7,7 @@ interface ChatHeaderProps {
 export function ChatHeader({
     partnerName,
     stage,
-    remainingTime = 'Aktif',
+    remainingTime = "Aktif",
 }: ChatHeaderProps) {
     return (
         <header className="mb-5 shrink-0">

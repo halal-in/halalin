@@ -37,7 +37,7 @@ export function GuardianControlCard({ interest }: GuardianControlCardProps) {
                 <button
                     type="button"
                     onClick={() => setIsConfirming(true)}
-                    className="text-xs font-medium text-[#8C3B2B] transition-colors hover:text-[#732F22] hover:underline"
+                    className="text-xs font-medium text-[#8C3B2B] transition-colors hover:text-[#732F22] hover:underline cursor-pointer"
                 >
                     Akhiri ta’aruf secara santun
                 </button>
@@ -63,7 +63,7 @@ export function GuardianControlCard({ interest }: GuardianControlCardProps) {
                     onChange={(e) =>
                         terminateForm.setData('end_reason', e.target.value)
                     }
-                    className="w-full rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-3.5 py-2.5 text-xs text-[#1E322B] placeholder:text-gray-400 focus:border-[#8C3B2B] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-border/40 bg-[#F8F9F5] px-3.5 py-2.5 text-xs text-[#1E322B] placeholder:text-gray-400 focus:border-[#8C3B2B] focus:bg-white focus:outline-none"
                     required
                 />
                 {terminateForm.errors.end_reason && (
@@ -78,7 +78,7 @@ export function GuardianControlCard({ interest }: GuardianControlCardProps) {
                             setIsConfirming(false);
                             terminateForm.clearErrors();
                         }}
-                        className="flex-1 rounded-xl border border-[#E1E7DF] bg-white px-4 py-2.5 text-xs font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                        className="flex-1 rounded-xl border border-border/40 bg-white px-4 py-2.5 text-xs font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
                     >
                         Batal
                     </button>

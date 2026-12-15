@@ -1,8 +1,8 @@
-import { Head, usePage } from '@inertiajs/react';
-import { IncomingDetail } from '@/components/pengajuan/incoming/incoming-detail';
-import { EndedStatus } from '@/components/pengajuan/sent/ended-status';
-import { SentDetail } from '@/components/pengajuan/sent/sent-detail';
-import type { PengajuanShowProps } from '@/types/pengajuan';
+import { Head, usePage } from "@inertiajs/react";
+import { IncomingDetail } from "@/components/pengajuan/incoming/incoming-detail";
+import { EndedStatus } from "@/components/pengajuan/sent/ended-status";
+import { SentDetail } from "@/components/pengajuan/sent/sent-detail";
+import type { PengajuanShowProps } from "@/types/pengajuan";
 
 export default function PengajuanShow() {
     const { mode, interest, lastMessage } = usePage<PengajuanShowProps>().props;
@@ -12,9 +12,9 @@ export default function PengajuanShow() {
             <Head title="Detail pengajuan" />
 
             <div className="mx-auto w-full max-w-6xl text-[#1E322B]">
-                {mode === 'incoming' && <IncomingDetail interest={interest} />}
-                {mode === 'sent' && <SentDetail interest={interest} />}
-                {mode === 'ended' && (
+                {mode === "incoming" && <IncomingDetail interest={interest} />}
+                {mode === "sent" && <SentDetail interest={interest} />}
+                {mode === "ended" && (
                     <EndedStatus
                         interest={interest}
                         lastMessage={lastMessage}

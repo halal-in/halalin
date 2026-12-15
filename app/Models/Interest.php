@@ -117,10 +117,10 @@ class Interest extends Model
 
     public function isStage4FourPartyApproved(): bool
     {
-        return !is_null($this->stage4_sender_approved_at)
-            && !is_null($this->stage4_receiver_approved_at)
-            && !is_null($this->stage4_sender_guardian_approved_at)
-            && !is_null($this->stage4_receiver_guardian_approved_at);
+        return ! is_null($this->stage4_sender_approved_at)
+            && ! is_null($this->stage4_receiver_approved_at)
+            && ! is_null($this->stage4_sender_guardian_approved_at)
+            && ! is_null($this->stage4_receiver_guardian_approved_at);
     }
 
     /**
@@ -187,16 +187,21 @@ class Interest extends Model
     public static function userHasActiveProcess(int $userId, ?int $exceptInterestId = null): bool
     {
         return self::query()
-            ->active()
-            ->where(function (Builder $query) use ($userId) {
-                $query->where('sender_id', $userId)
-                    ->orWhere(function (Builder $query) use ($userId) {
-                        $query->where('receiver_id', $userId)
-                            ->whereNotNull('receiver_approved_at');
-                    });
-            })
+            ->activeCommitmentsFor($userId)
             ->when($exceptInterestId !== null, fn (Builder $query) => $query->whereKeyNot($exceptInterestId))
             ->exists();
+    }
+
+    /** @param Builder<Interest> $query */
+    public function scopeActiveCommitmentsFor(Builder $query, int|string $user): void
+    {
+        // A column is used only for a correlated query against the target accounts.
+        $match = is_int($user) ? 'where' : 'whereColumn';
+        $query->active()->where(function (Builder $query) use ($match, $user) {
+            $query->{$match}('interests.sender_id', $user)
+                ->orWhere(fn (Builder $query) => $query->{$match}('interests.receiver_id', $user)
+                    ->whereNotNull('receiver_approved_at'));
+        });
     }
 
     /**
