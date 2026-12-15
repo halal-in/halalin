@@ -60,6 +60,8 @@ class Interest extends Model
         'ended_at',
         'sender_guardian_chat_approved_at',
         'receiver_guardian_chat_approved_at',
+        'stage', // Panel Moderator: biodata | tanya_jawab | nadhor | khitbah | akad
+        'akad_at',
     ];
 
     protected function casts(): array
@@ -80,6 +82,7 @@ class Interest extends Model
             'ended_at' => 'datetime',
             'sender_guardian_chat_approved_at' => 'datetime',
             'receiver_guardian_chat_approved_at' => 'datetime',
+            'akad_at' => 'datetime',
         ];
     }
 

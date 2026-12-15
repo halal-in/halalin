@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Admin\Concerns\FlashesToast;
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Interest;
+use App\Models\KycVerification;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Verifikasi KYC: manual review queue (FR-03, FR-17). */
+class KycController extends Controller
+{
+    use FlashesToast;
+
+    /** The four criteria a moderator must confirm before approving. */
+    public const CHECKLIST = [
+        'ktp' => ['Dokumen KTP Asli & Terbaca Jelas', 'Bukan fotokopi hitam putih, sudut tidak terpotong, hologram tampak.'],
+        'selfie' => ["Selfie Syar'i Sesuai Kriteria Zawjan", 'Pakaian menutup aurat, wajah jelas tanpa masker/kacamata hitam tebal.'],
+        'nik' => ['NIK Valid & Bebas Dari Rekam Buruk', "Tidak terdaftar dalam daftar hitam penipuan / pelecehan ta'aruf."],
+        'age' => ["Usia Memenuhi Syarat Minimal Ta'aruf (>21 Thn)", 'Calon mempelai telah matang secara regulasi sipil & kemandirian.'],
+    ];
+
+    public function index(Request $request): Response
+    {
+        $pending = KycVerification::with('user')
+            ->where('status', 'pending')
+            ->orderByDesc('is_priority')->orderBy('created_at')->orderBy('id')
+            ->get();
+
+        $approved = KycVerification::with('user')
+            ->where('status', 'approved')
+            ->latest('reviewed_at')->limit(20)->get();
+
+        $hour = now()->hour;
+
+        return Inertia::render('admin/kyc', [
+            'shift' => $hour < 12 ? 'Shift Pagi' : ($hour < 18 ? 'Shift Siang' : 'Shift Malam'),
+            'canDecide' => $request->user()->hasAdminPermission('kyc_decide'),
+            'applicants' => $pending->values()->map(fn (KycVerification $k, int $i) => $this->present($k, $i))->all(),
+            'approved' => $approved->map(fn (KycVerification $k) => $this->present($k, null))->all(),
+        ]);
+    }
+
+    public function decide(Request $request, KycVerification $kyc): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['approve', 'reject', 'reupload'])],
+            'checklist' => ['array'],
+            'checklist.*' => [Rule::in(array_keys(self::CHECKLIST))],
+            'note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        if ($kyc->status !== 'pending') {
+            throw ValidationException::withMessages(['decision' => 'Berkas ini sudah diputuskan sebelumnya.']);
+        }
+
+        $checked = array_unique($data['checklist'] ?? []);
+
+        if ($data['decision'] === 'approve' && count($checked) !== count(self::CHECKLIST)) {
+            throw ValidationException::withMessages(['checklist' => 'Keempat kriteria checklist wajib terpenuhi untuk menyetujui berkas.']);
+        }
+
+        $status = ['approve' => 'approved', 'reject' => 'rejected', 'reupload' => 'reupload'][$data['decision']];
+
+        $kyc->update([
+            'status' => $status,
+            'checklist' => collect(self::CHECKLIST)->map(fn ($_, string $key) => in_array($key, $checked, true))->all(),
+            'review_note' => $data['note'] ?? $kyc->review_note,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+        $kyc->user->update(['is_verified' => $status === 'approved']);
+
+        $description = [
+            'approved' => 'menyetujui verifikasi KYC',
+            'rejected' => 'menolak verifikasi KYC',
+            'reupload' => 'meminta unggah ulang dokumen',
+        ][$status];
+        AuditLog::record($request->user(), "kyc.{$status}", $description, $kyc->user, ['kyc_id' => $kyc->id, 'note' => $data['note'] ?? null]);
+
+        return $this->toastBack(ucfirst($description)." untuk {$kyc->user->name}.");
+    }
+
+    public function note(Request $request, KycVerification $kyc): RedirectResponse
+    {
+        $data = $request->validate(
+            ['note' => ['required', 'string', 'max:2000']],
+            ['note.required' => 'Catatan tidak boleh kosong.'],
+        );
+
+        $kyc->update(['review_note' => $data['note']]);
+        AuditLog::record($request->user(), 'kyc.noted', 'menambahkan catatan pada berkas KYC', $kyc->user, ['kyc_id' => $kyc->id]);
+
+        return $this->toastBack('Catatan disimpan.');
+    }
+
+    /** @return array<string, mixed> */
+    private function present(KycVerification $kyc, ?int $position): array
+    {
+        $user = $kyc->user;
+        $stored = $kyc->checklist ?? [];
+
+        $waliApproved = Interest::where(fn ($q) => $q->where('sender_id', $user->id)->whereNotNull('sender_guardian_approved_at'))
+            ->orWhere(fn ($q) => $q->where('receiver_id', $user->id)->whereNotNull('receiver_guardian_approved_at'))
+            ->exists();
+
+        $audit = AuditLog::with('actor')
+            ->where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)
+            ->where('action', 'like', 'kyc.%')
+            ->oldest('id')->get()
+            ->map(fn (AuditLog $log) => [
+                'time' => $log->created_at->format('H:i').' WIB',
+                'title' => trim(($log->actor?->name ?? 'Sistem').' '.$log->description),
+                'detail' => $log->meta['note'] ?? $log->created_at->locale('id')->translatedFormat('d F Y'),
+            ]);
+
+        return [
+            'id' => $kyc->id,
+            'code' => 'Z-'.$user->id,
+            'name' => $user->name,
+            'nik' => $kyc->NIK,
+            'gender' => $user->panelGender() ?? 'ikhwan',
+            'age' => (int) $user->age,
+            'city' => $user->location,
+            'submitted' => $kyc->created_at->locale('id')->diffForHumans(short: true),
+            'priority' => $kyc->is_priority,
+            'tag' => $position === null ? 'Disetujui' : ($kyc->is_priority ? 'Prioritas' : 'Antrean #'.($position + 1)),
+            'email' => $user->email,
+            'phone' => $user->phone_number,
+            'wali' => $waliApproved
+                ? ['verified' => true, 'name' => 'Wali tercatat', 'relation' => "Menyetujui ta'aruf"]
+                : ['verified' => false, 'name' => 'Belum tercatat', 'relation' => 'Belum ada persetujuan wali'],
+            'ktp' => [
+                'ocr' => $kyc->ocr_score,
+                'nikMatch' => ($kyc->ocr_score ?? 0) >= 90,
+                'name' => mb_strtoupper($user->name),
+                'birth' => "{$user->location} ({$user->age} thn)",
+                'marital' => 'Tidak tercatat',
+            ],
+            'selfie' => [
+                'liveness' => $kyc->liveness_score,
+                'similarity' => $kyc->face_match_score,
+                'code' => 'Zawjan - '.$kyc->created_at->format('d/m/y'),
+                'aurat' => 'Diperiksa moderator',
+                'manipulation' => $kyc->liveness_score === null ? 'Belum dinilai' : 'Tidak terdeteksi',
+            ],
+            'checklist' => collect(self::CHECKLIST)->map(fn (array $c, string $key) => [
+                'key' => $key, 'label' => $c[0], 'description' => $c[1], 'checked' => (bool) ($stored[$key] ?? false),
+            ])->values()->all(),
+            'audit' => collect([[
+                'time' => $kyc->created_at->format('H:i').' WIB',
+                'title' => 'Pengguna mengunggah berkas KTP & Foto Selfie',
+                'detail' => $kyc->created_at->locale('id')->translatedFormat('d F Y'),
+            ]])->concat($audit)->values()->all(),
+            'note' => $kyc->review_note,
+        ];
+    }
+}
