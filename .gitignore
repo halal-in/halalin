@@ -44,3 +44,11 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/e2e
