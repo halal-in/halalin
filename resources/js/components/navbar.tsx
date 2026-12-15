@@ -53,7 +53,7 @@ export default function Navbar() {
     };
 
     return (
-        <header className="sticky top-0 z-30 w-full border-b border-gray-200 bg-white">
+        <header className="sticky top-0 z-30 w-full border-b border-border bg-white">
             <div className="mx-auto flex h-14 items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-20">
                 <div className="flex shrink-0 items-center">
                     <Link
@@ -109,7 +109,7 @@ export default function Navbar() {
                             onClick={() => setMenuOpen((prev) => !prev)}
                             className="max-w-32.5truncate flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#1E322B] sm:max-w-50 sm:text-sm cursor-pointer transition-colors hover:bg-gray-100"
                         >
-                            <span className='text-end'>{user?.name ?? 'Guest'}</span>
+                            <span>{user?.name ?? 'Guest'}</span>
                             <ChevronDown className="h-4 w-4 text-gray-500" />
                         </button>
 
