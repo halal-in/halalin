@@ -66,7 +66,7 @@ class ChatController extends Controller
         return Inertia::render('chat/page', [
             'room' => [
                 'id' => $room->id,
-                'stage' => 'Tahap ' . $interest->current_stage,
+                'stage' => 'Tahap '.$interest->current_stage,
                 'canSendMessage' => $user->can('sendMessage', $room),
             ],
             'partnerName' => $partnerName,

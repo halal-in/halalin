@@ -66,7 +66,7 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
         <>
             <Head title="Status & Progres Taaruf" />
 
-            <div className="mx-auto max-w-4xl space-y-6 px-4 pb-8">
+            <div className="mx-auto max-w-4xl space-y-6 px-2 pb-8">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">
                         Status & Progres Taaruf

@@ -48,16 +48,16 @@ class TaarufStatusController extends Controller
                 'expires_at' => $interest->chatRoom->expires_at?->toISOString(),
             ] : null,
             'stage1_approvals' => [
-                'sender' => !is_null($interest->sender_approved_at),
-                'receiver' => !is_null($interest->receiver_approved_at),
-                'sender_guardian' => !is_null($interest->sender_guardian_approved_at),
-                'receiver_guardian' => !is_null($interest->receiver_guardian_approved_at),
+                'sender' => ! is_null($interest->sender_approved_at),
+                'receiver' => ! is_null($interest->receiver_approved_at),
+                'sender_guardian' => ! is_null($interest->sender_guardian_approved_at),
+                'receiver_guardian' => ! is_null($interest->receiver_guardian_approved_at),
             ],
             'stage4_approvals' => [
-                'sender' => !is_null($interest->stage4_sender_approved_at),
-                'receiver' => !is_null($interest->stage4_receiver_approved_at),
-                'sender_guardian' => !is_null($interest->stage4_sender_guardian_approved_at),
-                'receiver_guardian' => !is_null($interest->stage4_receiver_guardian_approved_at),
+                'sender' => ! is_null($interest->stage4_sender_approved_at),
+                'receiver' => ! is_null($interest->stage4_receiver_approved_at),
+                'sender_guardian' => ! is_null($interest->stage4_sender_guardian_approved_at),
+                'receiver_guardian' => ! is_null($interest->stage4_receiver_guardian_approved_at),
             ],
         ];
     }
