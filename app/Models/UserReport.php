@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     // Panel Moderator
     'category', 'urgency', 'status', 'chat_room_id', 'evidence_url',
     'sanction', 'sanction_days', 'resolution_note', 'handled_by', 'resolved_at',
+    // BrandyKeun
+    'other_reason', 'evidence_messages',
 ])]
 class UserReport extends Model
 {
@@ -22,7 +24,10 @@ class UserReport extends Model
 
     protected function casts(): array
     {
-        return ['resolved_at' => 'datetime'];
+        return [
+            'resolved_at' => 'datetime',
+            'evidence_messages' => 'array',
+        ];
     }
 
     public function chatRoom(): BelongsTo

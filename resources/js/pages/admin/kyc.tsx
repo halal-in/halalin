@@ -527,24 +527,36 @@ export default function AdminKyc({
                                     </h3>
                                     <AdminBadge
                                         tone={
-                                            (selected.ktp.ocr ?? 0) >= 90
+                                            selected.ktp.nikMatch ||
+                                            (selected.ktp.ocr ?? 0) >= 85
                                                 ? 'mint'
                                                 : 'amber'
                                         }
                                         icon={CircleCheck}
                                     >
                                         OCR {selected.ktp.ocr ?? '–'}%{' '}
-                                        {(selected.ktp.ocr ?? 0) >= 90
+                                        {selected.ktp.nikMatch ||
+                                        (selected.ktp.ocr ?? 0) >= 85
                                             ? 'Valid'
                                             : 'Perlu Cek'}
                                     </AdminBadge>
                                 </div>
-                                <ImagePlaceholder
-                                    icon={IdCard}
-                                    label="Foto KTP Asli"
-                                    hint="Pratinjau dokumen akan tampil setelah terhubung storage"
-                                    className="mt-4 h-44"
-                                />
+                                {selected.ktpImageUrl ? (
+                                    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                                        <img
+                                            src={selected.ktpImageUrl}
+                                            alt={`Dokumen KTP ${selected.name}`}
+                                            className="h-44 w-full object-contain"
+                                        />
+                                    </div>
+                                ) : (
+                                    <ImagePlaceholder
+                                        icon={IdCard}
+                                        label="Foto KTP Asli"
+                                        hint="Pratinjau dokumen akan tampil setelah terhubung storage"
+                                        className="mt-4 h-44"
+                                    />
+                                )}
                                 <dl className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-porcelain p-4">
                                     <Row
                                         label="NIK Ekstraksi Dukcapil"
@@ -579,19 +591,32 @@ export default function AdminKyc({
                                         {selected.selfie.liveness ?? '–'}%
                                     </AdminBadge>
                                 </div>
-                                <ImagePlaceholder
-                                    icon={ScanFace}
-                                    label="Selfie dengan KTP & kertas kode"
-                                    hint="Pratinjau foto akan tampil setelah terhubung storage"
-                                    className="mt-4 h-44"
-                                />
+                                {selected.selfieImageUrl ? (
+                                    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                                        <img
+                                            src={selected.selfieImageUrl}
+                                            alt={`Swafoto KYC ${selected.name}`}
+                                            className="h-44 w-full object-contain"
+                                        />
+                                    </div>
+                                ) : (
+                                    <ImagePlaceholder
+                                        icon={ScanFace}
+                                        label="Selfie dengan KTP & kertas kode"
+                                        hint="Pratinjau foto akan tampil setelah terhubung storage"
+                                        className="mt-4 h-44"
+                                    />
+                                )}
                                 <dl className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-porcelain p-4">
                                     <Row
                                         label="Biometrik Wajah vs KTP"
                                         value={
                                             selected.selfie.similarity === null
                                                 ? 'Belum dinilai'
-                                                : `${selected.selfie.similarity}% Kemiripan Sesuai`
+                                                : selected.selfie.similarity >=
+                                                    65
+                                                  ? `${selected.selfie.similarity}% Kemiripan Sesuai`
+                                                  : `${selected.selfie.similarity}% Perlu Cek`
                                         }
                                         strong
                                     />
@@ -611,6 +636,62 @@ export default function AdminKyc({
                                 </dl>
                             </Card>
                         </div>
+
+                        {/* AI & System Pre-Screening Notes */}
+                        {selected.autoCheckNotes &&
+                            selected.autoCheckNotes.length > 0 && (
+                                <Card
+                                    className={cn(
+                                        'p-5',
+                                        selected.priority
+                                            ? 'border-amber-200 bg-amber-50/50'
+                                            : 'border-brand/20 bg-mint/30',
+                                    )}
+                                >
+                                    <div className="flex items-center justify-between gap-3">
+                                        <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-brand-deep">
+                                            <ShieldCheck className="size-5" />
+                                            Hasil Pre-Screening AI & Sistem
+                                        </h3>
+                                        <AdminBadge
+                                            tone={
+                                                selected.priority
+                                                    ? 'amber'
+                                                    : 'mint'
+                                            }
+                                            icon={
+                                                selected.priority
+                                                    ? Zap
+                                                    : CircleCheck
+                                            }
+                                        >
+                                            {selected.priority
+                                                ? 'Perlu Tinjauan Moderator'
+                                                : 'Catatan Sistem'}
+                                        </AdminBadge>
+                                    </div>
+                                    <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
+                                        {selected.autoCheckNotes.map(
+                                            (note, idx) => (
+                                                <li
+                                                    key={`${selected.id}-auto-note-${idx}`}
+                                                    className="flex items-start gap-2"
+                                                >
+                                                    <span
+                                                        className={cn(
+                                                            'mt-1.5 size-1.5 shrink-0 rounded-full',
+                                                            selected.priority
+                                                                ? 'bg-amber-600'
+                                                                : 'bg-brand-deep',
+                                                        )}
+                                                    />
+                                                    <span>{note}</span>
+                                                </li>
+                                            ),
+                                        )}
+                                    </ul>
+                                </Card>
+                            )}
 
                         {/* Checklist */}
                         <Card className="p-5">

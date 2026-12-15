@@ -6,11 +6,17 @@ export interface Message {
     senderRole?: 'candidate' | 'guardian' | 'system';
     time: string;
     content: string;
+    isEncrypted?: boolean;
+    iv?: string | null;
+    keyVersion?: number;
+    ciphertextSha256?: string | null;
 }
 
 export interface ChatRoomData {
     id: number;
     stage: string;
+    status?: 'locked' | 'unlocked' | 'blocked';
+    partnerId?: number;
     remainingTime?: string;
     canSendMessage: boolean;
 }

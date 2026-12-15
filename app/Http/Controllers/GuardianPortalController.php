@@ -10,6 +10,7 @@ use App\Models\ChatRoom;
 use App\Models\Guardian;
 use App\Models\Interest;
 use App\Models\Message;
+use App\Services\Brandykeun\ActivePendampingResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,10 +18,17 @@ use Inertia\Response;
 
 class GuardianPortalController extends Controller
 {
+    public function __construct(
+        private readonly ActivePendampingResolver $pendampingResolver,
+    ) {}
+
     public function index(Request $request, ?Interest $interest = null): Response
     {
         $user = $request->user();
-        $wardIds = Guardian::where('user_id', $user->id)->pluck('ward_user_id');
+        $wardIds = collect($this->pendampingResolver->wardUserIdsFor($user->id))
+            ->merge(Guardian::where('user_id', $user->id)->pluck('ward_user_id'))
+            ->unique()
+            ->values();
 
         $interestsQuery = $wardIds->isNotEmpty()
             ? Interest::with(['sender', 'receiver', 'chatRoom.messages.sender'])
@@ -106,6 +114,10 @@ class GuardianPortalController extends Controller
                         'is_guardian' => $msg->sender_role === 'guardian' || $msg->sender_id === $user->id,
                         'topic_tag' => $msg->sender_role === 'guardian' ? 'Arahan Wali' : null,
                         'body' => $msg->content,
+                        'isEncrypted' => (bool) $msg->is_encrypted,
+                        'iv' => $msg->iv,
+                        'keyVersion' => (int) ($msg->key_version ?? 1),
+                        'ciphertextSha256' => $msg->ciphertext_sha256,
                         'created_at' => $msg->created_at?->format('H:i') ?? '',
                     ])->values(),
                 ] : null,
@@ -166,11 +178,17 @@ class GuardianPortalController extends Controller
 
     public function sendGuidance(StoreGuidanceRequest $request, ChatRoom $chatRoom): RedirectResponse
     {
+        $validated = $request->validated();
+
         $message = Message::create([
             'room_id' => $chatRoom->id,
             'sender_id' => $request->user()->id,
             'sender_role' => 'guardian',
-            'content' => $request->validated('body'),
+            'content' => $validated['body'],
+            'is_encrypted' => (bool) ($validated['is_encrypted'] ?? false),
+            'iv' => $validated['iv'] ?? null,
+            'key_version' => (int) ($validated['key_version'] ?? 1),
+            'ciphertext_sha256' => $validated['ciphertext_sha256'] ?? null,
         ]);
 
         broadcast(new MessageSent($message))->toOthers();

@@ -5,7 +5,6 @@ namespace App\Events;
 use App\Models\Message;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -31,7 +30,7 @@ class MessageSent implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('chat.room.' . $this->message->room_id),
+            new PrivateChannel('chat.room.'.$this->message->room_id),
         ];
     }
 
@@ -50,6 +49,10 @@ class MessageSent implements ShouldBroadcastNow
                 'senderRole' => $this->message->sender_role,
                 'time' => $this->message->created_at->format('H:i'),
                 'content' => $this->message->content,
+                'isEncrypted' => (bool) $this->message->is_encrypted,
+                'iv' => $this->message->iv,
+                'keyVersion' => (int) ($this->message->key_version ?? 1),
+                'ciphertextSha256' => $this->message->ciphertext_sha256,
             ],
         ];
     }

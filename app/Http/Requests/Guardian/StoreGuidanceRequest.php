@@ -47,7 +47,11 @@ class StoreGuidanceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'max:1000'],
+            'body' => ['required', 'string', 'max:8000'],
+            'is_encrypted' => ['nullable', 'boolean'],
+            'iv' => ['nullable', 'string', 'max:64'],
+            'key_version' => ['nullable', 'integer', 'min:1'],
+            'ciphertext_sha256' => ['nullable', 'string', 'size:64'],
         ];
     }
 }

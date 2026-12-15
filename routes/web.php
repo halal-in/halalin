@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Controllers\ChatController;
-use App\Http\Controllers\TaarufStatusController;
 use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\Pengajuan\IncomingInterestController;
 use App\Http\Controllers\Pengajuan\PengajuanController;
 use App\Http\Controllers\Pengajuan\SentInterestController;
+use App\Http\Controllers\TaarufStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -36,7 +36,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{interest}/decline', [IncomingInterestController::class, 'decline'])->whereNumber('interest')->name('decline');
         Route::post('/{interest}/cancel', [SentInterestController::class, 'cancel'])->whereNumber('interest')->name('cancel');
     });
-    
+
     Route::prefix('taaruf')->name('taaruf.')->group(function () {
         Route::get('/', [TaarufStatusController::class, 'index'])->name('index');
         Route::post('/{interest}/approve-stage4', [TaarufStatusController::class, 'approveStage4'])->name('approve-stage4');
@@ -47,3 +47,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';
+require __DIR__.'/brandykeun.php';

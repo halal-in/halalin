@@ -12,7 +12,19 @@ class Message extends Model
         'sender_id',
         'sender_role',
         'content',
+        'is_encrypted',
+        'iv',
+        'key_version',
+        'ciphertext_sha256',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_encrypted' => 'boolean',
+            'key_version' => 'integer',
+        ];
+    }
 
     public function room(): BelongsTo
     {

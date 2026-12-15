@@ -18,6 +18,10 @@ export interface GuardianMessageItem {
     is_guardian: boolean;
     topic_tag: string | null;
     body: string;
+    isEncrypted?: boolean;
+    iv?: string | null;
+    keyVersion?: number;
+    ciphertextSha256?: string | null;
     created_at: string;
 }
 

@@ -5,10 +5,15 @@ namespace App\Policies;
 use App\Models\ChatRoom;
 use App\Models\Guardian;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Models\UserBlock;
+use App\Services\Brandykeun\ActivePendampingResolver;
 
 class ChatRoomPolicy
 {
+    public function __construct(
+        private readonly ?ActivePendampingResolver $pendampingResolver = null,
+    ) {}
+
     /**
      * Determine whether the user can view any models.
      */
@@ -22,20 +27,23 @@ class ChatRoomPolicy
      */
     public function view(User $user, ChatRoom $chatRoom): bool
     {
+        $chatRoom->loadMissing('interest');
         $interest = $chatRoom->interest;
+
+        if (! $interest) {
+            return false;
+        }
 
         $isCandidate = in_array($user->id, [
             $interest->sender_id,
             $interest->receiver_id,
-        ]);
+        ], true);
 
         if ($isCandidate) {
             return true;
         }
 
-        return Guardian::where('user_id', $user->id)
-            ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
-            ->exists();
+        return $this->isGuardianOrPendamping($user->id, (int) $interest->sender_id, (int) $interest->receiver_id);
     }
 
     public function sendMessage(User $user, ChatRoom $room): bool
@@ -44,17 +52,36 @@ class ChatRoomPolicy
             return false;
         }
 
+        $room->loadMissing('interest');
         $interest = $room->interest;
+
+        if (! $interest) {
+            return false;
+        }
+
+        $hasBlock = UserBlock::query()
+            ->where(function ($query) use ($interest) {
+                $query->where('blocker_id', $interest->sender_id)
+                    ->where('blocked_id', $interest->receiver_id);
+            })
+            ->orWhere(function ($query) use ($interest) {
+                $query->where('blocker_id', $interest->receiver_id)
+                    ->where('blocked_id', $interest->sender_id);
+            })
+            ->exists();
+
+        if ($hasBlock) {
+            return false;
+        }
+
         $stage = (int) $interest->current_stage;
 
         $isCandidate = in_array($user->id, [
             $interest->sender_id,
             $interest->receiver_id,
-        ]);
+        ], true);
 
-        $isGuardian = Guardian::where('user_id', $user->id)
-            ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
-            ->exists();
+        $isGuardian = $this->isGuardianOrPendamping($user->id, (int) $interest->sender_id, (int) $interest->receiver_id);
 
         // tahap 2: hanya kedua wali yang boleh mengirim chat
         if ($stage === 2) {
@@ -62,11 +89,25 @@ class ChatRoomPolicy
         }
 
         // tahap 3 & 4: hanya kedua pelaku taaruf (wali hanya menyimak)
-        if (in_array($stage, [3, 4])) {
+        if (in_array($stage, [3, 4], true)) {
             return $isCandidate;
         }
 
         return false;
+    }
+
+    private function isGuardianOrPendamping(int $userId, int $senderId, int $receiverId): bool
+    {
+        if (Guardian::where('user_id', $userId)
+            ->whereIn('ward_user_id', [$senderId, $receiverId])
+            ->exists()) {
+            return true;
+        }
+
+        $resolver = $this->pendampingResolver ?? app(ActivePendampingResolver::class);
+
+        return $resolver->isActivePendampingOf($userId, $senderId)
+            || $resolver->isActivePendampingOf($userId, $receiverId);
     }
 
     /**

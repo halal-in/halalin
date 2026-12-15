@@ -10,6 +10,11 @@ import {
     type PortalViewMode,
 } from '@/components/guardian/portal-header';
 import { WardSessionSelector } from '@/components/guardian/ward-session-selector';
+import {
+    decryptMessage,
+    ensureRoomKey,
+    ensureUserKeyPair,
+} from '@/lib/e2ee';
 import type {
     GuardianMessageItem,
     GuardianPortalPageProps,
@@ -22,6 +27,10 @@ interface BroadcastedMessage {
     senderRole: 'candidate' | 'guardian' | 'system';
     time: string;
     content: string;
+    isEncrypted?: boolean;
+    iv?: string | null;
+    keyVersion?: number;
+    ciphertextSha256?: string | null;
 }
 
 export default function GuardianPortal() {
@@ -38,15 +47,88 @@ export default function GuardianPortal() {
         interests[0] ??
         null;
 
+    const activeRoomId = activeInterest?.chat_room?.id;
+    const rawMessages = activeInterest?.chat_room?.messages;
+
     const [messages, setMessages] = useState<GuardianMessageItem[]>(
-        activeInterest?.chat_room?.messages ?? [],
+        rawMessages ?? [],
     );
+    const [e2eeReady, setE2eeReady] = useState(false);
 
     useEffect(() => {
-        setMessages(activeInterest?.chat_room?.messages ?? []);
-    }, [activeInterest?.id, activeInterest?.chat_room?.messages]);
+        if (!activeRoomId || !auth.user.id) {
+            setE2eeReady(false);
+            return;
+        }
 
-    const activeRoomId = activeInterest?.chat_room?.id;
+        let cancelled = false;
+
+        async function initE2ee() {
+            const pair = await ensureUserKeyPair(auth.user.id);
+            if (!pair.ready || cancelled) {
+                if (!cancelled) setE2eeReady(false);
+                return;
+            }
+
+            const roomKey = await ensureRoomKey(activeRoomId!, auth.user.id);
+            if (!cancelled) {
+                setE2eeReady(roomKey.ready);
+            }
+        }
+
+        void initE2ee();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [activeRoomId, auth.user.id]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function decryptTranscript() {
+            const list = rawMessages ?? [];
+            if (!activeRoomId || list.length === 0) {
+                if (!cancelled) setMessages(list);
+                return;
+            }
+
+            const decrypted = await Promise.all(
+                list.map(async (msg) => {
+                    if (!msg.isEncrypted) {
+                        return msg;
+                    }
+
+                    const result = await decryptMessage(
+                        activeRoomId,
+                        auth.user.id,
+                        {
+                            content: msg.body,
+                            isEncrypted: msg.isEncrypted,
+                            iv: msg.iv,
+                            keyVersion: msg.keyVersion,
+                            ciphertextSha256: msg.ciphertextSha256,
+                        },
+                    );
+
+                    return {
+                        ...msg,
+                        body: result.plaintext,
+                    };
+                }),
+            );
+
+            if (!cancelled) {
+                setMessages(decrypted);
+            }
+        }
+
+        void decryptTranscript();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [activeInterest?.id, rawMessages, activeRoomId, auth.user.id, e2eeReady]);
 
     useEcho<{ message: BroadcastedMessage }>(
         activeRoomId ? `chat.room.${activeRoomId}` : 'chat.room.0',
@@ -55,30 +137,47 @@ export default function GuardianPortal() {
             if (!activeRoomId) return;
 
             const incoming = e.message;
-            setMessages((prev) => {
-                if (prev.some((m) => m.id === incoming.id)) {
-                    return prev;
-                }
 
-                return [
-                    ...prev,
-                    {
-                        id: incoming.id,
-                        sender_id: incoming.sender_id,
-                        sender_name: incoming.senderName,
-                        sender_role: incoming.senderRole,
-                        is_guardian: incoming.senderRole === 'guardian',
-                        topic_tag:
-                            incoming.senderRole === 'guardian'
-                                ? 'Arahan Wali'
-                                : null,
-                        body: incoming.content,
-                        created_at: incoming.time,
-                    },
-                ];
-            });
+            void (async () => {
+                const decrypted = incoming.isEncrypted
+                    ? await decryptMessage(activeRoomId, auth.user.id, {
+                          content: incoming.content,
+                          isEncrypted: incoming.isEncrypted,
+                          iv: incoming.iv,
+                          keyVersion: incoming.keyVersion,
+                          ciphertextSha256: incoming.ciphertextSha256,
+                      })
+                    : { plaintext: incoming.content, ok: true };
+
+                setMessages((prev) => {
+                    if (prev.some((m) => m.id === incoming.id)) {
+                        return prev;
+                    }
+
+                    return [
+                        ...prev,
+                        {
+                            id: incoming.id,
+                            sender_id: incoming.sender_id,
+                            sender_name: incoming.senderName,
+                            sender_role: incoming.senderRole,
+                            is_guardian: incoming.senderRole === 'guardian',
+                            topic_tag:
+                                incoming.senderRole === 'guardian'
+                                    ? 'Arahan Wali'
+                                    : null,
+                            body: decrypted.plaintext,
+                            isEncrypted: incoming.isEncrypted,
+                            iv: incoming.iv,
+                            keyVersion: incoming.keyVersion,
+                            ciphertextSha256: incoming.ciphertextSha256,
+                            created_at: incoming.time,
+                        },
+                    ];
+                });
+            })();
         },
-        [activeRoomId],
+        [activeRoomId, auth.user.id],
     );
 
     return (
@@ -141,6 +240,8 @@ export default function GuardianPortal() {
                             <ChatMonitorPanel
                                 interest={activeInterest}
                                 messages={messages}
+                                e2eeReady={e2eeReady}
+                                userId={auth.user.id}
                             />
                         )}
                     </>

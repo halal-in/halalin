@@ -184,6 +184,9 @@ export type KycApplicant = {
     checklist: KycChecklistItem[];
     audit: { time: string; title: string; detail: string }[];
     note: string | null;
+    ktpImageUrl?: string | null;
+    selfieImageUrl?: string | null;
+    autoCheckNotes?: string[];
 };
 
 export type KycProps = {
@@ -240,6 +243,7 @@ export type ReportTicket = {
     chronology: string;
     transcript: TranscriptEntry[];
     attachment: boolean;
+    attachmentUrl?: string | null;
 };
 
 export type ReportsProps = {
