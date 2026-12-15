@@ -103,4 +103,29 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => ['gender' => 'female']);
     }
+
+    /** A ta'aruf participant (role `candidate`) with the profile columns the app requires. */
+    public function participant(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role_id' => Role::firstOrCreate(['name' => 'candidate'])->id,
+            'phone_number' => '08'.fake()->numerify('##########'),
+            'is_verified' => true,
+            'age' => (string) fake()->numberBetween(21, 35),
+            'location' => fake()->city(),
+            'gender' => fake()->randomElement(['male', 'female']),
+        ]);
+    }
+
+    /** A moderator panel account. `$role` is one of super_admin, ustaz, reviewer_kyc, tim_aduan. */
+    public function moderator(string $role = 'super_admin'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role_id' => Role::updateOrCreate(['name' => $role], ['is_moderator' => true])->id,
+            'phone_number' => '08'.fake()->numerify('##########'),
+            'is_verified' => true,
+            'age' => (string) fake()->numberBetween(28, 50),
+            'location' => fake()->city(),
+        ]);
+    }
 }

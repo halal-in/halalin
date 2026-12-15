@@ -115,7 +115,7 @@ export default function Register({
         <>
             <Head title="Daftar" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
+            <h1 className="text-2xl font-bold tracking-tight text-brand-deep">
                 {invited ? "Daftar sebagai Pendamping" : "Buat akun Zawjan"}
             </h1>
             <p className="mt-1 text-sm text-[#475569]">
@@ -187,7 +187,7 @@ export default function Register({
                                     />
                                     <Label
                                         htmlFor="register-invitation-code"
-                                        className="text-sm font-medium text-[#0F172A]"
+                                        className="text-sm font-medium text-ink"
                                     >
                                         Kode undangan
                                     </Label>
@@ -209,7 +209,7 @@ export default function Register({
                                                 ? "register-invitation-error"
                                                 : undefined
                                         }
-                                        className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 font-mono text-sm text-[#0F172A]"
+                                        className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 font-mono text-sm text-ink"
                                     />
                                     <InputError
                                         id="register-invitation-error"
@@ -229,7 +229,7 @@ export default function Register({
                                 </div>
                             ) : (
                                 <fieldset className="grid gap-2">
-                                    <legend className="text-sm font-medium text-[#0F172A]">
+                                    <legend className="text-sm font-medium text-ink">
                                         Saya mendaftar sebagai
                                     </legend>
                                     <div className="grid gap-2.5 sm:grid-cols-2">
@@ -242,7 +242,7 @@ export default function Register({
                                                     className={cn(
                                                         "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
                                                         selected
-                                                            ? "border-[#137547] bg-[#E8F5EE]"
+                                                            ? "border-brand bg-mint"
                                                             : "border-[#CBD5E1] bg-white hover:border-[#94A3B8]",
                                                     )}
                                                 >
@@ -265,10 +265,10 @@ export default function Register({
                                                             )
                                                         }
                                                         required
-                                                        className="mt-0.5 size-4 shrink-0 accent-[#137547]"
+                                                        className="mt-0.5 size-4 shrink-0 accent-brand"
                                                     />
                                                     <span className="min-w-0">
-                                                        <span className="block text-sm font-semibold text-[#0F172A]">
+                                                        <span className="block text-sm font-semibold text-ink">
                                                             {option.label}
                                                         </span>
                                                         <span className="mt-0.5 block text-xs leading-relaxed text-[#475569]">
@@ -291,7 +291,7 @@ export default function Register({
                             <div className="grid gap-1.5">
                                 <Label
                                     htmlFor="name"
-                                    className="text-sm font-medium text-[#0F172A]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Nama lengkap
                                 </Label>
@@ -309,7 +309,7 @@ export default function Register({
                                             ? "register-name-error"
                                             : undefined
                                     }
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-ink placeholder:text-[#64748B] focus-visible:border-brand focus-visible:ring-brand/30 md:text-sm"
                                 />
                                 <InputError
                                     id="register-name-error"
@@ -322,7 +322,7 @@ export default function Register({
                             <div className="grid gap-1.5">
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-medium text-[#0F172A]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Email
                                 </Label>
@@ -340,7 +340,7 @@ export default function Register({
                                             ? "register-email-error"
                                             : undefined
                                     }
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-ink placeholder:text-[#64748B] focus-visible:border-brand focus-visible:ring-brand/30 md:text-sm"
                                 />
                                 <InputError
                                     id="register-email-error"
@@ -353,7 +353,7 @@ export default function Register({
                             <div className="grid gap-1.5">
                                 <Label
                                     htmlFor="date_of_birth"
-                                    className="text-sm font-medium text-[#0F172A]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Tanggal lahir
                                 </Label>
@@ -369,7 +369,7 @@ export default function Register({
                                             : "date_of_birth-hint"
                                     }
                                     aria-invalid={Boolean(errors.date_of_birth)}
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-ink placeholder:text-[#64748B] focus-visible:border-brand focus-visible:ring-brand/30 md:text-sm"
                                 />
                                 <p
                                     id="date_of_birth-hint"
@@ -390,7 +390,7 @@ export default function Register({
                             <div className="grid gap-1.5">
                                 <Label
                                     htmlFor="password"
-                                    className="text-sm font-medium text-[#0F172A]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Kata sandi
                                 </Label>
@@ -411,7 +411,7 @@ export default function Register({
                                             .join(" ") || undefined
                                     }
                                     aria-invalid={Boolean(errors.password)}
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-ink placeholder:text-[#64748B] focus-visible:border-brand focus-visible:ring-brand/30 md:text-sm"
                                 />
                                 {passwordHint && (
                                     <p
@@ -432,7 +432,7 @@ export default function Register({
                             <div className="grid gap-1.5">
                                 <Label
                                     htmlFor="password_confirmation"
-                                    className="text-sm font-medium text-[#0F172A]"
+                                    className="text-sm font-medium text-ink"
                                 >
                                     Konfirmasi kata sandi
                                 </Label>
@@ -451,7 +451,7 @@ export default function Register({
                                             ? "register-password_confirmation-error"
                                             : undefined
                                     }
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-ink placeholder:text-[#64748B] focus-visible:border-brand focus-visible:ring-brand/30 md:text-sm"
                                 />
                                 <InputError
                                     id="register-password_confirmation-error"
@@ -515,9 +515,9 @@ export default function Register({
                                                             ? id + "-error"
                                                             : undefined
                                                     }
-                                                    className="mt-0.5 size-4 shrink-0 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
+                                                    className="mt-0.5 size-4 shrink-0 border-[#CBD5E1] bg-white focus-visible:border-brand focus-visible:ring-brand/30 data-[state=checked]:border-brand data-[state=checked]:bg-brand"
                                                 />
-                                                <div className="min-w-0 text-sm leading-snug text-[#0F172A]">
+                                                <div className="min-w-0 text-sm leading-snug text-ink">
                                                     <Label
                                                         htmlFor={id}
                                                         className="inline cursor-pointer font-normal"
@@ -536,7 +536,7 @@ export default function Register({
                                                             title +
                                                             " (tab baru)"
                                                         }
-                                                        className="font-semibold text-[#137547] underline underline-offset-2 hover:text-[#093721] focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none"
+                                                        className="font-semibold text-brand underline underline-offset-2 hover:text-brand-deep focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
                                                     >
                                                         Baca dokumen
                                                     </a>
