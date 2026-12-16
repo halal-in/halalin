@@ -58,7 +58,8 @@ class ChatController extends Controller
             'sender' => $msg->sender_id === $user->id ? 'me' : 'partner',
             'senderName' => $msg->sender_id === $user->id ? 'Anda' : $msg->sender->name,
             'senderRole' => $msg->sender_role,
-            'time' => $msg->created_at->format('H:i'),
+            'time' => $msg->created_at?->format('H:i') ?? '',
+            'createdAt' => $msg->created_at?->toIso8601String(),
             'content' => $msg->content,
         ]);
 

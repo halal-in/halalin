@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect, FormEvent } from "react";
-import { SendHorizontal } from "lucide-react";
-import { Message } from "@/types/chat";
+import { useState, useRef, useEffect, FormEvent } from 'react';
+import { SendHorizontal } from 'lucide-react';
+import { Message } from '@/types/chat';
 
 interface ChatSectionProps {
     messages: Message[];
@@ -9,13 +9,28 @@ interface ChatSectionProps {
     onSendMessage: (content: string) => void;
 }
 
+function formatChatTime(createdAt?: string | null, fallback?: string): string {
+    if (!createdAt) return fallback ?? '';
+
+    const date = new Date(createdAt);
+    if (Number.isNaN(date.getTime())) return fallback ?? '';
+
+    return new Intl.DateTimeFormat('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    })
+        .format(date)
+        .replace('.', ':');
+}
+
 export function ChatSection({
     messages,
     canSendMessage,
     isSending,
     onSendMessage,
 }: ChatSectionProps) {
-    const [messageInput, setMessageInput] = useState("");
+    const [messageInput, setMessageInput] = useState('');
     const chatContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -30,7 +45,7 @@ export function ChatSection({
         if (!messageInput.trim() || !canSendMessage || isSending) return;
 
         onSendMessage(messageInput.trim());
-        setMessageInput("");
+        setMessageInput('');
     };
 
     return (
@@ -53,14 +68,14 @@ export function ChatSection({
                 ) : (
                     <div className="flex flex-col space-y-5">
                         {messages.map((msg) => {
-                            const isMe = msg.sender === "me";
-                            const isGuardian = msg.senderRole === "guardian";
+                            const isMe = msg.sender === 'me';
+                            const isGuardian = msg.senderRole === 'guardian';
 
                             return (
                                 <div
                                     key={msg.id}
                                     className={`flex flex-col ${
-                                        isMe ? "items-end" : "items-start"
+                                        isMe ? 'items-end' : 'items-start'
                                     }`}
                                 >
                                     <span className="mb-1.5 flex items-center gap-1.5 text-xs text-gray-500">
@@ -70,13 +85,19 @@ export function ChatSection({
                                                 Wali
                                             </span>
                                         )}
-                                        <span>· {msg.time}</span>
+                                        <span>
+                                            ·{' '}
+                                            {formatChatTime(
+                                                msg.createdAt,
+                                                msg.time,
+                                            )}
+                                        </span>
                                     </span>
                                     <div
                                         className={`max-w-[85%] rounded-2xl px-5 py-3.5 text-sm leading-relaxed sm:max-w-[78%] ${
                                             isMe
-                                                ? "rounded-tr-sm bg-[#125B44] text-white"
-                                                : "rounded-tl-sm bg-[#EEF3EE] text-[#1E322B]"
+                                                ? 'rounded-tr-sm bg-[#125B44] text-white'
+                                                : 'rounded-tl-sm bg-[#EEF3EE] text-[#1E322B]'
                                         }`}
                                     >
                                         {msg.content}
@@ -103,8 +124,8 @@ export function ChatSection({
                         disabled={!canSendMessage || isSending}
                         placeholder={
                             canSendMessage
-                                ? "Tulis pesan..."
-                                : "Mode hanya menyimak pada tahap ini..."
+                                ? 'Tulis pesan...'
+                                : 'Mode hanya menyimak pada tahap ini...'
                         }
                         className="w-full rounded-xl border border-gray-200 bg-white py-3.5 pr-12 pl-4 text-sm text-[#1E322B] placeholder-gray-400 transition-colors focus:border-[#125B44] focus:ring-1 focus:ring-[#125B44] focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50"
                     />

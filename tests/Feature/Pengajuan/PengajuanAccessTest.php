@@ -70,7 +70,8 @@ test('both candidates can view the interest in their own mode', function () {
 
 test('only the receiver can respond and only the sender can cancel', function (string $name, string $allowed, string $denied) {
     $this->actingAs($this->{$denied})->post(($this->urlFor)($name))->assertForbidden();
-    $this->actingAs($this->{$allowed})->post(($this->urlFor)($name))->assertStatus(501);
+    $this->actingAs($this->{$allowed})->post(($this->urlFor)($name))
+        ->assertRedirect(route('pengajuan.index', ['tab' => 'terkirim']));
 })->with([
     ['cancel', 'sender', 'receiver'],
 ]);
