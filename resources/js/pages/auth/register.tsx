@@ -17,7 +17,7 @@ import { store } from "@/routes/register";
 type Props = {
     invited?: boolean;
     passwordRules: string;
-    policies: Record<string, { version: string; url: string }>;
+    policies: Record<string, { version: string; url: string; status: string }>;
 };
 
 type RegisterRole = "user" | "wali";
@@ -52,7 +52,7 @@ const POLICY_COPY: Record<string, { title: string; acknowledgement: string }> =
         taaruf_acknowledgement: {
             title: "Pernyataan Tujuan Ta’aruf",
             acknowledgement:
-                "Saya memahami bahwa ta’aruf ditujukan untuk pernikahan.",
+                "Saya memahami tujuan ta’aruf dan menyetujui komitmen sesuai peran saya.",
         },
     };
 
@@ -123,6 +123,13 @@ export default function Register({
                     ? "Gunakan kode undangan dan email tujuan undangan. Setelah mengonfirmasi email, buka kembali tautan undangan atau masukkan kodenya untuk menerima."
                     : "Zawjan memfasilitasi perkenalan dengan tujuan pernikahan bagi peserta berusia 19 tahun ke atas dan pendamping berusia 18 tahun ke atas."}
             </p>
+
+            {policyEntries.some(([, policy]) => policy.status === "placeholder") && (
+                <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                    <strong>Uji coba tim.</strong> Dokumen pendaftaran masih bersifat
+                    sementara. Gunakan data uji dan alamat email yang Anda kuasai.
+                </p>
+            )}
 
             <Form
                 {...store.form()}
@@ -555,8 +562,9 @@ export default function Register({
 
                             <Button
                                 type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
+                                size="lg"
+                                className="mt-1 min-h-11 w-full rounded-xl bg-brand text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-brand-deep focus-visible:ring-brand/40"
+                                disabled={processing}
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
@@ -564,12 +572,34 @@ export default function Register({
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{" "}
-                            <TextLink href={login()} tabIndex={6}>
-                                Log in
-                            </TextLink>
-                        </div>
+                        <p className="mt-1 text-sm text-[#475569]">
+                            Sudah punya akun?{" "}
+                            {invited ? (
+                                <a
+                                    href={entry.url({
+                                        query: { continue: "sign-in" },
+                                    })}
+                                    className="font-semibold text-brand hover:underline"
+                                >
+                                    Masuk
+                                </a>
+                            ) : (
+                                <TextLink
+                                    href={login()}
+                                    className="font-semibold text-brand no-underline hover:underline"
+                                >
+                                    Masuk
+                                </TextLink>
+                            )}
+                            {invited && (
+                                <a
+                                    href={entry.url()}
+                                    className="mt-2 block font-semibold text-brand hover:underline"
+                                >
+                                    Kembali ke undangan
+                                </a>
+                            )}
+                        </p>
                     </>
                 )}
             </Form>
@@ -577,7 +607,6 @@ export default function Register({
     );
 }
 
-Register.layout = {
-    title: "Create an account",
-    description: "Enter your details below to create your account",
-};
+Register.layout = (page: ReactNode) => (
+    <ZawjanAuthLayout>{page}</ZawjanAuthLayout>
+);

@@ -10,10 +10,15 @@ use App\Http\Controllers\PendampingInvitationRedemptionController;
 use App\Http\Controllers\Pengajuan\IncomingInterestController;
 use App\Http\Controllers\Pengajuan\PengajuanController;
 use App\Http\Controllers\Pengajuan\SentInterestController;
+use App\Http\Controllers\RegistrationPolicyController;
 use App\Http\Controllers\TaarufStatusController;
+use App\Support\RegistrationPolicies;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'welcome'])->name('home');
+Route::get('kebijakan/'.RegistrationPolicies::PLACEHOLDER_VERSION.'/{document}', RegistrationPolicyController::class)
+    ->whereIn('document', array_keys(RegistrationPolicies::DOCUMENTS))
+    ->name('registration.policy');
 Route::get('onboarding', [HomeController::class, 'onboarding'])->middleware('auth')->name('onboarding');
 Route::get('pendamping/invitation/redeem', [PendampingInvitationRedemptionController::class, 'entry'])->name('pendamping.invitation.entry');
 Route::middleware('auth')->name('pendamping.association.')->controller(PendampingAssociationController::class)->group(function () {

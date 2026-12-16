@@ -29,6 +29,7 @@ const unitEnv = {
     ...systemEnv,
     CV_TEST_WORK_DIRECTORY: relativeWork,
     APP_ENV: 'testing',
+    REGISTRATION_USE_PLACEHOLDERS: 'false',
     APP_NAME: 'Zawjan',
     APP_DEBUG: 'false',
     APP_KEY: 'base64:' + randomBytes(32).toString('base64'),

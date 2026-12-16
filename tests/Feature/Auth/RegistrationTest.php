@@ -3,6 +3,7 @@
 use App\Models\PolicyConsent;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\RegistrationPolicies;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Notifications\Dispatcher;
@@ -261,6 +262,43 @@ test('the account and previously inserted acknowledgements roll back together', 
     $this->assertDatabaseEmpty('policy_consents');
     $this->assertGuest();
     Notification::assertNothingSent();
+});
+
+test('team registration displays the three bundled documents and records their versions', function () {
+    config(['registration.policies' => [], 'registration.use_placeholders' => true]);
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->where('canRegister', true));
+    $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('canRegister', true));
+    $this->get(route('pendamping.invitation.entry'))->assertInertia(fn (Assert $page) => $page->where('canRegister', true));
+    $this->get(route('register', ['invited' => 1]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('invited', true)->where('policies.terms_of_service.status', 'placeholder'));
+
+    $policies = $this->get(route('register'))->assertOk()->viewData('page')['props']['policies'];
+    $payload = registrationPayload();
+    expect(array_keys($policies))->toEqualCanonicalizing(array_keys($payload['policies']));
+    foreach ($policies as $id => $policy) {
+        expect($policy['status'])->toBe('placeholder');
+        $this->get($policy['url'])->assertOk()->assertSeeText('Dokumen sementara')
+            ->assertSeeText(RegistrationPolicies::DOCUMENTS[$id]);
+        $payload['policies'][$id]['version'] = $policy['version'];
+    }
+    $this->get('/kebijakan/placeholder-0.1/unknown')->assertNotFound();
+    $this->postJson(route('register.store'), registrationPayload())->assertUnprocessable()
+        ->assertJsonValidationErrors('policies.privacy_policy.version');
+    $this->postJson(route('register.store'), $payload)->assertCreated();
+    $user = User::query()->sole();
+    expect($user->policyConsents()->pluck('policy_version', 'policy_identifier')->all())
+        ->toEqual(array_map(fn ($policy) => $policy['version'], $policies));
+    Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+});
+
+test('placeholders never fill gaps in a release registry and can be disabled', function () {
+    config(['registration.use_placeholders' => true, 'registration.policies.privacy_policy' => null]);
+    $this->get(route('register'))->assertServiceUnavailable();
+    config(['registration.policies' => [], 'registration.use_placeholders' => false]);
+    $this->get(route('register'))->assertServiceUnavailable();
+    $this->get(route('registration.policy', ['document' => 'privacy_policy']))->assertNotFound();
+    $this->postJson(route('register.store'), registrationPayload())->assertServiceUnavailable();
+    $this->assertDatabaseEmpty('users');
 });
 
 test('registration is unavailable without all required documents', function () {
