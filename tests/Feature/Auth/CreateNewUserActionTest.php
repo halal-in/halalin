@@ -1,50 +1,46 @@
 <?php
 
 use App\Actions\Fortify\CreateNewUser;
-use App\Models\Role;
 use App\Models\User;
-use Database\Seeders\HalalinSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-uses(RefreshDatabase::class);
+beforeEach(function () {
+    config(['registration.policies' => array_fill_keys(
+        ['terms_of_service', 'privacy_policy', 'taaruf_acknowledgement'],
+        ['version' => 'test-v1', 'url' => 'https://example.test/policy', 'status' => 'draft'],
+    )]);
+});
 
 function validUserInput(array $overrides = []): array
 {
-    $role = Role::firstOrCreate(['id' => 2], ['name' => 'candidate']);
-
     return array_merge([
-        'role_id' => $role->id,
+        'role' => 'user',
         'name' => 'Siti Rahma',
         'email' => 'siti@halalin.test',
         'password' => 'Rahasia123!',
         'password_confirmation' => 'Rahasia123!',
-        'phone_number' => '081234567890',
-        'age' => '25',
-        'location' => 'Bandung',
-        'gender' => 'female',
-        'occupation' => 'Software Engineer',
+        'date_of_birth' => '2000-01-01',
+        'policies' => array_fill_keys(
+            ['terms_of_service', 'privacy_policy', 'taaruf_acknowledgement'],
+            ['accepted' => true, 'version' => 'test-v1'],
+        ),
     ], $overrides);
 }
 
 test('IT-AUTH-001: CreateNewUser membuat user baru bila semua input valid', function () {
-    $input = validUserInput([
-        'name' => 'Siti Rahma',
-        'email' => 'siti@halalin.test',
-        'password' => 'Rahasia123!',
-        'password_confirmation' => 'Rahasia123!',
-    ]);
-
-    $user = (new CreateNewUser)->create($input);
-
-    $dbUser = User::where('email', 'siti@halalin.test')->first();
+    $user = app(CreateNewUser::class)->create(validUserInput());
+    $dbUser = $user->fresh();
 
     expect($dbUser)->not->toBeNull()
         ->and($dbUser->name)->toBe('Siti Rahma')
         ->and($dbUser->email)->toBe('siti@halalin.test')
-        ->and($dbUser->phone_number)->toBe('081234567890')
-        ->and($dbUser->location)->toBe('Bandung')
+        ->and($dbUser->role->name)->toBe('user')
+        ->and($dbUser->date_of_birth->toDateString())->toBe('2000-01-01')
+        ->and($dbUser->getRawOriginal('age'))->toBeNull()
+        ->and($dbUser->phone_number)->toBeNull()
+        ->and($dbUser->location)->toBeNull()
+        ->and($dbUser->policyConsents()->count())->toBe(3)
         ->and($dbUser->password)->not->toBe('Rahasia123!')
         ->and(Hash::check('Rahasia123!', $dbUser->password))->toBeTrue();
 });
@@ -55,7 +51,7 @@ test('IT-AUTH-002: registrasi ditolak bila konfirmasi password tidak sama', func
         'password_confirmation' => 'Rahasia321!',
     ]);
 
-    expect(fn () => (new CreateNewUser)->create($input))
+    expect(fn () => app(CreateNewUser::class)->create($input))
         ->toThrow(function (ValidationException $e) {
             expect($e->errors())->toHaveKey('password');
         });
@@ -69,7 +65,7 @@ test('IT-AUTH-003: menguji batas bawah panjang password dengan 7 karakter', func
         'password_confirmation' => 'Abc123!',
     ]);
 
-    expect(fn () => (new CreateNewUser)->create($input))
+    expect(fn () => app(CreateNewUser::class)->create($input))
         ->toThrow(function (ValidationException $e) {
             expect($e->errors())->toHaveKey('password');
         });
@@ -83,7 +79,7 @@ test('IT-AUTH-004: menguji batas bawah panjang password tepat 8 karakter', funct
         'password_confirmation' => 'Abcd123!',
     ]);
 
-    $user = (new CreateNewUser)->create($input);
+    $user = app(CreateNewUser::class)->create($input);
 
     expect($user)->toBeInstanceOf(User::class);
     $this->assertDatabaseHas('users', ['email' => 'siti@halalin.test']);
@@ -94,14 +90,14 @@ test('IT-AUTH-005: format email yang tidak valid ditolak', function () {
         'email' => 'zayd-at-halalin.test',
     ]);
 
-    expect(fn () => (new CreateNewUser)->create($input))
+    expect(fn () => app(CreateNewUser::class)->create($input))
         ->toThrow(function (ValidationException $e) {
             expect($e->errors())->toHaveKey('email');
         });
 });
 
 test('IT-AUTH-006: email yang sudah terdaftar ditolak (unique)', function () {
-    $this->seed(HalalinSeeder::class);
+    User::factory()->create(['email' => 'zayd@halalin.test']);
 
     $initialCount = User::count();
 
@@ -109,7 +105,7 @@ test('IT-AUTH-006: email yang sudah terdaftar ditolak (unique)', function () {
         'email' => 'zayd@halalin.test',
     ]);
 
-    expect(fn () => (new CreateNewUser)->create($input))
+    expect(fn () => app(CreateNewUser::class)->create($input))
         ->toThrow(function (ValidationException $e) {
             expect($e->errors())->toHaveKey('email');
         });
@@ -117,24 +113,24 @@ test('IT-AUTH-006: email yang sudah terdaftar ditolak (unique)', function () {
     expect(User::count())->toBe($initialCount);
 });
 
-test('IT-AUTH-007: batas atas panjang nama (max:255) dengan 256 karakter ditolak', function () {
+test('IT-AUTH-007: batas atas panjang nama (max:40) dengan 41 karakter ditolak', function () {
     $input = validUserInput([
-        'name' => str_repeat('a', 256),
+        'name' => str_repeat('a', 41),
     ]);
 
-    expect(fn () => (new CreateNewUser)->create($input))
+    expect(fn () => app(CreateNewUser::class)->create($input))
         ->toThrow(function (ValidationException $e) {
             expect($e->errors())->toHaveKey('name');
         });
 });
 
-test('IT-AUTH-008: batas atas panjang nama tepat 255 karakter diterima', function () {
-    $longName = str_repeat('a', 255);
+test('IT-AUTH-008: batas atas panjang nama tepat 40 karakter diterima', function () {
+    $longName = str_repeat('a', 40);
     $input = validUserInput([
         'name' => $longName,
     ]);
 
-    $user = (new CreateNewUser)->create($input);
+    $user = app(CreateNewUser::class)->create($input);
 
     expect($user->name)->toBe($longName);
     $this->assertDatabaseHas('users', ['name' => $longName]);
