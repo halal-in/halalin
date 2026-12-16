@@ -264,11 +264,14 @@ export default function DirectoryIndex({
                                 </AlertDescription>
                             </Alert>
                         ) : !available ? (
-                            <Alert>
-                                <LockKeyhole aria-hidden="true" />
-                                <AlertTitle>
-                                    Direktori belum tersedia
-                                </AlertTitle>
+                            <Alert className="bg-black text-white gap-3 pb-4 flex flex-col items-start">
+                                <div className="flex gap-2 items-center">
+                                    <LockKeyhole aria-hidden="true" className="h-4 w-4" />
+                                    <AlertTitle className="text-white/80 font-bold">
+                                        Direktori belum tersedia
+                                    </AlertTitle>
+                                </div>
+                                
                                 <AlertDescription>
                                     Data kandidat tidak dapat ditampilkan sampai
                                     aturan privasi dan kelayakan tersedia.
