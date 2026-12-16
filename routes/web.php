@@ -48,7 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/chat/{room}/messages', 'storeMessage')->name('chat.store');
     });
 
-    Route::prefix('guardian')->name('guardian.')->group(function () {
+    Route::middleware('role:guardian,wali')->prefix('guardian')->name('guardian.')->group(function () {
         Route::get('/portal', [GuardianPortalController::class, 'index'])->name('portal');
         Route::post('/interests/{interest}/approve', [GuardianPortalController::class, 'approve'])->name('interests.approve');
         Route::post('/interests/{interest}/pause', [GuardianPortalController::class, 'pause'])->name('interests.pause');
