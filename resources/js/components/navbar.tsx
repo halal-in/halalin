@@ -26,18 +26,12 @@ export default function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-    const isCandidate = user?.role?.name === 'candidate';
-
     const navItems = [
-        ...(isCandidate
-            ? [
-                  {
-                      name: 'Direktori',
-                      href: directory().url,
-                      icon: LayoutGrid,
-                  },
-              ]
-            : []),
+        {
+            name: 'Direktori',
+            href: directory().url,
+            icon: LayoutGrid,
+        },
         {
             name: 'Pengajuan',
             href: pengajuan().url,
