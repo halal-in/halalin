@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Domain\Cv\CvPublicationAuthority;
+use App\Domain\Cv\DefaultCvPublicationAuthority;
+use App\Domain\Directory\DirectoryEligibility;
+use App\Domain\Directory\ParticipantDirectoryEligibility;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;

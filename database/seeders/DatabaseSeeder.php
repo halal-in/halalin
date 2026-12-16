@@ -52,8 +52,18 @@ class DatabaseSeeder extends Seeder
                         'publication_version' => 1,
                         'published_at' => now(),
                         'snapshot' => [
-                            'full_name' => $user->name,
-                            'education' => 'S1',
+                            'profile' => [
+                                'displayName' => $user->name,
+                                'city' => $user->location ?? 'Jakarta',
+                            ],
+                            'answers' => [
+                                'education' => 'S1',
+                            ],
+                            'authorized_visibility' => [
+                                'displayName' => 'catalog',
+                                'city' => 'catalog',
+                                'education' => 'catalog',
+                            ],
                         ],
                     ]
                 );
