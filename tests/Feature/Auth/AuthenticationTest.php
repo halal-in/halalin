@@ -29,7 +29,19 @@ test('login advertises registration only when policies are available', function 
 });
 
 test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->candidate()->create();
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('directory.index', absolute: false));
+});
+
+test('non-candidates keep the default post-login destination', function () {
+    $user = User::factory()->guardian()->create();
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,

@@ -8,6 +8,7 @@ use App\Actions\Fortify\SendRegistrationVerification;
 use App\Http\Controllers\Auth\RegisterUser;
 use App\Http\Controllers\Auth\ResendVerificationNotification;
 use App\Http\Middleware\EnsureAccountContext;
+use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
 use App\Http\Responses\PrivateInertiaPage;
 use App\Models\User;
@@ -24,6 +25,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -40,6 +42,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(SendEmailVerificationNotification::class, SendRegistrationVerification::class);
         $this->app->bind(EmailVerificationNotificationController::class, ResendVerificationNotification::class);
         $this->app->bind(RegisteredUserController::class, RegisterUser::class);
+        $this->app->bind(LoginResponseContract::class, LoginResponse::class);
         $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
     }
 
