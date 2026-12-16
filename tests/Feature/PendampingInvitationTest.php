@@ -57,7 +57,7 @@ test('a confirmed participant can issue before KYC and stores only purpose keyed
 
 test('a private CV draft and an invitation coexist without granting guardian or case data', function () {
     $wali = User::factory()->create([
-        'role_id' => Role::query()->where('name', 'wali')->sole()->id,
+        'role_id' => Role::query()->where('name', 'guardian')->sole()->id,
         'email' => $this->input['recipient_email'],
     ]);
     $answer = 'Private introduction';
@@ -131,7 +131,7 @@ test('unconfirmed or restricted accounts and non-participant roles are denied', 
     match ($condition) {
         'unconfirmed' => $this->participant->forceFill(['email_verified_at' => null])->save(),
         'blocked' => $this->participant->update(['is_blocked' => true]),
-        'wrong role' => $this->participant->update(['role_id' => Role::query()->where('name', 'wali')->sole()->getKey()]),
+        'wrong role' => $this->participant->update(['role_id' => Role::query()->where('name', 'guardian')->sole()->getKey()]),
     };
 
     $this->actingAs($this->participant)->postJson(route('pendamping.invitation.store'), $this->input)->assertForbidden();
@@ -294,7 +294,7 @@ test('a log mailer returns delivery failure without logging the message', functi
 });
 
 test('delivery retry matches the email, rotates the code and preserves expiry and association', function () {
-    $pendamping = User::factory()->create(['role_id' => Role::query()->where('name', 'wali')->sole()->getKey()]);
+    $pendamping = User::factory()->create(['role_id' => Role::query()->where('name', 'guardian')->sole()->getKey()]);
     $assignment = $this->participant->pendampingAssociation()->create(['pendamping_id' => $pendamping->getKey(), 'accepted_at' => now()])->refresh();
     $first = $this->actingAs($this->participant)->postJson(route('pendamping.invitation.store'), $this->input)->assertCreated();
     $start = $first->json('invitation');

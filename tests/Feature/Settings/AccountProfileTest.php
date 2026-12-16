@@ -49,8 +49,8 @@ test('a confirmed owner sees only their profile and role requirements', function
             ->missing('auth.user.phone_number')
             ->missing('auth.user.location'));
 })->with([
-    'participant' => ['user', ['name', 'email', 'date_of_birth', 'phone_number', 'location', 'gender']],
-    'pendamping' => ['wali', ['name', 'email', 'date_of_birth', 'phone_number', 'location']],
+    'participant' => ['candidate', ['name', 'email', 'date_of_birth', 'phone_number', 'location', 'gender']],
+    'pendamping' => ['guardian', ['name', 'email', 'date_of_birth', 'phone_number', 'location']],
 ]);
 
 test('an unconfirmed account has email recovery without private profile access or edits', function () {
@@ -127,8 +127,8 @@ test('a preliminary date of birth follows the account role age threshold', funct
         ->and($user->phone_number)->toBeNull()
         ->and($user->location)->toBeNull();
 })->with([
-    'participant' => ['user', '2007-11-30', '2007-12-01'],
-    'pendamping' => ['wali', '2008-11-30', '2008-12-01'],
+    'participant' => ['candidate', '2007-11-30', '2007-12-01'],
+    'pendamping' => ['guardian', '2008-11-30', '2008-12-01'],
 ]);
 
 test('ordinary settings cannot change or add a date of birth after KYC', function (?string $originalBirthDate) {

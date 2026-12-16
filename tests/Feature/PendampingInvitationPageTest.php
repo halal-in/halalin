@@ -38,7 +38,7 @@ test('the participant invitation page uses the ordinary sign-in and confirmation
 
 test('the invitation page applies the existing participant eligibility rules', function (string $condition) {
     $account = User::factory()->create(match ($condition) {
-        'role' => ['role_id' => Role::query()->where('name', 'wali')->sole()->id],
+        'role' => ['role_id' => Role::query()->where('name', 'guardian')->sole()->id],
         'blocked' => ['is_blocked' => true],
         'age' => ['date_of_birth' => now()->subYears(18)->toDateString()],
     });

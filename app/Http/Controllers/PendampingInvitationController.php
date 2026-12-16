@@ -131,7 +131,7 @@ class PendampingInvitationController extends Controller
         }
 
         $participant = $query->firstOrFail();
-        abort_unless(PendampingInvitationEligibility::permits($participant, 'user'), 403, 'This account cannot manage Pendamping invitations.');
+        abort_unless(PendampingInvitationEligibility::permits($participant, 'candidate'), 403, 'This account cannot manage Pendamping invitations.');
 
         return $participant;
     }

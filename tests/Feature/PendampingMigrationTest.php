@@ -130,7 +130,7 @@ class PendampingMigrationTest extends TestCase
     private function makePendamping(): User
     {
         return User::factory()->create([
-            'role_id' => Role::query()->where('name', 'wali')->sole()->getKey(),
+            'role_id' => Role::query()->where('name', 'guardian')->sole()->getKey(),
             'age' => '44',
             'is_verified' => true,
         ]);

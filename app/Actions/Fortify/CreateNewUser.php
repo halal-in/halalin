@@ -46,7 +46,7 @@ class CreateNewUser implements CreatesNewUsers
         ];
 
         if ($invited) {
-            $input['role'] = 'wali';
+            $input['role'] = 'guardian';
             $rules['email'] = $this->emailFormatRules();
             $rules['invitation_code'] = PendampingInvitationCredentials::CODE_RULES;
         }

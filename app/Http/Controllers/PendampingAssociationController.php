@@ -21,14 +21,14 @@ class PendampingAssociationController extends Controller
     public function management(Request $request): HttpResponse
     {
         $account = $this->account($request);
-        $role = $account->role?->name;
+        $role = $account->accountRole();
         abort_unless(
-            ($role === 'user' || $role === 'wali') && PendampingInvitationEligibility::permits($account, $role),
+            ($role === 'candidate' || $role === 'guardian') && PendampingInvitationEligibility::permits($account, $role),
             403,
         );
 
         return PrivateInertiaPage::render($request, 'pendamping/association-management', [
-            'mode' => $role === 'user' ? 'participant' : 'pendamping',
+            'mode' => $role === 'candidate' ? 'participant' : 'pendamping',
             'accountContext' => (string) $account->id,
         ]);
     }
@@ -38,7 +38,7 @@ class PendampingAssociationController extends Controller
         $account = $this->account($request);
         PendampingRedemptionAccountContext::ensureMatches($request, $account);
 
-        $canViewName = PendampingInvitationEligibility::permits($account, 'user');
+        $canViewName = PendampingInvitationEligibility::permits($account, 'candidate');
         $query = $account->pendampingAssociation();
         if ($canViewName) {
             $query->with('pendamping:id,name');
@@ -59,7 +59,7 @@ class PendampingAssociationController extends Controller
         $account = $this->account($request);
         PendampingRedemptionAccountContext::ensureMatches($request, $account);
 
-        $canViewName = PendampingInvitationEligibility::permits($account, 'wali');
+        $canViewName = PendampingInvitationEligibility::permits($account, 'guardian');
         $query = $account->pendampingAssignments();
         if ($canViewName) {
             $query->with('participant:id,name');

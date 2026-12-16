@@ -20,7 +20,7 @@ type Props = {
     policies: Record<string, { version: string; url: string; status: string }>;
 };
 
-type RegisterRole = "user" | "wali";
+type RegisterRole = "candidate" | "guardian";
 
 const ROLE_OPTIONS: ReadonlyArray<{
     value: RegisterRole;
@@ -28,12 +28,12 @@ const ROLE_OPTIONS: ReadonlyArray<{
     hint: string;
 }> = [
     {
-        value: "user",
+        value: "candidate",
         label: "Peserta ta'aruf",
         hint: "Mencari calon pasangan untuk menikah (minimal usia 19 tahun).",
     },
     {
-        value: "wali",
+        value: "guardian",
         label: "Pendamping Ta’aruf",
         hint: "Orang dewasa terpercaya yang mendampingi peserta (minimal usia 18 tahun).",
     },
@@ -90,7 +90,7 @@ export default function Register({
     passwordRules,
     policies,
 }: Props) {
-    const [role, setRole] = useState<RegisterRole>("user");
+    const [role, setRole] = useState<RegisterRole>("candidate");
     const [registrationIssue, setRegistrationIssue] = useState("");
     const invitation = useRef<HTMLInputElement>(null);
 
@@ -190,7 +190,7 @@ export default function Register({
                                     <input
                                         type="hidden"
                                         name="role"
-                                        value="wali"
+                                        value="guardian"
                                     />
                                     <Label
                                         htmlFor="register-invitation-code"

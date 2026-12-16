@@ -15,7 +15,7 @@ beforeEach(function () {
 function validUserInput(array $overrides = []): array
 {
     return array_merge([
-        'role' => 'user',
+        'role' => 'candidate',
         'name' => 'Siti Rahma',
         'email' => 'siti@halalin.test',
         'password' => 'Rahasia123!',
@@ -35,7 +35,7 @@ test('IT-AUTH-001: CreateNewUser membuat user baru bila semua input valid', func
     expect($dbUser)->not->toBeNull()
         ->and($dbUser->name)->toBe('Siti Rahma')
         ->and($dbUser->email)->toBe('siti@halalin.test')
-        ->and($dbUser->role->name)->toBe('user')
+        ->and($dbUser->role->name)->toBe('candidate')
         ->and($dbUser->date_of_birth->toDateString())->toBe('2000-01-01')
         ->and($dbUser->getRawOriginal('age'))->toBeNull()
         ->and($dbUser->phone_number)->toBeNull()

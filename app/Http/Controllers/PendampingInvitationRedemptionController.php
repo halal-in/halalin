@@ -28,7 +28,7 @@ class PendampingInvitationRedemptionController extends Controller
         $state = match (true) {
             ! $account instanceof User => 'guest',
             ! $account->hasVerifiedEmail() => 'unconfirmed',
-            PendampingInvitationEligibility::permits($account, 'wali') => 'ready',
+            PendampingInvitationEligibility::permits($account, 'guardian') => 'ready',
             default => 'ineligible',
         };
 

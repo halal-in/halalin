@@ -21,7 +21,7 @@ function registrationPayload(array $overrides = []): array
         'email' => 'test@example.test',
         'password' => 'password',
         'password_confirmation' => 'password',
-        'role' => 'user',
+        'role' => 'candidate',
         'date_of_birth' => '2007-11-30',
         'policies' => [
             'terms_of_service' => ['accepted' => true, 'version' => 'draft-terms-test'],
@@ -82,7 +82,7 @@ test('new users can register', function () {
     $response->assertRedirect(route('dashboard', absolute: false));
 
     $user = User::query()->sole();
-    expect($user->role->name)->toBe('user')
+    expect($user->role->name)->toBe('candidate')
         ->and($user->email)->toBe('test@example.test')
         ->and($user->date_of_birth->toDateString())->toBe('2007-11-30')
         ->and($user->age)->toBe('19')
@@ -113,7 +113,7 @@ test('ordinary registration ignores an absent or blank invitation credential', f
     $response->assertRedirect(route('dashboard', absolute: false));
     $user = User::query()->sole();
     $this->assertAuthenticatedAs($user);
-    expect($user->role->name)->toBe('user');
+    expect($user->role->name)->toBe('candidate');
 })->with([
     'absent' => [[]],
     'empty string' => [['invitation_code' => '']],
@@ -152,12 +152,12 @@ test('the invitation throttle still applies to supplied credentials only', funct
 
 test('a pendamping can register on their eighteenth birthday', function () {
     $this->post(route('register.store'), registrationPayload([
-        'role' => 'wali', 'date_of_birth' => '2008-11-30',
+        'role' => 'guardian', 'date_of_birth' => '2008-11-30',
     ]))->assertSessionHasNoErrors()->assertRedirect(route('dashboard', absolute: false));
 
     $user = User::query()->sole();
     $this->assertAuthenticatedAs($user);
-    expect($user->role->name)->toBe('wali')->and($user->age)->toBe('18');
+    expect($user->role->name)->toBe('guardian')->and($user->age)->toBe('18');
 });
 
 test('invalid registration fields are rejected before an account is created', function (array $invalid, string $field) {
@@ -170,10 +170,12 @@ test('invalid registration fields are rejected before an account is created', fu
     $this->assertDatabaseEmpty('policy_consents');
 })->with([
     'too young participant' => [['date_of_birth' => '2007-12-01'], 'date_of_birth'],
-    'too young pendamping' => [['role' => 'wali', 'date_of_birth' => '2008-12-01'], 'date_of_birth'],
+    'too young pendamping' => [['role' => 'guardian', 'date_of_birth' => '2008-12-01'], 'date_of_birth'],
     'impossible date' => [['date_of_birth' => '2007-02-29'], 'date_of_birth'],
     'incorrect date format' => [['date_of_birth' => '30/11/2007'], 'date_of_birth'],
     'future date' => [['date_of_birth' => '2026-12-01'], 'date_of_birth'],
+    'legacy participant role' => [['role' => 'user'], 'role'],
+    'legacy pendamping role' => [['role' => 'wali'], 'role'],
     'admin role' => [['role' => 'admin'], 'role'],
     'staff role' => [['role' => 'staff'], 'role'],
     'numeric role' => [['role' => 1], 'role'],
@@ -210,8 +212,8 @@ test('registration and display age reach the role minimum together at Jakarta mi
         ->and($registered->getRawOriginal('created_at'))->toBe('2026-11-30 17:00:00')
         ->and($registered->policyConsents()->where('accepted_at', '2026-11-30 17:00:00')->count())->toBe(3);
 })->with([
-    'participant turns 19' => ['user', '2007-12-01', 19],
-    'pendamping turns 18' => ['wali', '2008-12-01', 18],
+    'participant turns 19' => ['candidate', '2007-12-01', 19],
+    'pendamping turns 18' => ['guardian', '2008-12-01', 18],
 ]);
 
 test('a February 29 birthday reaches the age boundary at Jakarta midnight on March 1 of a non-leap year', function () {

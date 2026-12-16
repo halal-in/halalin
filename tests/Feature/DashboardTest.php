@@ -20,12 +20,12 @@ test('authenticated users can visit the dashboard', function () {
 test('an unconfirmed participant can view onboarding without unlocking protected steps', function () {
     $this->get(route('onboarding'))->assertRedirect(route('login'));
 
-    $owner = User::factory()->unverified()->create(['is_verified' => true]);
+    $owner = User::factory()->unverified()->candidate()->create(['is_verified' => true]);
     $this->actingAs($owner)->get(route('dashboard'))->assertRedirect(route('verification.notice'));
     $this->get(route('onboarding'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('onboarding')
         ->where('progress', [
-            'role' => 'user',
+            'role' => 'candidate',
             'emailConfirmed' => false,
             'profileComplete' => null,
             'privateCv' => 'unavailable',
@@ -38,7 +38,7 @@ test('participant summaries reflect owner data without exposing private module d
     $owner = User::factory()->create(['date_of_birth' => null, 'is_verified' => true]);
     $pendamping = User::factory()->create([
         'name' => 'Private counterpart sentinel',
-        'role_id' => Role::query()->where('name', 'wali')->sole()->id,
+        'role_id' => Role::query()->where('name', 'guardian')->sole()->id,
     ]);
 
     $this->actingAs($owner)->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -71,7 +71,7 @@ test('participant summaries reflect owner data without exposing private module d
     foreach (['dashboard', 'onboarding'] as $route) {
         $response = $this->get(route($route))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('progress', [
-                'role' => 'user',
+                'role' => 'candidate',
                 'emailConfirmed' => true,
                 'profileComplete' => true,
                 'privateCv' => 'saved',
@@ -91,14 +91,14 @@ test('participant summaries reflect owner data without exposing private module d
     }
 
     $this->actingAs($pendamping)->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('progress.role', 'wali')
+        ->where('progress.role', 'guardian')
         ->where('progress.pendingAssignments', 1)
         ->missing('progress.privateCv')
         ->missing('progress.invitation'));
 
     $this->actingAs(User::factory()->create(['role_id' => $pendamping->role_id, 'is_blocked' => true]))
         ->get(route('onboarding'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('progress.role', 'wali')
+        ->where('progress.role', 'guardian')
         ->where('progress.pendingAssignments', null));
 });
 

@@ -27,7 +27,7 @@ export default function Dashboard({
                 <header>
                     {progress && (
                         <p className="mb-1 text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                            {progress.role === "wali"
+                            {progress.role === "guardian"
                                 ? "Pendamping"
                                 : "Peserta"}
                         </p>
@@ -50,7 +50,7 @@ export default function Dashboard({
                                 Langkah memulai
                             </h2>
                             <p className="mt-2 max-w-xl text-white/85">
-                                {progress.role === "wali"
+                                {progress.role === "guardian"
                                     ? "Periksa data akun dan status penugasan Pendamping Anda."
                                     : "Periksa data akun, siapkan CV pribadi, atau kelola undangan Pendamping."}
                             </p>

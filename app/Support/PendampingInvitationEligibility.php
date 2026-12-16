@@ -6,12 +6,12 @@ use App\Models\User;
 
 class PendampingInvitationEligibility
 {
-    /** @param 'user'|'wali' $role */
+    /** @param 'candidate'|'guardian' $role */
     public static function permits(User $account, string $role): bool
     {
         $age = $account->age;
 
-        return $account->role?->name === $role
+        return $account->accountRole() === $role
             && $account->hasVerifiedEmail()
             && ! $account->is_blocked
             && (! is_numeric($age) || (int) $age >= User::MINIMUM_AGES_BY_ROLE[$role]);

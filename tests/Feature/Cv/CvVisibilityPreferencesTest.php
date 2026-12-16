@@ -64,7 +64,7 @@ function cvVisibilityWithCatalogPreference(User $owner, bool $hasOwnerRestrictio
 
 beforeEach(function () {
     Config::set('taaruf_cv_visibility.maximum_visibility', cvVisibilityMaximums());
-    $this->owner = User::factory()->create(['name' => 'Nama Peserta', 'location' => 'Bandung']);
+    $this->owner = User::factory()->candidate()->create(['name' => 'Nama Peserta', 'location' => 'Bandung']);
 });
 
 test('visibility endpoints require an authenticated email-confirmed participant', function () {
@@ -76,7 +76,7 @@ test('visibility endpoints require an authenticated email-confirmed participant'
     $this->actingAs($unconfirmed)->getJson(route('cv.visibility.edit'))->assertForbidden();
     $this->putJson(route('cv.visibility.update'), $payload)->assertForbidden();
 
-    $pendamping = User::factory()->create(['role_id' => Role::query()->where('name', 'wali')->sole()->id]);
+    $pendamping = User::factory()->create(['role_id' => Role::query()->where('name', 'guardian')->sole()->id]);
     $this->actingAs($pendamping)->getJson(route('cv.visibility.edit'))->assertForbidden();
     $this->putJson(route('cv.visibility.update'), $payload)->assertForbidden();
     $this->assertDatabaseEmpty('cv_publications');

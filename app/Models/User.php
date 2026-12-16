@@ -54,12 +54,24 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
-    public const MINIMUM_AGES_BY_ROLE = ['user' => 19, 'wali' => 18];
+    public const MINIMUM_AGES_BY_ROLE = ['candidate' => 19, 'guardian' => 18];
+
+    /** Keep existing accounts usable within Marinasi without changing shared authorization. */
+    public function accountRole(): ?string
+    {
+        $name = $this->role?->name;
+
+        return match ($name) {
+            'user' => 'candidate',
+            'wali' => 'guardian',
+            default => $name,
+        };
+    }
 
     /** @return list<string> */
     public function requiredOnboardingProfileFields(): array
     {
-        return isset(self::MINIMUM_AGES_BY_ROLE[$this->role->name ?? ''])
+        return isset(self::MINIMUM_AGES_BY_ROLE[$this->accountRole() ?? ''])
             ? ['name', 'email', 'date_of_birth', 'phone_number', 'location']
             : [];
     }
