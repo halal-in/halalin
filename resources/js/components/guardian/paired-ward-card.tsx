@@ -13,6 +13,20 @@ export function PairedWardCard({
     const isStopped = interest.status === 'BERHENTI';
     const isPaused = interest.status === 'JEDA';
 
+    const wardMeta = [
+        interest.ward.age ? `${interest.ward.age} tahun` : null,
+        interest.ward.location,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
+    const counterpartMeta = [
+        interest.counterpart.age ? `${interest.counterpart.age} tahun` : null,
+        interest.counterpart.location,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
     return (
         <div className="space-y-4">
             {/* Card Pasangan yang Didampingi */}
@@ -34,9 +48,11 @@ export function PairedWardCard({
                         <p className="mt-1.5 font-serif text-lg font-bold text-[#1E322B] sm:text-xl">
                             {interest.ward.name}
                         </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                            {interest.ward.age} · {interest.ward.location}
-                        </p>
+                        {wardMeta && (
+                            <p className="mt-1 text-xs text-gray-500">
+                                {wardMeta}
+                            </p>
+                        )}
                     </div>
 
                     <div>
@@ -46,10 +62,11 @@ export function PairedWardCard({
                         <p className="mt-1.5 font-serif text-lg font-bold text-[#1E322B] sm:text-xl">
                             {interest.counterpart.name}
                         </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                            {interest.counterpart.age} ·{' '}
-                            {interest.counterpart.location}
-                        </p>
+                        {counterpartMeta && (
+                            <p className="mt-1 text-xs text-gray-500">
+                                {counterpartMeta}
+                            </p>
+                        )}
                     </div>
                 </div>
 

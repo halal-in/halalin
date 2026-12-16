@@ -16,11 +16,12 @@ class ChatController extends Controller
         $user = $request->user();
 
         if (! $room) {
-            $wardIds = Guardian::where('user_id', $user->id)->pluck('ward_user_id');
+            $wardIds = Guardian::wardIdsFor($user->id);
+            $participantIds = $wardIds->push($user->id)->unique()->values();
 
-            $room = ChatRoom::whereHas('interest', function ($query) use ($user, $wardIds) {
-                $query->whereIn('sender_id', $wardIds->push($user->id))
-                    ->orWhereIn('receiver_id', $wardIds->push($user->id));
+            $room = ChatRoom::whereHas('interest', function ($query) use ($participantIds) {
+                $query->whereIn('sender_id', $participantIds)
+                    ->orWhereIn('receiver_id', $participantIds);
             })->latest()->first();
 
             if (! $room) {
@@ -49,10 +50,8 @@ class ChatController extends Controller
             : $interest->sender->name;
 
         // Ambil nama kedua wali untuk sidebar
-        $guardians = Guardian::with('user')
-            ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
-            ->get();
-        $waliNames = $guardians->pluck('user.name')->join(' & ') ?: 'Belum terhubung';
+        $waliNames = Guardian::guardianNamesForWards([$interest->sender_id, $interest->receiver_id])
+            ->join(' & ') ?: 'Belum terhubung';
 
         $messages = $room->messages->map(fn ($msg) => [
             'id' => $msg->id,
@@ -84,7 +83,8 @@ class ChatController extends Controller
         ]);
 
         $user = $request->user();
-        $isGuardian = Guardian::where('user_id', $user->id)->exists();
+        $interest = $room->interest;
+        $isGuardian = Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
 
         $message = $room->messages()->create([
             'sender_id' => $user->id,

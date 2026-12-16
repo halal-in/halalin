@@ -48,13 +48,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/chat/{room}/messages', 'storeMessage')->name('chat.store');
     });
 
-    Route::middleware('role:guardian,wali')->prefix('guardian')->name('guardian.')->group(function () {
+    Route::middleware('role:guardian')->prefix('guardian')->name('guardian.')->group(function () {
         Route::get('/portal', [GuardianPortalController::class, 'index'])->name('portal');
-        Route::post('/interests/{interest}/approve', [GuardianPortalController::class, 'approve'])->name('interests.approve');
-        Route::post('/interests/{interest}/pause', [GuardianPortalController::class, 'pause'])->name('interests.pause');
-        Route::post('/interests/{interest}/advance-stage', [GuardianPortalController::class, 'advanceStage'])->name('interests.advance-stage');
-        Route::post('/chat-rooms/{chatRoom}/guidance', [GuardianPortalController::class, 'sendGuidance'])->name('chat.guidance');
-        Route::post('/interests/{interest}/terminate', [GuardianPortalController::class, 'terminate'])->name('interests.terminate');
+        Route::post('/interests/{interest}/approve', [GuardianPortalController::class, 'approve'])
+            ->whereNumber('interest')->name('interests.approve');
+        Route::post('/interests/{interest}/pause', [GuardianPortalController::class, 'pause'])
+            ->whereNumber('interest')->name('interests.pause');
+        Route::post('/interests/{interest}/advance-stage', [GuardianPortalController::class, 'advanceStage'])
+            ->whereNumber('interest')->name('interests.advance-stage');
+        Route::post('/chat-rooms/{chatRoom}/guidance', [GuardianPortalController::class, 'sendGuidance'])
+            ->whereNumber('chatRoom')->middleware('throttle:30,1')->name('chat.guidance');
+        Route::post('/interests/{interest}/terminate', [GuardianPortalController::class, 'terminate'])
+            ->whereNumber('interest')->name('interests.terminate');
     });
 
     Route::middleware('role:candidate')->prefix('pengajuan')->name('pengajuan.')->group(function () {

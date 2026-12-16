@@ -27,7 +27,7 @@ class StoreGuidanceRequest extends FormRequest
                 ? ChatRoom::with('interest')->find($routeChatRoom)
                 : null);
 
-        if (! $chatRoom instanceof ChatRoom || $chatRoom->status === 'blocked') {
+        if (! $chatRoom instanceof ChatRoom || $chatRoom->status !== 'unlocked') {
             return false;
         }
 

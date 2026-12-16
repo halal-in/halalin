@@ -14,8 +14,8 @@ return new class extends Migration
             $table->primary('participant_id');
             $table->char('recipient_email_fingerprint', 64);
             $table->char('credential_digest', 64)->unique();
-            $table->timestamp('created_at');
-            $table->timestamp('expires_at');
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('expires_at')->useCurrent();
         });
 
         Schema::create('pendamping_associations', function (Blueprint $table) {

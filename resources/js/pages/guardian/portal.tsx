@@ -1,27 +1,46 @@
-import { Head, usePage } from "@inertiajs/react";
-import { useEcho } from "@laravel/echo-react";
-import { useEffect, useState } from "react";
-import { ChatMonitorPanel } from "@/components/guardian/chat-monitor-panel";
-import { DecisionPanel } from "@/components/guardian/decision-panel";
-import { FourPartyApprovalCard } from "@/components/guardian/four-party-approval-card";
-import { PairedWardCard } from "@/components/guardian/paired-ward-card";
+import { Head, usePage } from '@inertiajs/react';
+import { useEcho } from '@laravel/echo-react';
+import { useCallback, useEffect, useState } from 'react';
+import { ChatMonitorPanel } from '@/components/guardian/chat-monitor-panel';
+import { DecisionPanel } from '@/components/guardian/decision-panel';
+import { FourPartyApprovalCard } from '@/components/guardian/four-party-approval-card';
+import { PairedWardCard } from '@/components/guardian/paired-ward-card';
 import {
     PortalHeader,
     type PortalViewMode,
-} from "@/components/guardian/portal-header";
-import { WardSessionSelector } from "@/components/guardian/ward-session-selector";
+} from '@/components/guardian/portal-header';
+import { WardSessionSelector } from '@/components/guardian/ward-session-selector';
 import type {
     GuardianMessageItem,
     GuardianPortalPageProps,
-} from "@/types/guardian";
+} from '@/types/guardian';
 
 interface BroadcastedMessage {
     id: number;
     sender_id: number;
     senderName: string;
-    senderRole: "candidate" | "guardian" | "system";
+    senderRole: 'candidate' | 'guardian' | 'system';
     time: string;
     content: string;
+}
+
+function RoomEchoListener({
+    roomId,
+    onMessage,
+}: {
+    roomId: number;
+    onMessage: (incoming: BroadcastedMessage) => void;
+}) {
+    useEcho<{ message: BroadcastedMessage }>(
+        `chat.room.${roomId}`,
+        '.MessageSent',
+        (e) => {
+            onMessage(e.message);
+        },
+        [roomId, onMessage],
+    );
+
+    return null;
 }
 
 export default function GuardianPortal() {
@@ -31,7 +50,7 @@ export default function GuardianPortal() {
     const [selectedId, setSelectedId] = useState<number | null>(
         activeInterestId ?? interests[0]?.id ?? null,
     );
-    const [viewMode, setViewMode] = useState<PortalViewMode>("overview");
+    const [viewMode, setViewMode] = useState<PortalViewMode>('overview');
 
     const activeInterest =
         interests.find((item) => item.id === selectedId) ??
@@ -46,15 +65,10 @@ export default function GuardianPortal() {
         setMessages(activeInterest?.chat_room?.messages ?? []);
     }, [activeInterest?.id, activeInterest?.chat_room?.messages]);
 
-    const activeRoomId = activeInterest?.chat_room?.id;
+    const activeRoomId = activeInterest?.chat_room?.id ?? null;
 
-    useEcho<{ message: BroadcastedMessage }>(
-        activeRoomId ? `chat.room.${activeRoomId}` : "chat.room.0",
-        ".MessageSent",
-        (e) => {
-            if (!activeRoomId) return;
-
-            const incoming = e.message;
+    const handleIncomingMessage = useCallback(
+        (incoming: BroadcastedMessage) => {
             setMessages((prev) => {
                 if (prev.some((m) => m.id === incoming.id)) {
                     return prev;
@@ -67,10 +81,10 @@ export default function GuardianPortal() {
                         sender_id: incoming.sender_id,
                         sender_name: incoming.senderName,
                         sender_role: incoming.senderRole,
-                        is_guardian: incoming.senderRole === "guardian",
+                        is_guardian: incoming.senderRole === 'guardian',
                         topic_tag:
-                            incoming.senderRole === "guardian"
-                                ? "Arahan Wali"
+                            incoming.senderRole === 'guardian'
+                                ? 'Arahan Wali'
                                 : null,
                         body: incoming.content,
                         created_at: incoming.time,
@@ -78,12 +92,19 @@ export default function GuardianPortal() {
                 ];
             });
         },
-        [activeRoomId],
+        [],
     );
 
     return (
         <>
             <Head title="Portal Wali • Pengawasan" />
+
+            {activeRoomId !== null && (
+                <RoomEchoListener
+                    roomId={activeRoomId}
+                    onMessage={handleIncomingMessage}
+                />
+            )}
 
             <div className="mx-auto w-full max-w-6xl text-[#1E322B]">
                 <PortalHeader

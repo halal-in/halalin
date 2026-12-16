@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Taaruf\ActivateTaaruf;
 use App\Events\MessageSent;
+use App\Http\Requests\Guardian\AdvanceStageRequest;
 use App\Http\Requests\Guardian\ApproveInterestRequest;
+use App\Http\Requests\Guardian\PauseInterestRequest;
 use App\Http\Requests\Guardian\StoreGuidanceRequest;
 use App\Http\Requests\Guardian\TerminateInterestRequest;
 use App\Models\ChatRoom;
@@ -12,18 +15,28 @@ use App\Models\Interest;
 use App\Models\Message;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class GuardianPortalController extends Controller
 {
-    public function index(Request $request, ?Interest $interest = null): Response
+    private const MAX_MESSAGES_PER_ROOM = 200;
+
+    public function index(Request $request): Response
     {
         $user = $request->user();
-        $wardIds = Guardian::where('user_id', $user->id)->pluck('ward_user_id');
+        $wardIds = Guardian::wardIdsFor($user->id);
 
         $interestsQuery = $wardIds->isNotEmpty()
-            ? Interest::with(['sender', 'receiver', 'chatRoom.messages.sender'])
+            ? Interest::with([
+                'sender',
+                'receiver',
+                'chatRoom.messages' => fn ($query) => $query
+                    ->with('sender:id,name')
+                    ->latest('id')
+                    ->limit(self::MAX_MESSAGES_PER_ROOM),
+            ])
                 ->where(function ($query) use ($wardIds) {
                     $query->whereIn('sender_id', $wardIds)
                         ->orWhereIn('receiver_id', $wardIds);
@@ -32,7 +45,7 @@ class GuardianPortalController extends Controller
                 ->get()
             : collect();
 
-        $interests = $interestsQuery->map(function (Interest $item) use ($wardIds, $user) {
+        $interests = $interestsQuery->map(function (Interest $item) use ($wardIds) {
             $isSenderSide = $wardIds->contains($item->sender_id);
             $ward = $isSenderSide ? $item->sender : $item->receiver;
             $counterpart = $isSenderSide ? $item->receiver : $item->sender;
@@ -48,6 +61,10 @@ class GuardianPortalController extends Controller
                 ? ! is_null($senderGuardianApprovedAt)
                 : ! is_null($receiverGuardianApprovedAt);
 
+            $hasGuardianChatApproved = $isSenderSide
+                ? ! is_null($item->sender_guardian_chat_approved_at)
+                : ! is_null($item->receiver_guardian_chat_approved_at);
+
             $room = $item->chatRoom;
 
             return [
@@ -61,17 +78,16 @@ class GuardianPortalController extends Controller
                 'guardian_side' => $isSenderSide ? 'sender' : 'receiver',
                 'end_reason' => $item->end_reason ?: null,
                 'ward' => [
-                    'id' => $ward->id,
-                    'name' => $ward->name,
-                    'email' => $ward->email,
-                    'age' => $ward->age,
-                    'location' => $ward->location,
+                    'id' => $ward?->id,
+                    'name' => $ward?->name ?? 'Calon Dampingan',
+                    'age' => $ward?->age,
+                    'location' => $ward?->location,
                 ],
                 'counterpart' => [
-                    'id' => $counterpart->id,
-                    'name' => $counterpart->name,
-                    'age' => $counterpart->age,
-                    'location' => $counterpart->location,
+                    'id' => $counterpart?->id,
+                    'name' => $counterpart?->name ?? 'Calon Pasangan',
+                    'age' => $counterpart?->age,
+                    'location' => $counterpart?->location,
                 ],
                 'approvals' => [
                     'sender' => [
@@ -91,29 +107,38 @@ class GuardianPortalController extends Controller
                         'approved_at' => $receiverGuardianApprovedAt?->translatedFormat('d M'),
                     ],
                 ],
+                'chat_approvals' => [
+                    'sender_guardian' => ! is_null($item->sender_guardian_chat_approved_at),
+                    'receiver_guardian' => ! is_null($item->receiver_guardian_chat_approved_at),
+                ],
                 'has_guardian_approved' => $hasGuardianApproved,
+                'has_guardian_chat_approved' => $hasGuardianChatApproved,
                 'chat_room' => $room ? [
                     'id' => $room->id,
                     'status' => $room->status,
                     'remaining_time' => $room->expires_at?->isFuture()
                         ? $room->expires_at->diffForHumans()
                         : null,
-                    'messages' => $room->messages->map(fn (Message $msg) => [
-                        'id' => $msg->id,
-                        'sender_id' => $msg->sender_id,
-                        'sender_name' => $msg->sender->name,
-                        'sender_role' => $msg->sender_role,
-                        'is_guardian' => $msg->sender_role === 'guardian' || $msg->sender_id === $user->id,
-                        'topic_tag' => $msg->sender_role === 'guardian' ? 'Arahan Wali' : null,
-                        'body' => $msg->content,
-                        'created_at' => $msg->created_at?->format('H:i') ?? '',
-                    ])->values(),
+                    'messages' => $room->messages
+                        ->sortBy('id')
+                        ->map(fn (Message $msg) => [
+                            'id' => $msg->id,
+                            'sender_id' => $msg->sender_id,
+                            'sender_name' => $msg->sender?->name ?? 'Pengguna',
+                            'sender_role' => $msg->sender_role,
+                            'is_guardian' => $msg->sender_role === 'guardian',
+                            'topic_tag' => $msg->sender_role === 'guardian' ? 'Arahan Wali' : null,
+                            'body' => $msg->content,
+                            'created_at' => $msg->created_at?->format('H:i') ?? '',
+                        ])
+                        ->values(),
                 ] : null,
             ];
         })->values();
 
-        $activeInterestId = $interest && $interests->contains('id', $interest->id)
-            ? $interest->id
+        $requestedInterestId = $request->integer('interest');
+        $activeInterestId = $requestedInterestId > 0 && $interests->contains('id', $requestedInterestId)
+            ? $requestedInterestId
             : ($interests->first()['id'] ?? null);
 
         return Inertia::render('guardian/portal', [
@@ -122,46 +147,112 @@ class GuardianPortalController extends Controller
         ]);
     }
 
-    public function approve(ApproveInterestRequest $request, Interest $interest): RedirectResponse
-    {
-        if ($interest->current_stage === 4) {
-            $interest->stage4_receiver_guardian_approved_at = now();
-            $interest->save();
+    public function approve(
+        ApproveInterestRequest $request,
+        Interest $interest,
+        ActivateTaaruf $activateTaaruf,
+    ): RedirectResponse {
+        $interest->markExpiredIfNeeded();
 
-            if ($interest->isStage4FourPartyApproved()) {
-                $interest->update([
-                    'serious_proposed_at' => now(),
-                ]);
+        $user = $request->user();
+        $wardIds = Guardian::wardIdsFor($user->id);
 
-                ChatRoom::where('interest_id', $interest->id)
-                    ->update(['status' => 'locked']);
+        $outcome = DB::transaction(function () use ($interest, $wardIds): array {
+            $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
+
+            if ($locked === null || $locked->status === Interest::STATUS_BERHENTI) {
+                return ['type' => 'error', 'message' => 'Sesi ta’aruf sudah berakhir dan tidak dapat disetujui.', 'activate' => false];
             }
 
-            return back()->with('success', 'Persetujuan Khithbah dari wali berhasil dicatat.');
+            $isSenderSide = $wardIds->contains($locked->sender_id);
+            $isReceiverSide = $wardIds->contains($locked->receiver_id);
+
+            if (! $isSenderSide && ! $isReceiverSide) {
+                return ['type' => 'error', 'message' => 'Anda tidak terdaftar sebagai wali pada sesi ini.', 'activate' => false];
+            }
+
+            $stage = (int) $locked->current_stage;
+
+            if ($stage === 4) {
+                if ($locked->status !== Interest::STATUS_LANJUT) {
+                    return ['type' => 'error', 'message' => 'Persetujuan Khithbah hanya dapat dicatat saat sesi berstatus aktif (LANJUT).', 'activate' => false];
+                }
+
+                if ($isSenderSide && is_null($locked->stage4_sender_guardian_approved_at)) {
+                    $locked->stage4_sender_guardian_approved_at = now();
+                }
+
+                if ($isReceiverSide && is_null($locked->stage4_receiver_guardian_approved_at)) {
+                    $locked->stage4_receiver_guardian_approved_at = now();
+                }
+
+                $locked->save();
+
+                if ($locked->isStage4FourPartyApproved()) {
+                    $locked->update([
+                        'serious_proposed_at' => $locked->serious_proposed_at ?? now(),
+                    ]);
+
+                    ChatRoom::where('interest_id', $locked->id)
+                        ->update(['status' => 'locked']);
+                }
+
+                return ['type' => 'success', 'message' => 'Persetujuan Khithbah dari wali berhasil dicatat.', 'activate' => false];
+            }
+
+            if ($stage !== 1 || $locked->status !== Interest::STATUS_JEDA) {
+                return ['type' => 'error', 'message' => 'Persetujuan awal wali hanya berlaku pada Tahap 1.', 'activate' => false];
+            }
+
+            if ($isSenderSide && is_null($locked->sender_guardian_approved_at)) {
+                $locked->sender_guardian_approved_at = now();
+            }
+
+            if ($isReceiverSide && is_null($locked->receiver_guardian_approved_at)) {
+                $locked->receiver_guardian_approved_at = now();
+            }
+
+            $locked->save();
+
+            return ['type' => 'success', 'message' => 'Restu dan persetujuan wali berhasil dicatat.', 'activate' => true];
+        });
+
+        if ($outcome['activate']) {
+            $activateTaaruf->execute($interest->refresh());
         }
 
-        $interest->receiver_guardian_approved_at = now();
-        $interest->save();
+        $this->flashToast($outcome['type'], $outcome['message']);
 
-        if ($interest->isFourPartyApproved()) {
-            $interest->update(['status' => 'LANJUT']);
-
-            ChatRoom::firstOrCreate(
-                ['interest_id' => $interest->id],
-                ['status' => 'unlocked']
-            );
-        }
-
-        return back()->with('success', 'Restu dan persetujuan wali berhasil dicatat.');
+        return back();
     }
 
-    public function pause(ApproveInterestRequest $request, Interest $interest): RedirectResponse
+    public function pause(PauseInterestRequest $request, Interest $interest): RedirectResponse
     {
-        $interest->update([
-            'status' => 'JEDA',
-        ]);
+        $outcome = DB::transaction(function () use ($interest): array {
+            $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
 
-        return back()->with('success', 'Sesi dijeda sementara untuk musyawarah keluarga.');
+            if ($locked === null || $locked->status === Interest::STATUS_BERHENTI) {
+                return ['type' => 'error', 'message' => 'Sesi ta’aruf sudah berakhir.'];
+            }
+
+            if ($locked->status === Interest::STATUS_LANJUT) {
+                $locked->update(['status' => Interest::STATUS_JEDA]);
+
+                return ['type' => 'success', 'message' => 'Sesi dijeda sementara untuk musyawarah keluarga.'];
+            }
+
+            if ((int) $locked->current_stage >= 2) {
+                $locked->update(['status' => Interest::STATUS_LANJUT]);
+
+                return ['type' => 'success', 'message' => 'Sesi ta’aruf dilanjutkan kembali.'];
+            }
+
+            return ['type' => 'info', 'message' => 'Sesi tetap dijeda sambil menunggu persetujuan keempat pihak.'];
+        });
+
+        $this->flashToast($outcome['type'], $outcome['message']);
+
+        return back();
     }
 
     public function sendGuidance(StoreGuidanceRequest $request, ChatRoom $chatRoom): RedirectResponse
@@ -180,71 +271,154 @@ class GuardianPortalController extends Controller
 
     public function terminate(TerminateInterestRequest $request, Interest $interest): RedirectResponse
     {
-        $interest->update([
-            'status' => 'BERHENTI',
-            'end_reason' => $request->validated('end_reason'),
-        ]);
+        $user = $request->user();
+        $reason = $request->validated('end_reason');
 
-        ChatRoom::where('interest_id', $interest->id)->update(['status' => 'blocked']);
+        $terminated = DB::transaction(function () use ($interest, $user, $reason): bool {
+            $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
 
-        return back()->with('success', 'Proses ta’aruf telah dihentikan secara santun oleh Wali.');
-    }
-
-    public function advanceStage(ApproveInterestRequest $request, Interest $interest): RedirectResponse
-    {
-        if ($interest->status !== 'LANJUT') {
-            return back()->with('error', 'Tahap hanya dapat dinaikkan saat status ta’aruf aktif (LANJUT).');
-        }
-
-        $currentStage = (int) $interest->current_stage;
-
-        if ($currentStage === 2) {
-            $interest->update(['current_stage' => 3]);
-
-            $room = ChatRoom::firstOrCreate(
-                ['interest_id' => $interest->id],
-                ['status' => 'unlocked', 'expires_at' => now()->addDays(7)],
-            );
-
-            $room->update([
-                'status' => 'unlocked',
-                'expires_at' => $room->expires_at ?? now()->addDays(7),
-            ]);
-
-            $systemMessage = Message::create([
-                'room_id' => $room->id,
-                'sender_id' => $request->user()->id,
-                'sender_role' => 'system',
-                'content' => 'Wali telah menyepakati pembukaan ruang ta’aruf untuk kedua calon (Tahap 3).',
-            ]);
-
-            broadcast(new MessageSent($systemMessage))->toOthers();
-
-            return back()->with('success', 'Ruang ta’aruf Tahap 3 berhasil dibuka untuk kedua calon.');
-        }
-
-        if ($currentStage === 3) {
-            $interest->update([
-                'current_stage' => 4,
-                'serious_proposed_at' => now(),
-            ]);
-
-            $room = ChatRoom::where('interest_id', $interest->id)->first();
-            if ($room) {
-                $systemMessage = Message::create([
-                    'room_id' => $room->id,
-                    'sender_id' => $request->user()->id,
-                    'sender_role' => 'system',
-                    'content' => 'Wali mengajukan kelanjutan ke Tahap 4 (Persetujuan Khithbah empat pihak).',
-                ]);
-
-                broadcast(new MessageSent($systemMessage))->toOthers();
+            if ($locked === null || $locked->status === Interest::STATUS_BERHENTI) {
+                return false;
             }
 
-            return back()->with('success', 'Proses dilanjutkan ke Tahap 4 (Persetujuan Khithbah).');
+            $locked->update([
+                'status' => Interest::STATUS_BERHENTI,
+                'end_type' => Interest::END_TERMINATED,
+                'end_reason' => $reason,
+                'ended_by' => $user->id,
+                'ended_at' => now(),
+            ]);
+
+            ChatRoom::where('interest_id', $locked->id)->update(['status' => 'blocked']);
+
+            return true;
+        });
+
+        if (! $terminated) {
+            $this->flashToast('error', 'Sesi ta’aruf sudah berakhir sebelumnya.');
+
+            return back();
         }
 
-        return back()->with('error', 'Tahap saat ini tidak dapat dinaikkan lagi.');
+        $this->flashToast('success', 'Proses ta’aruf telah dihentikan secara santun oleh Wali.');
+
+        return back();
+    }
+
+    public function advanceStage(AdvanceStageRequest $request, Interest $interest): RedirectResponse
+    {
+        $user = $request->user();
+        $wardIds = Guardian::wardIdsFor($user->id);
+
+        /** @var array{type: string, message: string, broadcastMessage: Message|null} $outcome */
+        $outcome = DB::transaction(function () use ($interest, $user, $wardIds): array {
+            $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
+
+            if ($locked === null || $locked->status !== Interest::STATUS_LANJUT) {
+                return [
+                    'type' => 'error',
+                    'message' => 'Tahap hanya dapat dinaikkan saat status ta’aruf aktif (LANJUT).',
+                    'broadcastMessage' => null,
+                ];
+            }
+
+            $currentStage = (int) $locked->current_stage;
+
+            if ($currentStage === 2) {
+                $isSenderSide = $wardIds->contains($locked->sender_id);
+                $isReceiverSide = $wardIds->contains($locked->receiver_id);
+
+                if ($isSenderSide && is_null($locked->sender_guardian_chat_approved_at)) {
+                    $locked->sender_guardian_chat_approved_at = now();
+                }
+
+                if ($isReceiverSide && is_null($locked->receiver_guardian_chat_approved_at)) {
+                    $locked->receiver_guardian_chat_approved_at = now();
+                }
+
+                $locked->save();
+
+                if (is_null($locked->sender_guardian_chat_approved_at)
+                    || is_null($locked->receiver_guardian_chat_approved_at)) {
+                    return [
+                        'type' => 'info',
+                        'message' => 'Persetujuan pembukaan ruang dicatat. Menunggu persetujuan wali pihak lainnya.',
+                        'broadcastMessage' => null,
+                    ];
+                }
+
+                $locked->update(['current_stage' => 3]);
+
+                $room = ChatRoom::firstOrCreate(
+                    ['interest_id' => $locked->id],
+                    ['status' => 'unlocked', 'expires_at' => now()->addDays(7)],
+                );
+
+                $room->update([
+                    'status' => 'unlocked',
+                    'expires_at' => $room->expires_at ?? now()->addDays(7),
+                ]);
+
+                $systemMessage = Message::create([
+                    'room_id' => $room->id,
+                    'sender_id' => $user->id,
+                    'sender_role' => 'system',
+                    'content' => 'Kedua wali telah menyepakati pembukaan ruang ta’aruf untuk kedua calon (Tahap 3).',
+                ]);
+
+                return [
+                    'type' => 'success',
+                    'message' => 'Ruang ta’aruf Tahap 3 berhasil dibuka untuk kedua calon.',
+                    'broadcastMessage' => $systemMessage,
+                ];
+            }
+
+            if ($currentStage === 3) {
+                $locked->update([
+                    'current_stage' => 4,
+                ]);
+
+                $room = ChatRoom::where('interest_id', $locked->id)->first();
+                $systemMessage = null;
+
+                if ($room) {
+                    $systemMessage = Message::create([
+                        'room_id' => $room->id,
+                        'sender_id' => $user->id,
+                        'sender_role' => 'system',
+                        'content' => 'Wali mengajukan kelanjutan ke Tahap 4 (Persetujuan Khithbah empat pihak).',
+                    ]);
+                }
+
+                return [
+                    'type' => 'success',
+                    'message' => 'Proses dilanjutkan ke Tahap 4 (Persetujuan Khithbah).',
+                    'broadcastMessage' => $systemMessage,
+                ];
+            }
+
+            return [
+                'type' => 'error',
+                'message' => 'Tahap saat ini tidak dapat dinaikkan lagi.',
+                'broadcastMessage' => null,
+            ];
+        });
+
+        if ($outcome['broadcastMessage'] instanceof Message) {
+            broadcast(new MessageSent($outcome['broadcastMessage']))->toOthers();
+        }
+
+        $this->flashToast($outcome['type'], $outcome['message']);
+
+        return back();
+    }
+
+    private function flashToast(string $type, string $message): void
+    {
+        Inertia::flash('toast', [
+            'type' => $type,
+            'message' => $message,
+        ]);
     }
 
     private function stageLabel(int $stage): string
