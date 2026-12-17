@@ -27,7 +27,7 @@ class EnsureAdminSession
             return redirect()->route('admin.login');
         }
 
-        $user->loadMissing('role.permissions');
+        $user->loadMissing('role');
 
         // Role changed or account sanctioned since sign-in: end the panel session.
         if (! $user->isModerator() || $user->isSanctioned()) {

@@ -6,7 +6,7 @@
 | Moderators sign in with their own account from the `users` table (guard `admin`);
 | only roles with `is_moderator = true` may enter. `permissions` is the fixed catalogue
 | used by the "Hak Akses & Keamanan" matrix and the `admin.can:<key>` middleware.
-| `super_admin` always holds every permission.
+| Every moderator holds all listed permissions.
 */
 
 return [
@@ -18,7 +18,7 @@ return [
         'nadhor' => ['label' => 'Penjadwalan Pertemuan Nadhor & Kontak Wali Nasab', 'description' => 'Konfirmasi tatap muka dengan wali calon akhwat serta penentuan saksi'],
         'reports' => ['label' => 'Review Tiket Laporan & Forensik Investigasi Aduan', 'description' => 'Akses transkrip laporan pelecehan kata, akun palsu, atau pemerasan'],
         'sanctions' => ['label' => 'Eksekusi Sanksi Suspend Akun Sementara & Banned Permanen', 'description' => 'Pemberlakuan pembatasan akses instan dan pemblokiran NIK/No. HP'],
-        'rbac' => ['label' => 'Manajemen Role, Konfigurasi RBAC & API Gatekeeper', 'description' => 'Pemberian akses staf baru, reset 2FA, perubahan rule firewall'],
+        'rbac' => ['label' => 'Hak Akses & Keamanan', 'description' => 'Melihat izin moderator, pengaturan keamanan dan riwayat audit'],
     ],
 
     // Display-only security parameters on the "Hak Akses & Keamanan" page.

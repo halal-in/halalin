@@ -117,11 +117,10 @@ class UserFactory extends Factory
         ]);
     }
 
-    /** A moderator panel account. `$role` is one of super_admin, ustaz, reviewer_kyc, tim_aduan. */
-    public function moderator(string $role = 'super_admin'): static
+    public function moderator(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role_id' => Role::updateOrCreate(['name' => $role], ['is_moderator' => true])->id,
+            'role_id' => Role::updateOrCreate(['name' => 'moderator'], ['label' => 'Moderator', 'is_moderator' => true])->id,
             'phone_number' => '08'.fake()->numerify('##########'),
             'is_verified' => true,
             'age' => (string) fake()->numberBetween(28, 50),

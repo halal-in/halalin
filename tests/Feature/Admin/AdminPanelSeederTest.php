@@ -11,20 +11,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('the seeder creates the four moderator roles with their default permissions', function () {
+test('the seeder creates one moderator role', function () {
     $this->seed(AdminPanelSeeder::class);
 
-    $roles = Role::where('is_moderator', true)->pluck('name')->sort()->values()->all();
-    expect($roles)->toBe(['reviewer_kyc', 'super_admin', 'tim_aduan', 'ustaz'])
-        ->and(Role::where('name', 'reviewer_kyc')->first()->permissions->pluck('permission')->sort()->values()->all())
-        ->toBe(['dashboard', 'kyc_decide', 'kyc_view']);
+    expect(Role::where('is_moderator', true)->pluck('name')->all())->toBe(['moderator']);
 });
 
 test('the seeder creates demo moderators that can sign in', function () {
     $this->seed(AdminPanelSeeder::class);
 
     foreach (['sari@zawjan.id', 'ridwan@zawjan.id', 'hasan@zawjan.id', 'lina@zawjan.id'] as $email) {
-        expect(User::where('email', $email)->first()?->isModerator())->toBeTrue();
+        expect(User::where('email', $email)->first()?->adminPermissions())->toBe(array_keys(config('admin.permissions')));
     }
 
     $this->post(route('admin.login.attempt'), ['email' => 'sari@zawjan.id', 'password' => 'password'])
@@ -51,13 +48,9 @@ test('running the seeder twice does not duplicate data', function () {
     expect([User::count(), KycVerification::count(), UserReport::count(), Interest::count(), Role::count()])->toBe($counts);
 });
 
-test('a moderator-edited matrix is not overwritten by re-seeding', function () {
-    $this->seed(AdminPanelSeeder::class);
-    $role = Role::where('name', 'ustaz')->first();
-    $role->permissions()->delete();
-    $role->permissions()->create(['permission' => 'reports']);
+test('the seeder never promotes an existing participant by email', function () {
+    $user = User::factory()->participant()->create(['email' => 'sari@zawjan.id']);
 
-    $this->seed(AdminPanelSeeder::class);
-
-    expect($role->fresh()->permissions->pluck('permission')->all())->toBe(['reports']);
+    expect(fn () => $this->seed(AdminPanelSeeder::class))->toThrow(RuntimeException::class, 'Cannot seed moderator');
+    expect($user->fresh()->isModerator())->toBeFalse();
 });

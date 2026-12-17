@@ -2,33 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Admin\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /** Hak Akses (RBAC) & Keamanan Rute. */
 class AccessController extends Controller
 {
-    use FlashesToast;
-
-    /** Card order and colour of the known moderator roles. */
-    private const ROLE_ORDER = ['super_admin' => 'deep', 'ustaz' => 'green', 'reviewer_kyc' => 'amber', 'tim_aduan' => 'red'];
-
-    private const SHORT_NAMES = ['super_admin' => 'Super Admin', 'ustaz' => 'Ustaz Pendamping', 'reviewer_kyc' => 'Reviewer KYC', 'tim_aduan' => 'Tim Aduan'];
-
     public function index(): Response
     {
-        $roles = $this->moderatorRoles();
+        $roles = Role::where('name', 'moderator')->where('is_moderator', true)->withCount('users')->get();
 
         return Inertia::render('admin/access', [
             'securityStatus' => [
@@ -38,11 +24,11 @@ class AccessController extends Controller
             ],
             'roles' => $roles->map(fn (Role $role) => [
                 'key' => $role->name,
-                'short' => self::SHORT_NAMES[$role->name] ?? ($role->label ?? $role->name),
+                'short' => 'Moderator',
                 'name' => $role->label ?? $role->name,
                 'tier' => $role->tier ?? '',
                 'accounts' => $role->users_count,
-                'tone' => self::ROLE_ORDER[$role->name] ?? 'green',
+                'tone' => 'deep',
                 'description' => $role->description ?? '',
                 'scope' => $role->scope ?? '-',
             ])->values()->all(),
@@ -50,8 +36,7 @@ class AccessController extends Controller
                 'key' => $key,
                 'label' => $p['label'],
                 'description' => $p['description'],
-                'grants' => $roles->filter(fn (Role $r) => $r->name === 'super_admin' || $r->permissions->contains('permission', $key))
-                    ->pluck('name')->values()->all(),
+                'grants' => $roles->pluck('name')->all(),
             ])->values()->all(),
             'securitySettings' => [
                 ['key' => 'session', 'label' => 'Proteksi JWT Session Timeout', 'description' => 'Masa kedaluwarsa sesi token moderator', 'value' => config('admin.security.session_timeout'), 'kind' => 'value', 'editable' => false],
@@ -62,66 +47,6 @@ class AccessController extends Controller
             'auditTrail' => $this->auditTrail(),
             'streamId' => 'audit_logs',
         ]);
-    }
-
-    public function updateMatrix(Request $request): RedirectResponse
-    {
-        $roles = $this->moderatorRoles()->keyBy('name');
-        $catalog = array_keys(config('admin.permissions'));
-
-        $data = $request->validate([
-            'grants' => ['present', 'array'],
-            'grants.*' => ['array'],
-            'grants.*.*' => ['string', Rule::in($catalog)],
-        ], ['grants.*.*.in' => 'Izin tidak dikenal.']);
-
-        $unknown = array_diff(array_keys($data['grants']), $roles->keys()->all());
-        if ($unknown !== []) {
-            throw ValidationException::withMessages(['grants' => 'Peran bukan peran moderator: '.implode(', ', $unknown).'.']);
-        }
-
-        $actor = $request->user();
-        $ownRole = $actor->role->name;
-        if ($ownRole !== 'super_admin' && isset($data['grants'][$ownRole]) && ! in_array('rbac', $data['grants'][$ownRole], true)) {
-            throw ValidationException::withMessages(['grants' => 'Anda tidak dapat mencabut izin Hak Akses dari peran Anda sendiri.']);
-        }
-
-        $changes = [];
-        DB::transaction(function () use ($data, $roles, &$changes) {
-            foreach ($data['grants'] as $name => $permissions) {
-                if ($name === 'super_admin') {
-                    continue; // always holds every permission
-                }
-
-                $role = $roles[$name];
-                $before = $role->permissions->pluck('permission')->sort()->values()->all();
-                $after = collect($permissions)->unique()->sort()->values()->all();
-
-                if ($before === $after) {
-                    continue;
-                }
-
-                $role->permissions()->delete();
-                foreach ($after as $permission) {
-                    $role->permissions()->create(['permission' => $permission]);
-                }
-                $changes[$name] = ['before' => $before, 'after' => $after];
-            }
-        });
-
-        AuditLog::record($actor, 'role.matrix_updated', 'memperbarui matriks hak akses', null, ['changes' => $changes]);
-
-        return $this->toastBack($changes === [] ? 'Tidak ada perubahan pada matriks.' : 'Matriks hak akses disimpan.');
-    }
-
-    /** @return Collection<int, Role> */
-    private function moderatorRoles()
-    {
-        $order = array_keys(self::ROLE_ORDER);
-
-        return Role::where('is_moderator', true)->with('permissions')->withCount('users')->get()
-            ->sortBy(fn (Role $r) => array_search($r->name, $order, true) === false ? 99 : array_search($r->name, $order, true))
-            ->values();
     }
 
     /** @return list<array<string, mixed>> */

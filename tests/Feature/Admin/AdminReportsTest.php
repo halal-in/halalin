@@ -43,7 +43,7 @@ test('open tickets are listed most urgent first, closed ones are history', funct
 });
 
 test('escalating marks the ticket and logs it', function () {
-    $mod = actingAsModerator('tim_aduan', ['reports']);
+    $mod = actingAsModerator();
     $report = openReport();
 
     $this->post(route('admin.reports.escalate', $report))->assertRedirect();
@@ -63,7 +63,7 @@ test('closing a ticket needs a written note', function () {
 });
 
 test('executing a sanction applies it to the reported user and resolves the ticket', function (string $sanction, array $expect) {
-    $mod = actingAsModerator('tim_aduan', ['reports', 'sanctions']);
+    $mod = actingAsModerator();
     $report = openReport();
 
     $this->post(route('admin.reports.close', $report), [
@@ -105,9 +105,9 @@ test('a ticket that is already closed cannot be closed again', function () {
     expect($report->reported->fresh()->is_blocked)->toBeFalse();
 });
 
-test('closing needs the sanctions permission', function () {
-    actingAsModerator('tim_aduan', ['reports']);
+test('participant accounts cannot close reports', function () {
+    $this->actingAs(makeParticipant(), 'admin');
     $report = openReport();
 
-    $this->post(route('admin.reports.close', $report), ['outcome' => 'dismiss', 'note' => 'Tidak terbukti.'])->assertForbidden();
+    $this->post(route('admin.reports.close', $report), ['outcome' => 'dismiss', 'note' => 'Tidak terbukti.'])->assertRedirect(route('admin.login'));
 });

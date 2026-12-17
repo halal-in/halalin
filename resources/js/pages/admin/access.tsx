@@ -1,16 +1,11 @@
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import {
     ArrowRight,
     ChevronRight,
     CircleCheck,
-    ClipboardCheck,
     Download,
-    Fingerprint,
     Gauge,
-    Info,
     KeyRound,
-    LockKeyhole,
-    LockKeyholeOpen,
     MapPinCheck,
     Minus,
     Network,
@@ -18,28 +13,17 @@ import {
     Router,
     ScrollText,
     ShieldCheck,
-    ShieldHalf,
     Table2,
     Timer,
     UserCog,
     UserRoundPlus,
     UsersRound,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
 import { AdminBadge } from '@/components/admin/admin-badge';
 import { AdminButton, Card, PageHeader } from '@/components/admin/admin-ui';
-import { toast } from 'sonner';
 import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
-import { matrix as matrixRoute } from '@/routes/admin/access';
-import type { AccessProps, AccessRole, RoleKey } from '@/types';
-
-const roleIcons: Record<string, typeof ShieldCheck> = {
-    super_admin: ShieldHalf,
-    ustaz: UsersRound,
-    reviewer_kyc: ClipboardCheck,
-    tim_aduan: ShieldCheck,
-};
+import type { AccessProps, AccessRole } from '@/types';
 
 const roleTones: Record<
     AccessRole['tone'],
@@ -84,8 +68,6 @@ const settingIcons: Record<string, typeof Timer> = {
 
 const auditIcons = { kyc: UserCog, role: UsersRound, login: MapPinCheck };
 
-type Grants = Record<string, RoleKey[]>;
-
 export default function AdminAccess({
     securityStatus,
     roles,
@@ -94,67 +76,6 @@ export default function AdminAccess({
     auditTrail,
     streamId,
 }: AccessProps) {
-    const initial = useMemo<Grants>(
-        () => Object.fromEntries(permissions.map((p) => [p.key, p.grants])),
-        [permissions],
-    );
-    // Edits start from the server matrix; after saving, the reloaded props are the baseline.
-    const [grants, setGrants] = useState<Grants>(initial);
-    const [locked, setLocked] = useState(true);
-    const [saving, setSaving] = useState(false);
-
-    const dirty = permissions.some(
-        (p) =>
-            [...(grants[p.key] ?? [])].sort().join() !==
-            [...(initial[p.key] ?? [])].sort().join(),
-    );
-
-    const toggle = (permission: string, role: RoleKey) =>
-        setGrants((g) => {
-            const current = g[permission] ?? [];
-
-            return {
-                ...g,
-                [permission]: current.includes(role)
-                    ? current.filter((r) => r !== role)
-                    : [...current, role],
-            };
-        });
-
-    const saveMatrix = () => {
-        // Per role: the permissions it holds (super admin is fixed on the server).
-        const byRole = Object.fromEntries(
-            roles
-                .filter((r) => r.key !== 'super_admin')
-                .map((r) => [
-                    r.key,
-                    permissions
-                        .filter((p) => (grants[p.key] ?? []).includes(r.key))
-                        .map((p) => p.key),
-                ]),
-        );
-
-        router.put(
-            matrixRoute().url,
-            { grants: byRole },
-            {
-                preserveScroll: true,
-                onStart: () => setSaving(true),
-                onFinish: () => setSaving(false),
-                onSuccess: () => setLocked(true),
-                onError: (errors) =>
-                    toast.error(
-                        Object.values(errors)[0] ?? 'Matriks gagal disimpan.',
-                    ),
-            },
-        );
-    };
-
-    const discard = () => {
-        setGrants(initial);
-        setLocked(true);
-    };
-
     return (
         <>
             <Head title="Hak Akses & Keamanan" />
@@ -162,7 +83,7 @@ export default function AdminAccess({
             <PageHeader
                 eyebrow="Modul Tata Kelola Otoritas"
                 title="Hak Akses (RBAC) & Keamanan Rute"
-                description="Konfigurasi hierarki peran moderator, matriks izin fitur, proteksi middleware gatekeeper API, dan audit trail keamanan platform Ta'aruf."
+                description="Lihat izin moderator, pengaturan keamanan dan riwayat audit."
                 actions={
                     <>
                         <AdminButton
@@ -181,16 +102,7 @@ export default function AdminAccess({
                                 demoAction('Undangan moderator belum tersedia')
                             }
                         >
-                            Undang Moderator / Ustaz
-                        </AdminButton>
-                        <AdminButton
-                            variant="primary"
-                            icon={Fingerprint}
-                            onClick={() =>
-                                demoAction('Form role baru belum tersedia')
-                            }
-                        >
-                            Tambah Role Baru
+                            Undang Moderator
                         </AdminButton>
                     </>
                 }
@@ -230,13 +142,13 @@ export default function AdminAccess({
                     Peran Moderator Aktif & Pembagian Tugas
                 </h2>
                 <p className="text-sm text-slate-600">
-                    {roles.length} Tingkatan Otoritas Terdaftar
+                    {roles.length} Peran Terdaftar
                 </p>
             </div>
             <div className="mt-3 grid grid-cols-4 gap-4">
                 {roles.map((role) => {
                     const tone = roleTones[role.tone];
-                    const Icon = roleIcons[role.key];
+                    const Icon = ShieldCheck;
 
                     return (
                         <Card
@@ -311,22 +223,9 @@ export default function AdminAccess({
                             Matriks Hak Akses & Otoritas Fitur
                         </h2>
                         <p className="mt-1 max-w-md text-sm text-slate-600">
-                            Pemisahan wewenang strictly role-based demi menjaga
-                            kerahasiaan data pribadi calon mempelai & wali.
+                            Semua moderator memiliki izin panel yang sama.
                         </p>
                     </div>
-                    <AdminButton
-                        variant={locked ? 'outline' : 'sand'}
-                        icon={locked ? LockKeyhole : LockKeyholeOpen}
-                        aria-pressed={!locked}
-                        onClick={() => (locked ? setLocked(false) : discard())}
-                    >
-                        {locked
-                            ? "Kebijakan Adab Ta'aruf Terkunci"
-                            : dirty
-                              ? 'Batalkan & Kunci'
-                              : 'Kunci Kembali'}
-                    </AdminButton>
                 </div>
 
                 <table className="w-full text-left">
@@ -364,11 +263,7 @@ export default function AdminAccess({
                                     </p>
                                 </th>
                                 {roles.map((role) => {
-                                    const granted = (
-                                        grants[permission.key] ?? []
-                                    ).includes(role.key);
-                                    // The super admin column is fixed: it always keeps every permission.
-                                    const fixed = role.key === 'super_admin';
+                                    const granted = permission.grants.includes(role.key);
                                     const label = `${permission.label} — ${role.name}`;
 
                                     return (
@@ -376,32 +271,17 @@ export default function AdminAccess({
                                             key={role.key}
                                             className="px-3 py-4 text-center"
                                         >
-                                            {locked || fixed ? (
-                                                <span
-                                                    role="img"
-                                                    aria-label={`${label}: ${granted ? 'diizinkan' : 'tidak diizinkan'}`}
-                                                    className="inline-grid place-items-center"
-                                                >
-                                                    {granted ? (
-                                                        <CircleCheck className="size-5 text-brand-deep" />
-                                                    ) : (
-                                                        <Minus className="size-4 text-slate-300" />
-                                                    )}
-                                                </span>
-                                            ) : (
-                                                <input
-                                                    type="checkbox"
-                                                    checked={granted}
-                                                    onChange={() =>
-                                                        toggle(
-                                                            permission.key,
-                                                            role.key,
-                                                        )
-                                                    }
-                                                    aria-label={label}
-                                                    className="size-5 cursor-pointer accent-brand-deep"
-                                                />
-                                            )}
+                                            <span
+                                                role="img"
+                                                aria-label={`${label}: ${granted ? 'diizinkan' : 'tidak diizinkan'}`}
+                                                className="inline-grid place-items-center"
+                                            >
+                                                {granted ? (
+                                                    <CircleCheck className="size-5 text-brand-deep" />
+                                                ) : (
+                                                    <Minus className="size-4 text-slate-300" />
+                                                )}
+                                            </span>
                                         </td>
                                     );
                                 })}
@@ -409,30 +289,6 @@ export default function AdminAccess({
                         ))}
                     </tbody>
                 </table>
-
-                <div className="flex items-center justify-between gap-4 border-t border-slate-200 bg-porcelain px-6 py-3.5">
-                    <p className="flex items-center gap-2 text-sm text-slate-600">
-                        <Info className="size-4" />
-                        {locked
-                            ? 'Perubahan hak akses diterapkan secara instan ke token JWT aktif seluruh sesi moderator.'
-                            : 'Kolom Super Admin selalu memiliki seluruh izin dan tidak dapat diubah.'}
-                    </p>
-                    <div className="flex items-center gap-2">
-                        {!locked && (
-                            <AdminButton variant="ghost" onClick={discard}>
-                                Batalkan
-                            </AdminButton>
-                        )}
-                        <AdminButton
-                            variant={dirty ? 'primary' : 'ghost'}
-                            disabled={!dirty || saving}
-                            onClick={saveMatrix}
-                            className="disabled:text-slate-400"
-                        >
-                            Simpan Perubahan Matriks
-                        </AdminButton>
-                    </div>
-                </div>
             </Card>
 
             <div className="mt-6 grid grid-cols-2 gap-6">

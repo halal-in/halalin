@@ -41,7 +41,7 @@ test('the queue lists pending kyc, priority first', function () {
 });
 
 test('approving needs all four checklist criteria, checked on the server', function () {
-    actingAsModerator('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    actingAsModerator();
     $kyc = pendingKyc();
 
     $this->post(route('admin.kyc.decide', $kyc), ['decision' => 'approve', 'checklist' => ['ktp', 'selfie']])
@@ -51,7 +51,7 @@ test('approving needs all four checklist criteria, checked on the server', funct
 });
 
 test('approving verifies the user and records who decided', function () {
-    $mod = actingAsModerator('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    $mod = actingAsModerator();
     $kyc = pendingKyc();
 
     $this->post(route('admin.kyc.decide', $kyc), ['decision' => 'approve', 'checklist' => ALL_CHECKS])->assertRedirect();
@@ -86,12 +86,10 @@ test('a file that was already decided cannot be decided again', function () {
     expect($kyc->fresh()->status)->toBe('rejected');
 });
 
-test('deciding needs the kyc_decide permission, viewing does not', function () {
-    actingAsModerator('reviewer_kyc', ['kyc_view']);
-    $kyc = pendingKyc();
+test('all moderators can review and decide KYC', function () {
+    actingAsModerator();
 
-    $this->get(route('admin.kyc'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canDecide', false));
-    $this->post(route('admin.kyc.decide', $kyc), ['decision' => 'reject'])->assertForbidden();
+    $this->get(route('admin.kyc'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canDecide', true));
 });
 
 test('a moderator note is saved on the file', function () {
