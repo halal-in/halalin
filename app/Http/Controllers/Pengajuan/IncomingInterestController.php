@@ -55,7 +55,7 @@ class IncomingInterestController extends Controller
                 $reject('Pengirim sedang menjalani proses ta\'aruf lain.');
             }
 
-            if ($parties->count() !== 2 || $parties->contains(fn (User $party): bool => $party->is_blocked)) {
+            if ($parties->count() !== 2 || $parties->contains(fn (User $party): bool => $party->isSanctioned())) {
                 $reject('Pengajuan ini tidak dapat diproses.');
             }
 

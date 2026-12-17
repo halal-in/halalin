@@ -77,7 +77,7 @@ class HomeController extends Controller
 
         if ($role === 'guardian') {
             return $account + [
-                'pendingAssignments' => $canManagePendamping ? $owner->pendampingAssignments()->count() : null,
+                'assignmentCount' => $canManagePendamping ? $owner->pendampingAssignments()->count() : null,
             ];
         }
 
@@ -90,11 +90,9 @@ class HomeController extends Controller
             'invitation' => $canManagePendamping
                 ? ($owner->pendampingInvitation()->first(['expires_at'])?->status() ?? 'none')
                 : 'unavailable',
-            'association' => match (true) {
-                ! $canManagePendamping => 'unavailable',
-                $owner->pendampingAssociation()->exists() => 'pending_eligibility',
-                default => 'none',
-            },
+            'association' => $canManagePendamping
+                ? ($owner->pendampingAssociation()->first()?->eligibilityStatus() ?? 'none')
+                : 'unavailable',
         ];
     }
 }

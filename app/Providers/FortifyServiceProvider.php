@@ -27,6 +27,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController;
@@ -43,6 +44,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(EmailVerificationNotificationController::class, ResendVerificationNotification::class);
         $this->app->bind(RegisteredUserController::class, RegisterUser::class);
         $this->app->bind(LoginResponseContract::class, LoginResponse::class);
+        $this->app->bind(TwoFactorLoginResponse::class, LoginResponse::class);
         $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
     }
 

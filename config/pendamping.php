@@ -2,6 +2,7 @@
 
 return [
     'capacity' => max(0, (int) env('PENDAMPING_CAPACITY', 3)),
-    // Enable live termination only after case pause and revocation are coordinated.
-    'termination_enabled' => false,
+    // Only for isolated environments with synthetic identity checks.
+    'termination_enabled' => env('ZAWJAN_TEST_TERMINATION', env('APP_ENV') === 'local') === true
+        && env('ZAWJAN_TEST_IDENTITY', env('APP_ENV') === 'local') === true,
 ];

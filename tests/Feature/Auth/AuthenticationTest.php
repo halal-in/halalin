@@ -28,7 +28,7 @@ test('login advertises registration only when policies are available', function 
         ->where('canRegister', true));
 });
 
-test('users can authenticate using the login screen', function () {
+test('incomplete candidates land on onboarding after login', function () {
     $user = User::factory()->candidate()->create();
 
     $response = $this->post(route('login.store'), [
@@ -37,7 +37,7 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('directory.index', absolute: false));
+    $response->assertRedirect(route('onboarding', absolute: false));
 });
 
 test('non-candidates keep the default post-login destination', function () {
@@ -115,4 +115,32 @@ test('users are rate limited', function () {
     ]);
 
     $response->assertTooManyRequests();
+});
+
+test('login consumes intended pages only for the appropriate account', function ($role, $intended, $destination) {
+    $user = User::factory()->{$role}()->create();
+    $url = $intended === 'external' ? 'https://example.test/guardian/portal' : route($intended);
+    $this->withSession(['url.intended' => $url])->post(route('login.store'), [
+        'email' => $user->email, 'password' => 'password',
+    ])->assertRedirect(route($destination))->assertSessionMissing('url.intended');
+})->with([
+    ['candidate', 'profile.edit', 'profile.edit'],
+    ['candidate', 'guardian.portal', 'onboarding'],
+    ['candidate', 'directory.index', 'onboarding'],
+    ['guardian', 'directory.index', 'dashboard'],
+    ['guardian', 'external', 'dashboard'],
+    ['guardian', 'taaruf.index', 'dashboard'],
+    ['guardian', 'brandykeun.kyc.show', 'brandykeun.kyc.show'],
+    ['candidate', 'brandykeun.privacy.index', 'brandykeun.privacy.index'],
+    ['candidate', 'brandykeun.safety.index', 'brandykeun.safety.index'],
+    ['guardian', 'pendamping.invitation.entry', 'pendamping.invitation.entry'],
+]);
+
+test('two-factor completion uses the same onboarding decision', function () {
+    $user = User::factory()->candidate()->withTwoFactor()->create();
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('two-factor.login'));
+    $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
+        ->assertRedirect(route('onboarding'));
+    $this->assertAuthenticatedAs($user);
 });

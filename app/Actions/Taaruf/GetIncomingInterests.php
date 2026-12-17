@@ -36,10 +36,10 @@ class GetIncomingInterests
 
         return $interests
             ->reject(fn (Interest $interest): bool => $interest->status === Interest::STATUS_BERHENTI)
-            // Pengirim diblokir: sembunyikan yang belum dijawab tanpa mengubah
+            // Pengirim terkena sanksi: sembunyikan yang belum dijawab tanpa mengubah
             // statusnya. Yang sudah diterima tetap tampil.
             ->reject(fn (Interest $interest): bool => $interest->isAwaitingResponse()
-                && (bool) $interest->sender?->is_blocked)
+                && (bool) $interest->sender?->isSanctioned())
             ->sort(fn (Interest $a, Interest $b): int => [$b->isAwaitingResponse(), $b->created_at, $b->id]
                 <=> [$a->isAwaitingResponse(), $a->created_at, $a->id])
             ->map(fn (Interest $interest): array => $this->presenter->execute($interest, $user))

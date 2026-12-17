@@ -2,7 +2,6 @@
 
 use App\Actions\Cv\CvPublicationLifecycle;
 use App\Actions\RedeemPendampingInvitation;
-use App\Actions\TerminatePendampingAssociation;
 use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Events\MessageSent;
 use App\Models\CvPublication;
@@ -75,6 +74,9 @@ test('retiring a case assignment pauses communication without transferring histo
     $this->actingAs($this->second)->post(route('guardian.interests.approve', $case))->assertRedirect();
     $room = $case->refresh()->chatRoom;
     $room->update(['status' => 'unlocked']);
+    $keys = route('brandykeun.e2ee.room-keys.show', $room);
+    $this->actingAs($this->sender)->getJson($keys)->assertOk()
+        ->assertJsonPath('memberIds', [$this->sender->id, $this->receiver->id, $this->first->id, $this->second->id]);
     $message = $room->messages()->create(['sender_id' => $this->first->id, 'sender_role' => 'guardian', 'content' => 'Riwayat']);
     $event = new MessageSent($message);
     $channel = Broadcast::getChannels()->get('chat.room.{roomId}');
@@ -94,7 +96,9 @@ test('retiring a case assignment pauses communication without transferring histo
         expect($new->id)->not->toBe($this->assignment->id);
     } else {
         config(['pendamping.termination_enabled' => true]);
-        app(TerminatePendampingAssociation::class)->handle($this->first, $this->assignment->id);
+        $this->actingAs($this->first)
+            ->withHeader('X-Account-Context', (string) $this->first->id)
+            ->deleteJson(route('pendamping.association.destroy', $this->assignment->id))->assertNoContent();
     }
 
     expect($case->refresh()->status)->toBe('JEDA')
@@ -104,11 +108,18 @@ test('retiring a case assignment pauses communication without transferring histo
     foreach ([$this->first, $this->replacement] as $actor) {
         expect($channel($actor, $room->id))->toBeFalse();
         $this->actingAs($actor)->get(route('chat', $room))->assertForbidden();
+        $this->getJson($keys)->assertForbidden();
         $this->post(route('guardian.interests.approve', $case))->assertForbidden();
         $this->post(route('guardian.interests.pause', $case))->assertForbidden();
         $this->get('/guardian/portal')->assertInertia(fn (Assert $page) => $page->has('interests', 0));
     }
-    $this->actingAs($this->sender)->post(route('taaruf.pause', $case))->assertForbidden();
+    $this->actingAs($this->sender)->getJson($keys)->assertOk()
+        ->assertJsonPath('memberIds', [$this->sender->id, $this->receiver->id]);
+    $this->postJson(route('brandykeun.e2ee.room-keys.store', $room), [
+        'key_version' => 1,
+        'keys' => [['user_id' => $this->replacement->id, 'encrypted_room_key' => 'fixture']],
+    ])->assertUnprocessable()->assertJsonValidationErrors('keys.0.user_id');
+    $this->post(route('taaruf.pause', $case))->assertForbidden();
     expect($case->refresh()->status)->toBe('JEDA');
     $this->post(route('chat.store', $room), ['content' => 'Uji'])->assertForbidden();
 })->with(['replace', 'terminate']);
@@ -154,3 +165,20 @@ test('a previously reviewed proposal cannot survive changed eligibility', functi
     }
     $this->assertDatabaseEmpty('interests');
 })->with(['replacement', 'withdrawal']);
+
+test('both assignment views reflect current eligibility without granting case access', function () {
+    foreach (['eligible', 'pending_eligibility'] as $status) {
+        $this->actingAs($this->sender)->getJson(route('pendamping.association.show'))
+            ->assertOk()->assertJsonPath('association.status', $status);
+        $this->actingAs($this->first)->getJson(route('pendamping.association.assignments'))
+            ->assertOk()->assertJsonPath('assignments.0.status', $status);
+        $this->sender->kycVerifications()->update(['status' => 'pending']);
+    }
+});
+
+test('an account assignment cannot receive keys for an unrelated legacy case', function () {
+    $case = ($this->makeCase)();
+    $room = $case->chatRoom()->create(['status' => 'locked']);
+    $this->actingAs($this->sender)->getJson(route('brandykeun.e2ee.room-keys.show', $room))
+        ->assertOk()->assertJsonPath('memberIds', [$this->sender->id, $this->receiver->id]);
+});

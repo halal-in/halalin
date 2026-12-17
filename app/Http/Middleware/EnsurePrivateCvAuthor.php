@@ -21,7 +21,7 @@ class EnsurePrivateCvAuthor
 
     public static function allows(User $user): bool
     {
-        if ($user->accountRole() !== 'candidate' || $user->is_blocked) {
+        if ($user->accountRole() !== 'candidate' || $user->isSanctioned()) {
             return false;
         }
 

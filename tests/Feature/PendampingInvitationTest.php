@@ -84,12 +84,13 @@ test('a private CV draft and an invitation coexist without granting guardian or 
     $this->getJson(route('cv.edit'))->assertOk()->assertJsonPath('draft.lock_version', 2)
         ->assertJsonPath('draft.answers', ['about' => $answer]);
 
-    $guardianId = DB::table('guardians')->insertGetId(['user_id' => User::factory()->create()->id]);
+    $guardian = User::factory()->guardian()->create();
+    DB::table('guardians')->insert(['user_id' => $guardian->id, 'ward_user_id' => $this->participant->id]);
     $caseId = DB::table('interests')->insertGetId([
         'sender_id' => User::factory()->create()->id, 'receiver_id' => $this->participant->id, 'status' => 'JEDA',
     ]);
     DB::table('chat_rooms')->insert([
-        'guardian_id' => $guardianId, 'interest_id' => $caseId, 'status' => 'locked',
+        'interest_id' => $caseId, 'status' => 'locked',
     ]);
     $noCases = fn (Assert $page) => $page->component('guardian/portal')->where('interests', []);
     $this->actingAs($wali)->getJson(route('cv.edit'))->assertForbidden()->assertDontSee($answer);
@@ -116,7 +117,8 @@ test('a private CV draft and an invitation coexist without granting guardian or 
     $this->assertDatabaseEmpty('pendamping_invitations');
     $this->assertDatabaseMissing('guardians', ['user_id' => $wali->id]);
     $this->assertDatabaseHas('interests', ['id' => $caseId, 'status' => 'JEDA', 'receiver_guardian_approved_at' => null]);
-    $this->assertDatabaseHas('chat_rooms', ['interest_id' => $caseId, 'guardian_id' => $guardianId, 'status' => 'locked']);
+    $this->assertDatabaseHas('guardians', ['user_id' => $guardian->id, 'ward_user_id' => $this->participant->id]);
+    $this->assertDatabaseHas('chat_rooms', ['interest_id' => $caseId, 'status' => 'locked']);
     $this->get(route('guardian.portal'))->assertOk()->assertInertia($noCases);
     $this->getJson(route('cv.edit'))->assertForbidden()->assertDontSee($answer);
 });
@@ -130,7 +132,6 @@ test('guests cannot manage an invitation', function () {
 test('unconfirmed or restricted accounts and non-participant roles are denied', function (string $condition) {
     match ($condition) {
         'unconfirmed' => $this->participant->forceFill(['email_verified_at' => null])->save(),
-        'blocked' => $this->participant->update(['is_blocked' => true]),
         'wrong role' => $this->participant->update(['role_id' => Role::query()->where('name', 'guardian')->sole()->getKey()]),
     };
 
@@ -139,7 +140,7 @@ test('unconfirmed or restricted accounts and non-participant roles are denied', 
     $this->deleteJson(route('pendamping.invitation.destroy'), ['version' => str_repeat('a', 64)])->assertForbidden();
     $this->postJson(route('pendamping.invitation.retry'), ['version' => str_repeat('a', 64), ...$this->input])->assertForbidden();
     $this->assertDatabaseCount('pendamping_invitations', 0);
-})->with(['unconfirmed', 'blocked', 'wrong role']);
+})->with(['unconfirmed', 'wrong role']);
 
 test('known age uses the Jakarta birthday boundary and denies numeric underage legacy accounts', function () {
     $this->participant->update(['date_of_birth' => '2007-12-02']);
@@ -355,4 +356,12 @@ test('the delivery budget remains shared across minute windows', function () {
     $this->postJson(route('pendamping.invitation.retry'), $retry)->assertStatus(429);
     $this->postJson(route('pendamping.invitation.store'), $this->input)->assertStatus(429);
     $this->getJson(route('pendamping.invitation.show'))->assertJsonPath('invitation.version', $retry['version']);
+});
+
+test('a blocked participant is logged out before issuing an invitation', function () {
+    $this->participant->update(['is_blocked' => true]);
+    $this->actingAs($this->participant)->postJson(route('pendamping.invitation.store'), $this->input)
+        ->assertRedirect(route('login'));
+    $this->assertGuest();
+    $this->assertDatabaseEmpty('pendamping_invitations');
 });

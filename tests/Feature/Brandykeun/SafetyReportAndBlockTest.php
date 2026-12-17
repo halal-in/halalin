@@ -4,7 +4,6 @@ use App\Models\ChatRoom;
 use App\Models\Interest;
 use App\Models\Message;
 use App\Models\PhotoAccessGrant;
-use App\Models\Role;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Models\UserPhoto;
@@ -25,18 +24,6 @@ beforeEach(function () {
 function createCandidate(array $attrs = []): User
 {
     return User::factory()->participant()->create($attrs);
-}
-
-function createSafetyModerator(string $role = 'tim_aduan', array $permissions = ['reports'], array $attrs = []): User
-{
-    $user = User::factory()->moderator($role)->create($attrs);
-    $roleModel = Role::where('name', $role)->firstOrFail();
-    $roleModel->permissions()->delete();
-    foreach ($permissions as $permission) {
-        $roleModel->permissions()->create(['permission' => $permission]);
-    }
-
-    return $user->fresh();
 }
 
 function createTaarufRoom(User $sender, User $receiver, array $interestAttrs = [], array $roomAttrs = []): ChatRoom
@@ -228,7 +215,7 @@ test('T22: room report freezes room, stores evidence_messages and attachment, an
         ->and($report->evidence_messages[0]['ciphertext_sha256'])->toBe($sha);
 
     // Moderator sees the report and decrypted evidence_messages in /admin/laporan
-    $moderator = createSafetyModerator('tim_aduan', ['reports']);
+    $moderator = User::factory()->moderator()->create();
     $this->actingAs($moderator, 'admin')
         ->get(route('admin.reports'))
         ->assertOk()
@@ -422,21 +409,20 @@ test('evidence endpoint enforces dual-guard authorization and streams with priva
     expect($reporterResp->headers->get('Cache-Control'))->toContain('private')
         ->and($reporterResp->headers->get('Cache-Control'))->toContain('no-store');
 
-    // Moderator without reports permission -> 403
+    // The admin guard alone does not confer moderator access.
     auth()->guard('web')->logout();
-    $kycOnlyMod = createSafetyModerator('reviewer_kyc', ['kyc_view']);
-    $this->actingAs($kycOnlyMod, 'admin')
+    $this->actingAs($otherUser, 'admin')
         ->get(route('brandykeun.reports.evidence', $report))
         ->assertForbidden();
 
     // Sanctioned moderator with reports permission -> 403
-    $sanctionedMod = createSafetyModerator('tim_aduan', ['reports'], ['is_blocked' => true]);
+    $sanctionedMod = User::factory()->moderator()->create(['is_blocked' => true]);
     $this->actingAs($sanctionedMod, 'admin')
         ->get(route('brandykeun.reports.evidence', $report))
         ->assertForbidden();
 
     // Active moderator with reports permission -> 200
-    $validMod = createSafetyModerator('tim_aduan', ['reports']);
+    $validMod = User::factory()->moderator()->create();
     $modResp = $this->actingAs($validMod, 'admin')
         ->get(route('brandykeun.reports.evidence', $report))
         ->assertOk();

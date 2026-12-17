@@ -522,6 +522,7 @@ export default function AdminKyc({
                                 Persetujuan hanya berlaku untuk pengujian.
                             </Card>
                         ) : (
+                        <>
                         <div className="grid grid-cols-2 gap-5">
                             <Card className="p-5">
                                 <div className="flex items-center justify-between gap-3">

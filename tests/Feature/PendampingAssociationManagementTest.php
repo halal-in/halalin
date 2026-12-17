@@ -43,7 +43,7 @@ test('the management shell requires authentication, email confirmation and ordin
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->unverified()->create())->get($url)
         ->assertRedirect(route('verification.notice'));
-    $this->actingAs(User::factory()->create(['is_blocked' => true]))->get($url)->assertForbidden();
+    $this->actingAs(User::factory()->create(['is_blocked' => true]))->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create(['date_of_birth' => '2020-01-01']))->get($url)->assertForbidden();
     $otherRole = Role::query()->create(['name' => 'association_test_role']);
     $this->actingAs(User::factory()->create(['role_id' => $otherRole->id]))->get($url)->assertForbidden();
@@ -113,7 +113,7 @@ test('management is authenticated and only a current party can terminate an assi
     $this->deleteJson($url)->assertUnauthorized();
 
     $other = User::factory()->create();
-    $this->actingAs($other)->deleteJson($url)->assertConflict();
+    $this->actingAs($other)->withHeader('X-Account-Context', (string) $other->id)->deleteJson($url)->assertConflict();
     $this->deleteJson(route('pendamping.association.destroy', $this->assignment->id + 1))
         ->assertConflict()->assertJsonPath('message', 'This assignment is no longer current for this account.');
     $this->assertModelExists($this->assignment);
@@ -122,11 +122,11 @@ test('management is authenticated and only a current party can terminate an assi
 test('live termination is disabled by default for both parties', function () {
     expect(config('pendamping.termination_enabled'))->toBeFalse();
     $url = route('pendamping.association.destroy', $this->assignment->id);
-    $this->actingAs($this->participant)->deleteJson($url)
+    $this->actingAs($this->participant)->withHeader('X-Account-Context', (string) $this->participant->id)->deleteJson($url)
         ->assertServiceUnavailable()->assertJsonPath('message', 'Association termination is currently unavailable.');
     $this->pendamping->forceFill(['email_verified_at' => null])->save();
     $this->actingAs($this->pendamping)->getJson(route('pendamping.association.assignments'))->assertForbidden();
-    $this->deleteJson($url)->assertServiceUnavailable();
+    $this->withHeader('X-Account-Context', (string) $this->pendamping->id)->deleteJson($url)->assertServiceUnavailable();
     $this->assertModelExists($this->assignment);
 });
 
@@ -141,7 +141,7 @@ test('participant termination releases capacity and invalidates the outstanding 
         ->assertCreated()->json('code');
 
     $url = route('pendamping.association.destroy', $this->assignment->id);
-    $this->deleteJson($url)->assertNoContent();
+    $this->withHeader('X-Account-Context', (string) $this->participant->id)->deleteJson($url)->assertNoContent();
     $this->deleteJson($url)->assertConflict();
     $this->getJson(route('pendamping.association.show'))->assertExactJson(['association' => null]);
     $this->getJson(route('pendamping.invitation.show'))->assertJsonPath('status', 'none');
@@ -162,7 +162,7 @@ test('the pendamping can withdraw while the participant retains a replacement in
     $invitation = $this->participant->pendampingInvitation()->sole()->getAttributes();
 
     $this->actingAs($this->pendamping)
-        ->deleteJson(route('pendamping.association.destroy', $this->assignment->id))->assertNoContent();
+        ->withHeader('X-Account-Context', (string) $this->pendamping->id)->deleteJson(route('pendamping.association.destroy', $this->assignment->id))->assertNoContent();
     $this->assertModelMissing($this->assignment);
     expect($this->participant->pendampingInvitation()->sole()->getAttributes())->toBe($invitation);
     $this->getJson(route('pendamping.association.assignments'))
@@ -170,10 +170,10 @@ test('the pendamping can withdraw while the participant retains a replacement in
     $this->actingAs($replacement)->postJson(route('pendamping.invitation.accept'), ['code' => $code])->assertCreated();
 });
 
-test('current parties can relinquish an assignment after account eligibility is lost', function (string $party) {
+test('current parties can relinquish an assignment after email confirmation is lost', function (string $party) {
     config(['pendamping.termination_enabled' => true]);
     $account = $party === 'participant' ? $this->participant : $this->pendamping;
-    $account->forceFill(['email_verified_at' => null, 'is_blocked' => true, 'is_verified' => false])->save();
+    $account->forceFill(['email_verified_at' => null, 'is_verified' => false])->save();
 
     $route = $party === 'participant' ? 'show' : 'assignments';
     $entry = $party === 'participant' ? 'association' : 'assignments.0';
@@ -182,7 +182,7 @@ test('current parties can relinquish an assignment after account eligibility is 
         ->assertOk()->assertJsonPath("$entry.$name", null)->assertJsonPath("$entry.assignment_id", $this->assignment->id)
         ->json("$entry.assignment_id");
 
-    $this->deleteJson(route('pendamping.association.destroy', $id))->assertNoContent();
+    $this->withHeader('X-Account-Context', (string) $account->id)->deleteJson(route('pendamping.association.destroy', $id))->assertNoContent();
     $this->assertModelMissing($this->assignment);
     $this->getJson(route('pendamping.association.'.$route))->assertForbidden();
 })->with(['participant', 'pendamping']);
@@ -201,8 +201,8 @@ test('a stale termination preserves a replacement assignment and the newer invit
     $nextInvitation = $this->participant->pendampingInvitation()->sole()->getAttributes();
 
     $url = route('pendamping.association.destroy', $this->assignment->id);
-    $this->deleteJson($url)->assertConflict();
-    $this->actingAs($this->pendamping)->deleteJson($url)->assertConflict();
+    $this->withHeader('X-Account-Context', (string) $this->participant->id)->deleteJson($url)->assertConflict();
+    $this->actingAs($this->pendamping)->withHeader('X-Account-Context', (string) $this->pendamping->id)->deleteJson($url)->assertConflict();
     expect($this->participant->pendampingAssociation()->sole()->id)->toBe($current->id)
         ->and($this->participant->pendampingInvitation()->sole()->getAttributes())->toBe($nextInvitation);
 });
@@ -214,7 +214,7 @@ test('participant termination rolls back if the invitation cannot be cleared', f
     $invitation = $this->participant->pendampingInvitation()->sole();
     DB::unprepared("CREATE TRIGGER reject_test_invitation_cleanup BEFORE DELETE ON pendamping_invitations BEGIN SELECT RAISE(ABORT, 'test failure'); END");
 
-    $this->deleteJson(route('pendamping.association.destroy', $this->assignment->id))
+    $this->withHeader('X-Account-Context', (string) $this->participant->id)->deleteJson(route('pendamping.association.destroy', $this->assignment->id))
         ->assertServiceUnavailable()->assertDontSee('test failure');
     $this->assertModelExists($this->assignment);
     $this->assertModelExists($invitation);
@@ -244,6 +244,26 @@ test('an accepted association grants no guardian portal access and termination p
     $this->actingAs($this->pendamping)->get(route('guardian.portal'))
         ->assertInertia(fn (Assert $page) => $page->where('interests', []));
     $this->getJson(route('pendamping.association.assignments'))->assertDontSee('Existing case message');
-    $this->deleteJson(route('pendamping.association.destroy', $this->assignment->id))->assertNoContent();
+    $this->withHeader('X-Account-Context', (string) $this->pendamping->id)->deleteJson(route('pendamping.association.destroy', $this->assignment->id))->assertNoContent();
     expect($caseRows())->toEqual($before);
+});
+
+test('a missing or switched account cannot terminate even when both accounts are parties', function () {
+    config(['pendamping.termination_enabled' => true]);
+    $url = route('pendamping.association.destroy', $this->assignment->id);
+    $this->actingAs($this->pendamping)->deleteJson($url)->assertConflict();
+    $this->deleteJson($url, [], ['X-Account-Context' => (string) $this->participant->id])
+        ->assertConflict()->assertJsonPath('code', 'account_context_changed');
+    $this->assertModelExists($this->assignment);
+});
+
+test('sanctioned parties cannot use termination to bypass account lockout', function () {
+    config(['pendamping.termination_enabled' => true]);
+    $this->participant->update(['is_blocked' => true]);
+    $this->actingAs($this->participant)
+        ->withHeader('X-Account-Context', (string) $this->participant->id)
+        ->deleteJson(route('pendamping.association.destroy', $this->assignment->id))
+        ->assertRedirect(route('login'));
+    $this->assertGuest();
+    $this->assertModelExists($this->assignment);
 });
