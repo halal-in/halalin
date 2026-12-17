@@ -212,7 +212,9 @@ export default function GuardianPortal() {
                     mode={viewMode}
                     guardianName={auth.user.name}
                     stage={activeInterest?.current_stage}
+                    interest={activeInterest}
                     onBack={() => setViewMode('overview')}
+                    onOpenApprovals={() => setViewMode('approvals')}
                 />
 
                 {!activeInterest ? (
