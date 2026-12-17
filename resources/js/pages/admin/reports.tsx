@@ -772,11 +772,26 @@ export default function AdminReports({
                                             <Paperclip className="size-4" />
                                             Bukti Lampiran Pelapor
                                         </p>
-                                        <ImagePlaceholder
-                                            label="Tangkapan layar bukti"
-                                            hint="Pratinjau lampiran akan tampil setelah terhubung storage"
-                                            className="h-28"
-                                        />
+                                        {selected.attachmentUrl ? (
+                                            <a
+                                                href={selected.attachmentUrl}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="block overflow-hidden rounded-xl border border-slate-200 bg-white"
+                                            >
+                                                <img
+                                                    src={selected.attachmentUrl}
+                                                    alt="Bukti lampiran pelapor"
+                                                    className="max-h-56 w-full object-contain"
+                                                />
+                                            </a>
+                                        ) : (
+                                            <ImagePlaceholder
+                                                label="Tangkapan layar bukti"
+                                                hint="Pratinjau lampiran akan tampil setelah terhubung storage"
+                                                className="h-28"
+                                            />
+                                        )}
                                     </div>
                                 )}
                             </div>
