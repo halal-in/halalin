@@ -48,9 +48,24 @@ const associationStatus = {
     unavailable: 'Tidak tersedia',
 };
 
+export function testIdentityStep(status: string | null): Step | null {
+    if (!status) return null;
+
+    return {
+        title: 'Identitas uji',
+        status: status === 'approved' ? 'Simulasi disetujui'
+            : status === 'pending' ? 'Menunggu moderator'
+            : status === 'new' ? 'Belum diajukan' : 'Perlu pengajuan ulang',
+        complete: status === 'approved',
+        detail: 'Gunakan data simulasi di profil. Jangan unggah dokumen asli. Persetujuan uji tidak memberikan lencana KYC.',
+        action: { label: 'Buka identitas uji', href: editProfile.url() },
+    };
+}
+
 export function progressSteps(
     progress: AccountProgress,
     isVerified?: boolean,
+    testIdentity: string | null = null,
 ): Step[] {
     const account: Step[] = [
         {
@@ -82,11 +97,13 @@ export function progressSteps(
                 href: editProfile.url(),
             },
         },
-        {
+        testIdentityStep(testIdentity) ?? {
             title: 'Verifikasi identitas',
             status: isVerified ? 'Terverifikasi' : 'Belum verifikasi',
             complete: isVerified === true,
-            detail: isVerified
+            detail: !progress.emailConfirmed
+                ? 'Konfirmasi email sebelum memulai verifikasi.'
+                : isVerified
                 ? 'Identitas Anda telah terverifikasi dan lencana Terverifikasi aktif pada profil Zawjan.'
                 : progress.role === 'candidate'
                   ? 'Unggah KTP asli dan swafoto untuk mengaktifkan lencana Terverifikasi Zawjan (usia minimal 19 tahun).'

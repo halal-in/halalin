@@ -9,7 +9,9 @@ import type { Auth } from "@/types";
 
 export default function Onboarding({
     progress,
+    testIdentity,
 }: {
+    testIdentity: string | null;
     progress: AccountProgress;
 }) {
     const { auth } = usePage<{ auth: Auth }>().props;
@@ -29,7 +31,7 @@ export default function Onboarding({
 
                 <Card className="mt-6 gap-0 py-0">
                     <ul className="divide-y">
-                        {progressSteps(progress, isVerified).map((step) => (
+                        {progressSteps(progress, isVerified, testIdentity).map((step) => (
                             <li
                                 key={step.title}
                                 className="flex gap-3 p-4 sm:gap-4 sm:p-5"

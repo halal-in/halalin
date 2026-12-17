@@ -2,6 +2,7 @@
 
 use App\Models\KycVerification;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -28,6 +29,8 @@ test('a synthetic submission needs explicit moderator approval and never grants 
 
     expect($kyc->refresh()->approvedTestGender())->toBe('female')
         ->and($this->owner->refresh()->is_verified)->toBeFalse();
+    $this->actingAs($this->owner, 'web')->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('testIdentity', 'approved')->where('auth.user.is_verified', false));
     config(['team_testing.synthetic_identity' => false]);
     expect($kyc->approvedTestGender())->toBeNull();
 });
@@ -49,4 +52,37 @@ test('test identity requires current account, valid gender and saved profile', f
     $this->post(route('profile.test-identity'), ['test_gender' => 'male'])->assertSessionHasErrors('test_gender');
     $this->withHeader('X-Account-Context', '0')->post(route('profile.test-identity'), ['test_gender' => 'male'])->assertStatus(409);
     $this->assertDatabaseEmpty('kyc_verifications');
+});
+
+test('document routes cannot display or supersede a synthetic submission', function () {
+    Storage::fake('local')->put('synthetic', 'fixture');
+    $this->post(route('profile.test-identity'), ['test_gender' => 'female'])->assertSessionHasNoErrors();
+    $test = KycVerification::sole();
+    $this->get(route('onboarding'))->assertInertia(fn (Assert $page) => $page->where('testIdentity', 'pending'));
+    $this->get(route('brandykeun.kyc.show'))->assertRedirect(route('profile.edit'));
+    $this->post(route('brandykeun.kyc.store'))->assertForbidden();
+    $this->get(route('brandykeun.kyc.document', [$test, 'ktp']))->assertNotFound();
+    expect($test->refresh()->status)->toBe('pending');
+
+    config(['team_testing.synthetic_identity' => false]);
+    $this->get(route('brandykeun.kyc.show'))->assertInertia(fn (Assert $page) => $page->where('kyc', null));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('testIdentity', null));
+});
+
+test('document history takes precedence over a stray synthetic submission', function () {
+    $document = $this->owner->kycVerifications()->create([
+        'NIK' => '1234567890123456', 'ktp_url' => 'ktp', 'selfie_photo_url' => 'selfie', 'status' => 'pending',
+    ]);
+    $synthetic = $this->owner->kycVerifications()->create([
+        'test_gender' => 'male', 'NIK' => 'TEST123456789012', 'ktp_url' => 'synthetic',
+        'selfie_photo_url' => 'synthetic', 'status' => 'pending',
+    ]);
+    $this->get(route('brandykeun.kyc.show'))->assertInertia(fn (Assert $page) => $page->where('kyc.id', $document->id));
+    $this->get(route('profile.edit'))->assertInertia(fn (Assert $page) => $page->where('testIdentity', null));
+    $this->post(route('profile.test-identity'), ['test_gender' => 'female'])->assertForbidden();
+
+    $this->actingAs(User::factory()->moderator()->create(), 'admin')
+        ->post(route('admin.kyc.decide', $synthetic), ['decision' => 'approve', 'checklist' => ['age', 'test_gender']])
+        ->assertSessionHasErrors('decision');
+    expect($synthetic->refresh()->status)->toBe('pending');
 });

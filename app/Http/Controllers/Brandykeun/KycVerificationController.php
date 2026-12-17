@@ -26,13 +26,18 @@ class KycVerificationController extends Controller
         private readonly KycWatermarkService $watermark,
     ) {}
 
-    public function show(Request $request): Response
+    public function show(Request $request): Response|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
+        if ($this->usesTestIdentity($user)) {
+            return to_route('profile.edit');
+        }
+
         $kyc = KycVerification::query()
             ->where('user_id', $user->id)
+            ->whereNull('test_gender')
             ->latest('id')
             ->first();
 
@@ -63,8 +68,17 @@ class KycVerificationController extends Controller
         ]);
     }
 
+    private function usesTestIdentity(User $user): bool
+    {
+        return config('team_testing.synthetic_identity')
+            && $user->kycVerifications()->whereNotNull('test_gender')->exists()
+            && ! $user->kycVerifications()->whereNull('test_gender')->exists();
+    }
+
     public function store(Request $request): RedirectResponse
     {
+        abort_if($this->usesTestIdentity($request->user()), 403);
+
         $validated = $request->validate([
             'nik' => ['required', 'digits:16'],
             'ktp' => ['required', 'image', 'max:5120'],
@@ -138,12 +152,14 @@ class KycVerificationController extends Controller
         // Clear nik_hash on prior submissions from this user so legitimate re-uploads do not violate the unique index.
         KycVerification::query()
             ->where('user_id', $user->id)
+            ->whereNull('test_gender')
             ->whereNotNull('nik_hash')
             ->update(['nik_hash' => null]);
 
-        // Supersede any stale pending submission from this user so the admin queue never shows outdated dummy/old rows.
+        // Supersede only earlier pending document submissions.
         KycVerification::query()
             ->where('user_id', $user->id)
+            ->whereNull('test_gender')
             ->where('status', 'pending')
             ->update([
                 'status' => 'reupload',
@@ -211,6 +227,8 @@ class KycVerificationController extends Controller
 
     public function document(KycVerification $kyc, string $type): StreamedResponse
     {
+        abort_if($kyc->test_gender !== null, 404);
+
         /** @var User|null $webUser */
         $webUser = Auth::guard('web')->user();
 

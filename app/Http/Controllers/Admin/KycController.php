@@ -75,7 +75,7 @@ class KycController extends Controller
             $kyc->setRelation('user', $user);
             if ($kyc->test_gender !== null) {
                 abort_unless(config('team_testing.synthetic_identity'), 404);
-                if ($data['decision'] === 'approve' && (! $user->hasVerifiedEmail() || $user->isSanctioned()
+                if ($data['decision'] === 'approve' && ($user->testIdentityStatus() !== 'pending'
                     || ! $user->date_of_birth || (int) $user->age < (User::MINIMUM_AGES_BY_ROLE[$user->role?->name] ?? PHP_INT_MAX)
                     || $user->kycVerifications()->latest('id')->value('id') !== $kyc->id)) {
                     throw ValidationException::withMessages(['decision' => 'Pengajuan uji tidak lagi memenuhi syarat.']);
@@ -199,10 +199,10 @@ class KycController extends Controller
                 'detail' => $kyc->created_at->locale('id')->translatedFormat('d F Y'),
             ]])->concat($audit)->values()->all(),
             'note' => $kyc->review_note,
-            'ktpImageUrl' => $kyc->ktp_url && Storage::disk('local')->exists($kyc->ktp_url)
+            'ktpImageUrl' => $kyc->test_gender === null && $kyc->ktp_url && Storage::disk('local')->exists($kyc->ktp_url)
                 ? route('brandykeun.kyc.document', ['kyc' => $kyc->id, 'type' => 'ktp'])
                 : null,
-            'selfieImageUrl' => $kyc->selfie_photo_url && Storage::disk('local')->exists($kyc->selfie_photo_url)
+            'selfieImageUrl' => $kyc->test_gender === null && $kyc->selfie_photo_url && Storage::disk('local')->exists($kyc->selfie_photo_url)
                 ? route('brandykeun.kyc.document', ['kyc' => $kyc->id, 'type' => 'selfie'])
                 : null,
             'autoCheckNotes' => $kyc->auto_check_notes ?? [],

@@ -38,6 +38,7 @@ class HomeController extends Controller
         $canEditCv = $owner->hasVerifiedEmail() && EnsurePrivateCvAuthor::allows($owner);
 
         return PrivateInertiaPage::render($request, 'onboarding', [
+            'testIdentity' => $owner->testIdentityStatus(),
             'progress' => $this->progress($owner, $role, $canEditCv),
         ]);
     }
@@ -51,6 +52,7 @@ class HomeController extends Controller
         return PrivateInertiaPage::render($request, 'dashboard', [
             'canEditCv' => $canEditCv,
             'canRestrictCv' => ! $canEditCv && $visibility->canRestrictExisting($owner),
+            'testIdentity' => $owner->testIdentityStatus(),
             'progress' => $role === 'candidate' || $role === 'guardian' ? $this->progress($owner, $role, $canEditCv) : null,
         ]);
     }

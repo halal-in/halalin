@@ -217,6 +217,18 @@ class User extends Authenticatable implements MustVerifyEmail
      | Panel Moderator (see docs/database/2026-12-06-migration-panel-moderator.md)
      * ------------------------------------------------------------------ */
 
+    public function testIdentityStatus(): ?string
+    {
+        if (! config('team_testing.synthetic_identity') || ! $this->hasVerifiedEmail()
+            || $this->is_verified || $this->isSanctioned()
+            || ! isset(self::MINIMUM_AGES_BY_ROLE[$this->role?->name ?? ''])
+            || $this->kycVerifications()->whereNull('test_gender')->exists()) {
+            return null;
+        }
+
+        return $this->kycVerifications()->whereNotNull('test_gender')->latest('id')->value('status') ?? 'new';
+    }
+
     public function kycVerifications(): HasMany
     {
         return $this->hasMany(KycVerification::class, 'user_id');

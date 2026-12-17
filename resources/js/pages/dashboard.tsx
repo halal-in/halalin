@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VisibilitySettings } from "@/features/cv/visibility-settings";
-import { progressSteps } from "@/features/onboarding/progress";
+import { progressSteps, testIdentityStep } from "@/features/onboarding/progress";
 import type { AccountProgress } from "@/features/onboarding/progress";
 import { workspaceLinks } from "@/features/workspace-links";
 import { onboarding } from "@/routes";
@@ -22,15 +22,17 @@ import type { Auth } from "@/types";
 
 export default function Dashboard({
     progress,
+    testIdentity,
     canRestrictCv,
 }: {
+    testIdentity: string | null;
     progress: AccountProgress | null;
     canRestrictCv: boolean;
 }) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const isVerified = Boolean(auth.user?.is_verified);
     const roleName = auth.user?.role?.name ?? progress?.role ?? null;
-    const steps = progress ? progressSteps(progress, isVerified) : [];
+    const steps = progress ? progressSteps(progress, isVerified, testIdentity) : [];
 
     if (!progress) {
         return (
@@ -48,18 +50,20 @@ export default function Dashboard({
 
     const roleLabel = roleName === "guardian" ? "Pendamping" : "Peserta";
 
+    const simulation = testIdentityStep(testIdentity);
+    const identityUrl = simulation?.action?.href ?? "/verifikasi";
     const securityCards = [
         {
-            title: "Verifikasi Identitas (KYC)",
-            href: "/verifikasi",
+            title: simulation?.title ?? "Verifikasi Identitas (KYC)",
+            href: identityUrl,
             icon: IdCard,
-            badge: isVerified ? "Terverifikasi" : "Perlu Verifikasi",
+            badge: simulation?.status ?? (isVerified ? "Terverifikasi" : "Perlu Verifikasi"),
             badgeTone: isVerified
                 ? "bg-[#E8F5EE] text-[#137547] border-[#137547]/25"
                 : "bg-[#FEF3C7] text-[#92400E] border-amber-200",
-            description:
+            description: simulation?.detail ??
                 "Pra-pemeriksaan AI biometrik & OCR e-KTP lokal serta perlindungan watermark otomatis.",
-            cta: isVerified ? "Lihat Status KYC" : "Verifikasi Sekarang",
+            cta: simulation?.action?.label ?? (isVerified ? "Lihat Status KYC" : "Verifikasi Sekarang"),
         },
         {
             title: "Privasi & Kontrol Foto",
@@ -108,7 +112,7 @@ export default function Dashboard({
                     </div>
 
                     <Link
-                        href="/verifikasi"
+                        href={identityUrl}
                         className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition hover:opacity-90 ${
                             isVerified
                                 ? "border-[#137547]/25 bg-[#E8F5EE] text-[#137547]"
@@ -123,7 +127,7 @@ export default function Dashboard({
                         ) : (
                             <>
                                 <AlertTriangle className="h-4 w-4" />
-                                Belum Verifikasi KYC
+                                {simulation?.status ?? "Belum Verifikasi KYC"}
                             </>
                         )}
                     </Link>
@@ -142,7 +146,7 @@ export default function Dashboard({
                                 Langkah memulai
                             </h2>
                             <p className="mt-2 max-w-xl text-white/85">
-                                {progress.role === "guardian"
+                                {simulation ? simulation.detail : progress.role === "guardian"
                                     ? "Periksa data akun, verifikasi identitas, dan status penugasan Pendamping Anda."
                                     : "Periksa data akun, selesaikan verifikasi KYC, siapkan CV pribadi, atau kelola undangan Pendamping."}
                             </p>

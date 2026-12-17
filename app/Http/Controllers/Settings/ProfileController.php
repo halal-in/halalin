@@ -45,19 +45,10 @@ class ProfileController extends Controller
 
         return PrivateInertiaPage::render($request, 'settings/profile', [
             'profile' => $profile,
-            'testIdentity' => $profile && $this->mayUseTestIdentity($user)
-                ? ($user->kycVerifications()->latest('id')->first()?->status ?? 'new')
-                : null,
+            'testIdentity' => $user->testIdentityStatus(),
             'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
         ]);
-    }
-
-    private function mayUseTestIdentity(User $user): bool
-    {
-        return config('team_testing.synthetic_identity') && ! $user->is_verified && ! $user->isSanctioned()
-            && isset(User::MINIMUM_AGES_BY_ROLE[$user->role?->name ?? ''])
-            && ! $user->kycVerifications()->whereNull('test_gender')->exists();
     }
 
     public function submitTestIdentity(Request $request): RedirectResponse
@@ -67,9 +58,9 @@ class ProfileController extends Controller
 
         DB::transaction(function () use ($request, $data) {
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($user->hasVerifiedEmail() && $this->mayUseTestIdentity($user), 403);
-            $latest = $user->kycVerifications()->latest('id')->first();
-            if ($latest && ! in_array($latest->status, ['rejected', 'reupload'], true)) {
+            $status = $user->testIdentityStatus();
+            abort_if($status === null, 403);
+            if (! in_array($status, ['new', 'rejected', 'reupload'], true)) {
                 throw ValidationException::withMessages(['test_gender' => 'Pengajuan sudah diproses.']);
             }
             if (! $user->date_of_birth || ! $user->phone_number || ! $user->location
