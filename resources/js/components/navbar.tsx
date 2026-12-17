@@ -3,6 +3,7 @@ import {
     Bell,
     ChevronDown,
     Handshake,
+    Home,
     Inbox,
     LayoutGrid,
     LogOut,
@@ -11,11 +12,13 @@ import {
     ShieldCheck,
     X,
 } from 'lucide-react';
-import { useState } from "react";
+import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { chat } from '@/routes';
+import { chat, dashboard, logout } from '@/routes';
 import { index as directory } from '@/routes/directory';
 import { portal } from '@/routes/guardian';
+import { index as pengajuan } from '@/routes/pengajuan';
+import { index as taaruf } from '@/routes/taaruf';
 
 export default function Navbar() {
     const { url } = usePage();
@@ -24,21 +27,23 @@ export default function Navbar() {
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     const navItems = [
-        ...(user?.role?.name === 'candidate'
-            ? [{ name: 'Direktori', href: directory().url, icon: LayoutGrid }]
-            : []),
+        {
+            name: 'Direktori',
+            href: directory().url,
+            icon: LayoutGrid,
+        },
         {
             name: 'Pengajuan',
-            href: '/pengajuan',
+            href: pengajuan().url,
             icon: Inbox,
         },
         {
             name: "Status Ta'aruf",
-            href: "/taaruf",
+            href: taaruf().url,
             icon: Handshake,
         },
         {
-            name: "Obrolan",
+            name: 'Obrolan',
             href: chat().url,
             icon: MessageSquareText,
         },
@@ -111,12 +116,23 @@ export default function Navbar() {
                             onClick={() => setMenuOpen((prev) => !prev)}
                             className="flex max-w-32.5 cursor-pointer items-center gap-1.5 truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#1E322B] transition-colors hover:bg-gray-100 sm:max-w-50 sm:text-sm"
                         >
-                            <span>{user?.name ?? 'Guest'}</span>
-                            <ChevronDown className="h-4 w-4 text-gray-500" />
+                            <span className="truncate">
+                                {user?.name ?? 'Guest'}
+                            </span>
+                            <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" />
                         </button>
 
                         {menuOpen && (
                             <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-gray-100 bg-white py-1.5 shadow-lg">
+                                <Link
+                                    href={dashboard().url}
+                                    onClick={() => setMenuOpen(false)}
+                                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-[#1E322B] transition-colors hover:bg-gray-50"
+                                >
+                                    <Home className="h-4 w-4 text-gray-500" />
+                                    Dasbor
+                                </Link>
+                                <div className="my-1 border-t border-gray-100" />
                                 <Link
                                     href="/verifikasi"
                                     onClick={() => setMenuOpen(false)}
@@ -141,8 +157,17 @@ export default function Navbar() {
                                 <div className="my-1 border-t border-gray-100" />
                                 <button
                                     type="button"
-                                    onClick={() => router.post("/logout")}
-                                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-rose-600 cursor-pointer transition-colors hover:bg-rose-50"
+                                    onClick={() =>
+                                        router.post(
+                                            logout().url,
+                                            {},
+                                            {
+                                                onBefore: () =>
+                                                    router.flushAll(),
+                                            },
+                                        )
+                                    }
+                                    className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
                                 >
                                     <LogOut className="h-4 w-4" />
                                     Keluar

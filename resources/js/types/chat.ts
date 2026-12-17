@@ -5,6 +5,7 @@ export interface Message {
     senderName: string;
     senderRole?: 'candidate' | 'guardian' | 'system';
     time: string;
+    createdAt?: string | null;
     content: string;
     isEncrypted?: boolean;
     iv?: string | null;

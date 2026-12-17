@@ -15,6 +15,9 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -56,4 +59,27 @@ return Application::configure(basePath: dirname(__DIR__))
                 || $request->routeIs('pendamping.association.*')
                 || $request->expectsJson(),
         );
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if (
+                $response->getStatusCode() === Response::HTTP_FORBIDDEN
+                && $request->isMethod('GET')
+                && ! $request->is('api/*')
+                && ! $request->routeIs('pendamping.invitation.*')
+                && ! $request->routeIs('pendamping.association.*')
+                && (! $request->expectsJson() || $request->header('X-Inertia'))
+            ) {
+                $message = $exception instanceof HttpExceptionInterface && $exception->getMessage() !== ''
+                    ? $exception->getMessage()
+                    : 'Akses ditolak untuk peran akun Anda.';
+
+                return Inertia::render('errors/forbidden', [
+                    'status' => Response::HTTP_FORBIDDEN,
+                    'message' => $message,
+                    'isGuardianPortal' => $request->is('guardian') || $request->is('guardian/*'),
+                    'currentRole' => $request->user()?->role?->name,
+                ])->toResponse($request)->setStatusCode(Response::HTTP_FORBIDDEN);
+            }
+
+            return $response;
+        });
     })->create();

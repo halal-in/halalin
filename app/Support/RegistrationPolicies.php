@@ -6,6 +6,19 @@ use Illuminate\Support\Facades\Config;
 
 class RegistrationPolicies
 {
+    public const PLACEHOLDER_VERSION = 'placeholder-0.1';
+
+    public const DOCUMENTS = [
+        'terms_of_service' => 'Ketentuan Layanan',
+        'privacy_policy' => 'Pemberitahuan Privasi',
+        'taaruf_acknowledgement' => 'Pernyataan Tujuan Ta’aruf',
+    ];
+
+    public static function placeholderPath(string $identifier): string
+    {
+        return resource_path('policies/'.self::PLACEHOLDER_VERSION.'/'.$identifier.'.md');
+    }
+
     public static function available(): bool
     {
         return self::configuredPolicies() !== null;
@@ -31,7 +44,24 @@ class RegistrationPolicies
         $configured = Config::array('registration.policies');
         $policies = [];
 
-        foreach (['terms_of_service', 'privacy_policy', 'taaruf_acknowledgement'] as $identifier) {
+        // A partially configured release must never mix approved and placeholder documents.
+        if ($configured === [] && Config::boolean('registration.use_placeholders')) {
+            foreach (array_keys(self::DOCUMENTS) as $identifier) {
+                if (! is_readable(self::placeholderPath($identifier))) {
+                    return null;
+                }
+
+                $policies[$identifier] = [
+                    'version' => self::PLACEHOLDER_VERSION,
+                    'url' => route('registration.policy', ['document' => $identifier], absolute: false),
+                    'status' => 'placeholder',
+                ];
+            }
+
+            return $policies;
+        }
+
+        foreach (array_keys(self::DOCUMENTS) as $identifier) {
             $policy = $configured[$identifier] ?? null;
             $version = $policy['version'] ?? null;
             $url = $policy['url'] ?? null;

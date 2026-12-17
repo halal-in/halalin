@@ -32,8 +32,8 @@ class HomeController extends Controller
     public function onboarding(Request $request): HttpResponse
     {
         $owner = $request->user();
-        $role = $owner->role?->name;
-        abort_unless($role === 'user' || $role === 'wali', 403);
+        $role = $owner->accountRole();
+        abort_unless($role === 'candidate' || $role === 'guardian', 403);
 
         $canEditCv = $owner->hasVerifiedEmail() && EnsurePrivateCvAuthor::allows($owner);
 
@@ -45,18 +45,18 @@ class HomeController extends Controller
     public function dashboard(Request $request, CvVisibilityPreferences $visibility): HttpResponse
     {
         $owner = $request->user();
-        $role = $owner->role?->name;
+        $role = $owner->accountRole();
         $canEditCv = EnsurePrivateCvAuthor::allows($owner);
 
         return PrivateInertiaPage::render($request, 'dashboard', [
             'canEditCv' => $canEditCv,
             'canRestrictCv' => ! $canEditCv && $visibility->canRestrictExisting($owner),
-            'progress' => $role === 'user' || $role === 'wali' ? $this->progress($owner, $role, $canEditCv) : null,
+            'progress' => $role === 'candidate' || $role === 'guardian' ? $this->progress($owner, $role, $canEditCv) : null,
         ]);
     }
 
     /**
-     * @param  'user'|'wali'  $role
+     * @param  'candidate'|'guardian'  $role
      * @return array<string, bool|int|string|null>
      */
     private function progress(User $owner, string $role, bool $canEditCv): array
@@ -75,7 +75,7 @@ class HomeController extends Controller
             'profileComplete' => $profileComplete,
         ];
 
-        if ($role === 'wali') {
+        if ($role === 'guardian') {
             return $account + [
                 'pendingAssignments' => $canManagePendamping ? $owner->pendampingAssignments()->count() : null,
             ];

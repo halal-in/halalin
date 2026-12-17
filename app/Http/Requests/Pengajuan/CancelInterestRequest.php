@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Pengajuan;
 
 use App\Models\Interest;
+use App\Rules\NoContactInfo;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -37,7 +38,17 @@ class CancelInterestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'end_reason' => ['nullable', 'string', 'max:500'],
+            'end_reason' => ['nullable', 'string', 'max:500', new NoContactInfo],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'end_reason' => 'alasan',
         ];
     }
 }

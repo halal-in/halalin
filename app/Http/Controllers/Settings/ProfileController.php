@@ -29,7 +29,7 @@ class ProfileController extends Controller
         $profile = null;
 
         if ($user->hasVerifiedEmail()) {
-            $role = $user->role?->name;
+            $role = $user->accountRole();
             $required = $user->requiredOnboardingProfileFields();
             $profile = [
                 'name' => $user->name,
@@ -38,7 +38,7 @@ class ProfileController extends Controller
                 'date_of_birth' => $user->date_of_birth?->toDateString(),
                 'phone_number' => $user->phone_number,
                 'location' => $user->location,
-                'required_fields' => $role === 'user' ? [...$required, 'gender'] : $required,
+                'required_fields' => $role === 'candidate' ? [...$required, 'gender'] : $required,
                 'can_edit_date_of_birth' => isset(User::MINIMUM_AGES_BY_ROLE[$role ?? '']) && ! $user->is_verified,
             ];
         }
@@ -91,7 +91,7 @@ class ProfileController extends Controller
             return;
         }
 
-        $minimumAge = User::MINIMUM_AGES_BY_ROLE[$user->role->name ?? ''] ?? null;
+        $minimumAge = User::MINIMUM_AGES_BY_ROLE[$user->accountRole() ?? ''] ?? null;
         if ($minimumAge === null) {
             throw ValidationException::withMessages(array_fill_keys(
                 array_keys($onboarding),

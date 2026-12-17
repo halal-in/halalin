@@ -99,8 +99,8 @@ export default function ChatPage() {
     // Listener WebSocket resmi @laravel/echo-react
     // Note: Jika room belum ada, subscribe ke channel dummy agar hook tetap dipanggil konsisten
     useEcho<{ message: Message }>(
-        room?.id ? `chat.room.${room.id}` : "chat.room.0",
-        ".MessageSent",
+        room?.id ? `chat.room.${room.id}` : 'chat.room.0',
+        '.MessageSent',
         (e) => {
             if (!room?.id) return;
 
@@ -131,6 +131,7 @@ export default function ChatPage() {
                             senderName: isMe ? "Anda" : incoming.senderName,
                             senderRole: incoming.senderRole,
                             time: incoming.time,
+                            createdAt: incoming.createdAt,
                             content: decrypted.plaintext,
                             isEncrypted: incoming.isEncrypted,
                             iv: incoming.iv,
@@ -164,16 +165,17 @@ export default function ChatPage() {
         if (!room.canSendMessage || isSending) return;
 
         const now = new Date();
-        const formattedTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const formattedTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         const tempId = Date.now();
 
         setMessages((prev) => [
             ...prev,
             {
                 id: tempId,
-                sender: "me",
-                senderName: "Anda",
+                sender: 'me',
+                senderName: 'Anda',
                 time: formattedTime,
+                createdAt: now.toISOString(),
                 content,
             },
         ]);

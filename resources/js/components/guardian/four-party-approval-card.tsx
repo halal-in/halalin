@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { CheckCircle2, Clock, Lock } from 'lucide-react';
 import { useState } from 'react';
-import { approve } from '@/routes/guardian/interests';
+import { approve, pause } from '@/routes/guardian/interests';
 import type {
     ApprovalPartyStatus,
     GuardianInterestItem,
@@ -166,7 +166,10 @@ export function FourPartyApprovalCard({
                 </div>
 
                 {!interest.has_guardian_approved &&
-                interest.status !== 'BERHENTI' ? (
+                ((interest.current_stage === 1 &&
+                    interest.status === 'JEDA') ||
+                    (interest.current_stage === 4 &&
+                        interest.status === 'LANJUT')) ? (
                     <div className="space-y-3 pt-1">
                         <p className="text-xs leading-relaxed text-gray-500">
                             Persetujuan Anda diperlukan untuk melanjutkan
@@ -178,7 +181,7 @@ export function FourPartyApprovalCard({
                             type="button"
                             disabled={submitting}
                             onClick={handleApprove}
-                            className="w-full rounded-xl bg-[#125B44] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50"
+                            className="w-full cursor-pointer rounded-xl bg-[#125B44] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50"
                         >
                             {submitting
                                 ? 'Menyimpan...'
@@ -192,7 +195,7 @@ export function FourPartyApprovalCard({
                                 type="button"
                                 disabled={submitting}
                                 onClick={handlePause}
-                                className="text-xs font-semibold text-[#125B44] hover:underline disabled:opacity-50"
+                                className="cursor-pointer text-xs font-semibold text-[#125B44] hover:underline disabled:opacity-50"
                             >
                                 Minta waktu musyawarah keluarga
                             </button>
@@ -202,7 +205,9 @@ export function FourPartyApprovalCard({
                     <div className="rounded-2xl border border-border bg-white p-5 text-xs text-gray-600">
                         {interest.status === 'BERHENTI'
                             ? 'Sesi ta’aruf ini telah dihentikan.'
-                            : 'Restu Anda sebagai Wali telah tercatat.'}
+                            : interest.has_guardian_approved
+                              ? 'Restu Anda sebagai Wali telah tercatat.'
+                              : 'Sesi sedang dijeda. Lanjutkan sesi terlebih dahulu untuk memberikan persetujuan.'}
                     </div>
                 )}
             </div>

@@ -3,9 +3,8 @@ export type ChatRoomStatus = 'locked' | 'unlocked' | 'blocked';
 export type SenderRole = 'candidate' | 'guardian' | 'system';
 
 export interface GuardianParticipant {
-    id: number;
+    id: number | null;
     name: string;
-    email?: string;
     age: string | null;
     location: string | null;
 }
@@ -55,7 +54,12 @@ export interface GuardianInterestItem {
     ward: GuardianParticipant;
     counterpart: GuardianParticipant;
     approvals: FourPartyApprovals;
+    chat_approvals: {
+        sender_guardian: boolean;
+        receiver_guardian: boolean;
+    };
     has_guardian_approved: boolean;
+    has_guardian_chat_approved: boolean;
     chat_room: GuardianChatRoom | null;
 }
 

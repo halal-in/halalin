@@ -12,12 +12,12 @@ type CommonProgress = {
 export type AccountProgress = CommonProgress &
     (
         | {
-              role: 'user';
+              role: 'candidate';
               privateCv: 'not_started' | 'saved' | 'unavailable';
               invitation: 'none' | 'outstanding' | 'expired' | 'unavailable';
               association: 'none' | 'pending_eligibility' | 'unavailable';
           }
-        | { role: 'wali'; pendingAssignments: number | null }
+        | { role: 'guardian'; pendingAssignments: number | null }
     );
 
 type Step = {
@@ -87,7 +87,7 @@ export function progressSteps(
             complete: isVerified === true,
             detail: isVerified
                 ? 'Identitas Anda telah terverifikasi dan lencana Terverifikasi aktif pada profil Zawjan.'
-                : progress.role === 'user'
+                : progress.role === 'candidate'
                   ? 'Unggah KTP asli dan swafoto untuk mengaktifkan lencana Terverifikasi Zawjan (usia minimal 19 tahun).'
                   : 'Unggah KTP asli dan swafoto untuk verifikasi identitas Pendamping (usia minimal 18 tahun).',
             action: {
@@ -99,7 +99,7 @@ export function progressSteps(
         },
     ];
 
-    if (progress.role === 'wali') {
+    if (progress.role === 'guardian') {
         const count = progress.pendingAssignments;
         return [
             ...account,

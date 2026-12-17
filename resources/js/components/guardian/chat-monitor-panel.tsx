@@ -25,6 +25,7 @@ export function ChatMonitorPanel({
     const scrollRef = useRef<HTMLDivElement>(null);
     const [body, setBody] = useState('');
     const [processing, setProcessing] = useState(false);
+    const [bodyError, setBodyError] = useState<string | null>(null);
 
     const isRoomUnlocked =
         interest.status === 'LANJUT' &&
@@ -42,6 +43,7 @@ export function ChatMonitorPanel({
         if (!interest.chat_room || !trimmed || processing) return;
 
         setProcessing(true);
+        setBodyError(null);
 
         let payload: {
             body: string;
@@ -72,7 +74,11 @@ export function ChatMonitorPanel({
 
         router.post(guidance(interest.chat_room.id).url, payload, {
             preserveScroll: true,
-            onSuccess: () => setBody(''),
+            onSuccess: () => {
+                setBody('');
+                setBodyError(null);
+            },
+            onError: (errors) => setBodyError(errors.body ?? null),
             onFinish: () => setProcessing(false),
         });
     };
@@ -138,33 +144,49 @@ export function ChatMonitorPanel({
                         Belum ada pesan dalam ruang obrolan ini.
                     </div>
                 ) : (
-                    messages.map((msg) => (
-                        <div
-                            key={msg.id}
-                            className={`flex flex-col rounded-2xl px-5 py-3.5 text-sm ${
-                                msg.is_guardian
-                                    ? 'border border-[#D8E5DC] bg-[#EAF1EC] text-[#1E322B]'
-                                    : 'bg-[#F8F9F5] text-[#1E322B]'
-                            }`}
-                        >
-                            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-gray-500">
-                                <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-[#1E322B]">
-                                        {msg.sender_name}
-                                    </span>
-                                    {msg.is_guardian && (
-                                        <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#125B44]">
-                                            Wali
+                    messages.map((msg) =>
+                        msg.sender_role === 'system' ? (
+                            <div
+                                key={msg.id}
+                                className="flex justify-center py-1"
+                            >
+                                <div className="rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-4 py-2 text-center text-xs text-gray-600">
+                                    <span>{msg.body}</span>
+                                    {msg.created_at && (
+                                        <span className="ml-2 text-[11px] text-gray-400">
+                                            {msg.created_at}
                                         </span>
                                     )}
                                 </div>
-                                <span>{msg.created_at}</span>
                             </div>
-                            <p className="leading-relaxed whitespace-pre-wrap">
-                                {msg.body}
-                            </p>
-                        </div>
-                    ))
+                        ) : (
+                            <div
+                                key={msg.id}
+                                className={`flex flex-col rounded-2xl px-5 py-3.5 text-sm ${
+                                    msg.is_guardian
+                                        ? 'border border-[#D8E5DC] bg-[#EAF1EC] text-[#1E322B]'
+                                        : 'bg-[#F8F9F5] text-[#1E322B]'
+                                }`}
+                            >
+                                <div className="mb-1 flex items-center justify-between gap-2 text-xs text-gray-500">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-semibold text-[#1E322B]">
+                                            {msg.sender_name}
+                                        </span>
+                                        {msg.is_guardian && (
+                                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#125B44]">
+                                                Wali
+                                            </span>
+                                        )}
+                                    </div>
+                                    <span>{msg.created_at}</span>
+                                </div>
+                                <p className="leading-relaxed whitespace-pre-wrap">
+                                    {msg.body}
+                                </p>
+                            </div>
+                        ),
+                    )
                 )}
             </div>
 
@@ -172,23 +194,32 @@ export function ChatMonitorPanel({
             {isRoomUnlocked && (
                 <form
                     onSubmit={handleSendGuidance}
-                    className="flex items-center gap-2 border-t border-[#E1E7DF] bg-[#F8F9F5] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4"
+                    className="border-t border-[#E1E7DF] bg-[#F8F9F5] px-4 py-3 sm:px-6 sm:py-4"
                 >
-                    <input
-                        type="text"
-                        placeholder="Kirim arahan atau nasihat wali..."
-                        value={body}
-                        onChange={(e) => setBody(e.target.value)}
-                        className="min-w-0 flex-1 rounded-xl border border-[#E1E7DF] bg-white px-3.5 py-2.5 text-sm text-[#1E322B] placeholder:text-gray-400 focus:border-[#125B44] focus:outline-none sm:px-4"
-                    />
-                    <button
-                        type="submit"
-                        disabled={processing || !body.trim()}
-                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#125B44] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50 sm:px-4"
-                    >
-                        <SendHorizontal className="h-4 w-4" />
-                        <span className="hidden sm:inline">Kirim arahan</span>
-                    </button>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                        <input
+                            type="text"
+                            placeholder="Kirim arahan atau nasihat wali..."
+                            value={body}
+                            onChange={(e) => setBody(e.target.value)}
+                            className="min-w-0 flex-1 rounded-xl border border-[#E1E7DF] bg-white px-3.5 py-2.5 text-sm text-[#1E322B] placeholder:text-gray-400 focus:border-[#125B44] focus:outline-none sm:px-4"
+                        />
+                        <button
+                            type="submit"
+                            disabled={processing || !body.trim()}
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#125B44] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50 sm:px-4"
+                        >
+                            <SendHorizontal className="h-4 w-4" />
+                            <span className="hidden sm:inline">
+                                Kirim arahan
+                            </span>
+                        </button>
+                    </div>
+                    {bodyError && (
+                        <p className="mt-2 text-xs text-[#8C3B2B]">
+                            {bodyError}
+                        </p>
+                    )}
                 </form>
             )}
         </div>

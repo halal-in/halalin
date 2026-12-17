@@ -1,8 +1,15 @@
 import { router } from '@inertiajs/react';
-import { ArrowUpRight, ChevronRight, Eye, HeartHandshake } from 'lucide-react';
+import {
+    ArrowUpRight,
+    ChevronRight,
+    Eye,
+    HeartHandshake,
+    PauseCircle,
+    PlayCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { GuardianControlCard } from '@/components/guardian/guardian-control-card';
-import { advanceStage } from '@/routes/guardian/interests';
+import { advanceStage, pause } from '@/routes/guardian/interests';
 import type { GuardianInterestItem } from '@/types/guardian';
 
 interface DecisionPanelProps {
@@ -17,6 +24,7 @@ export function DecisionPanel({
     onOpenTranscript,
 }: DecisionPanelProps) {
     const [advancing, setAdvancing] = useState(false);
+    const [togglingPause, setTogglingPause] = useState(false);
 
     const approvedCount = [
         interest.approvals.sender.approved,
@@ -34,8 +42,16 @@ export function DecisionPanel({
         interest.status === 'LANJUT' &&
         (interest.current_stage === 2 || interest.current_stage === 3);
 
+    const waitingOtherGuardianForStage3 =
+        interest.current_stage === 2 && interest.has_guardian_chat_approved;
+
+    const canTogglePause =
+        interest.status !== 'BERHENTI' && interest.current_stage >= 2;
+
     const handleAdvanceStage = () => {
-        if (!canAdvanceStage || advancing) return;
+        if (!canAdvanceStage || waitingOtherGuardianForStage3 || advancing) {
+            return;
+        }
 
         setAdvancing(true);
         router.post(
@@ -44,6 +60,20 @@ export function DecisionPanel({
             {
                 preserveScroll: true,
                 onFinish: () => setAdvancing(false),
+            },
+        );
+    };
+
+    const handleTogglePause = () => {
+        if (!canTogglePause || togglingPause) return;
+
+        setTogglingPause(true);
+        router.post(
+            pause(interest.id).url,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setTogglingPause(false),
             },
         );
     };
@@ -102,18 +132,51 @@ export function DecisionPanel({
                 {canAdvanceStage && (
                     <button
                         type="button"
-                        disabled={advancing}
+                        disabled={advancing || waitingOtherGuardianForStage3}
                         onClick={handleAdvanceStage}
-                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#125B44] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50 cursor-pointer"
+                        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#125B44] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span>
                             {advancing
                                 ? 'Memproses...'
-                                : interest.current_stage === 2
-                                  ? 'Buka ruang ta’aruf calon (Tahap 3)'
-                                  : 'Ajukan lanjut ke khithbah (Tahap 4)'}
+                                : waitingOtherGuardianForStage3
+                                  ? 'Menunggu persetujuan wali lainnya'
+                                  : interest.current_stage === 2
+                                    ? 'Setujui buka ruang ta’aruf (Tahap 3)'
+                                    : 'Ajukan lanjut ke khithbah (Tahap 4)'}
                         </span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
+                        {!waitingOtherGuardianForStage3 && (
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                        )}
+                    </button>
+                )}
+
+                {canTogglePause && (
+                    <button
+                        type="button"
+                        disabled={togglingPause}
+                        onClick={handleTogglePause}
+                        className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-[#F8F9F5] px-4 py-2.5 text-xs font-semibold text-[#1E322B] transition-colors hover:bg-[#EAF1EC] disabled:opacity-50"
+                    >
+                        {interest.status === 'JEDA' ? (
+                            <>
+                                <PlayCircle className="h-3.5 w-3.5 text-[#125B44]" />
+                                <span>
+                                    {togglingPause
+                                        ? 'Memproses...'
+                                        : 'Lanjutkan sesi ta’aruf'}
+                                </span>
+                            </>
+                        ) : (
+                            <>
+                                <PauseCircle className="h-3.5 w-3.5 text-[#9A6B2F]" />
+                                <span>
+                                    {togglingPause
+                                        ? 'Memproses...'
+                                        : 'Jeda sementara untuk musyawarah'}
+                                </span>
+                            </>
+                        )}
                     </button>
                 )}
             </div>

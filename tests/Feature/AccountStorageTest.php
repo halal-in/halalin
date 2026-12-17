@@ -7,15 +7,29 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('public roles are provisioned once without demo accounts', function () {
-    expect(Role::query()->orderBy('name')->pluck('name')->all())->toBe(['user', 'wali'])
+    expect(Role::query()->orderBy('name')->pluck('name')->all())->toBe(['candidate', 'guardian', 'user', 'wali'])
         ->and(User::query()->count())->toBe(0);
 
-    expect(fn () => Role::query()->create(['name' => 'user']))
+    expect(fn () => Role::query()->create(['name' => 'candidate']))
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
+test('provisioning preserves existing role IDs and legacy account access', function () {
+    $roles = Role::query()->pluck('id', 'name');
+    $participant = User::factory()->create(['role_id' => $roles['user']]);
+    $pendamping = User::factory()->create(['role_id' => $roles['wali']]);
+
+    (require database_path('migrations/2026_12_16_000001_provision_public_account_roles.php'))->up();
+
+    expect(Role::query()->pluck('id', 'name')->all())->toEqual($roles->all())
+        ->and($participant->refresh()->role_id)->toBe($roles['user'])
+        ->and($participant->accountRole())->toBe('candidate')
+        ->and($pendamping->refresh()->role_id)->toBe($roles['wali'])
+        ->and($pendamping->accountRole())->toBe('guardian');
+});
+
 test('an account can persist before onboarding and defaults to KYC unverified', function () {
-    $waliRole = Role::query()->where('name', 'wali')->sole();
+    $waliRole = Role::query()->where('name', 'guardian')->sole();
 
     $user = User::query()->create([
         'role_id' => $waliRole->getKey(),
@@ -25,7 +39,7 @@ test('an account can persist before onboarding and defaults to KYC unverified', 
         'date_of_birth' => '2007-11-30',
     ])->refresh();
 
-    expect($user->role->name)->toBe('wali')
+    expect($user->role->name)->toBe('guardian')
         ->and($user->date_of_birth)->toBeInstanceOf(CarbonImmutable::class)
         ->and($user->date_of_birth->toDateString())->toBe('2007-11-30')
         ->and($user->getRawOriginal('age'))->toBeNull()

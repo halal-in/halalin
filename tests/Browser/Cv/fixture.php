@@ -149,7 +149,7 @@ if (PHP_SAPI === 'cli') {
         'owner' => [],
         'other' => ['location' => 'Kota Pemilik Kedua'],
         'unconfirmed' => ['email_verified_at' => null],
-        'wali' => ['role_id' => Role::query()->where('name', 'wali')->sole()->id],
+        'wali' => ['role_id' => Role::query()->where('name', 'guardian')->sole()->id],
         'blocked' => ['is_blocked' => true],
         'underage' => ['date_of_birth' => null, 'age' => '17'],
     ] as $key => $attributes) {

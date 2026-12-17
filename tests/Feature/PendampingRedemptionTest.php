@@ -27,8 +27,8 @@ function seedPendampingRedemption(User $participant, string $email): string
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00', 'UTC'));
-    $this->participant = User::factory()->create();
-    $this->waliRole = Role::query()->where('name', 'wali')->sole();
+    $this->participant = User::factory()->candidate()->create();
+    $this->waliRole = Role::query()->where('name', 'guardian')->sole();
     $this->recipient = User::factory()->create(['role_id' => $this->waliRole->id]);
     $this->code = seedPendampingRedemption($this->participant, $this->recipient->email);
 });
@@ -310,7 +310,7 @@ function pendampingRegistrationPayload(string $email, string $code): array
         'email' => strtoupper($email),
         'password' => 'password',
         'password_confirmation' => 'password',
-        'role' => 'user',
+        'role' => 'candidate',
         'date_of_birth' => '2008-12-01',
         'policies' => [
             'terms_of_service' => ['accepted' => true, 'version' => 'terms-v1'],
@@ -419,7 +419,7 @@ test('an email uniqueness conflict at the invited account insert has the same va
     $this->assertDatabaseEmpty('policy_consents');
 });
 
-test('invited registration uses Fortify and forces the wali role without consuming the invitation', function () {
+test('invited registration uses Fortify and forces the guardian role without consuming the invitation', function () {
     Notification::fake();
     $email = 'new-pendamping@example.test';
     $owner = User::factory()->create();

@@ -4,7 +4,7 @@ use App\Models\Role;
 use App\Models\User;
 
 beforeEach(function () {
-    expect(Role::query()->orderBy('name')->pluck('name')->all())->toBe(['user', 'wali'])
+    expect(Role::query()->orderBy('name')->pluck('name')->all())->toBe(['candidate', 'guardian', 'user', 'wali'])
         ->and(User::query()->count())->toBe(0);
 });
 
@@ -30,7 +30,7 @@ test('a default factory user uses the existing participant role and satisfies th
         ->and($user->hasVerifiedEmail())->toBeTrue()
         ->and($user->is_verified)->toBeFalse()
         ->and($user->is_blocked)->toBeFalse()
-        ->and(Role::query()->count())->toBe(2);
+        ->and(Role::query()->count())->toBe(4);
 });
 
 test('factory users share the provisioned role with independent email verification states', function () {
@@ -43,6 +43,6 @@ test('factory users share the provisioned role with independent email verificati
         ->and($unconfirmed->hasVerifiedEmail())->toBeFalse()
         ->and($unconfirmed->is_verified)->toBeFalse()
         ->and($unconfirmed->is_blocked)->toBeFalse()
-        ->and(Role::query()->count())->toBe(2)
+        ->and(Role::query()->count())->toBe(4)
         ->and(User::query()->count())->toBe(2);
 });

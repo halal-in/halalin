@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     $this->participant = User::factory()->create();
     $this->pendamping = User::factory()->create([
-        'role_id' => Role::query()->where('name', 'wali')->sole()->getKey(),
+        'role_id' => Role::query()->where('name', 'guardian')->sole()->getKey(),
     ]);
     $this->invitation = [
         'recipient_email_fingerprint' => str_repeat('a', 64),

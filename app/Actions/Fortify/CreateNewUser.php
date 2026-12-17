@@ -39,7 +39,6 @@ class CreateNewUser implements CreatesNewUsers
         $today = User::ageCalendarDate();
         $rules = [
             ...$this->profileRules(),
-            'role_id' => ['nullable', 'exists:roles,id'],
             'password' => $this->passwordRules(),
             'role' => ['required', 'string', Rule::in(array_keys(User::MINIMUM_AGES_BY_ROLE))],
             'date_of_birth' => $this->dateOfBirthRules($today),
@@ -47,7 +46,7 @@ class CreateNewUser implements CreatesNewUsers
         ];
 
         if ($invited) {
-            $input['role'] = 'wali';
+            $input['role'] = 'guardian';
             $rules['email'] = $this->emailFormatRules();
             $rules['invitation_code'] = PendampingInvitationCredentials::CODE_RULES;
         }

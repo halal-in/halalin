@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\CvPublication;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -24,7 +25,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             HalalinSeeder::class,
-            TaarufScenarioSeeder::class,
         ]);
 
         User::factory()->create([
@@ -40,5 +40,33 @@ class DatabaseSeeder extends Seeder
 
         // Panel Moderator: roles, permission matrix, demo moderators & data.
         $this->call(AdminPanelSeeder::class);
+
+        // Pastikan semua peserta terverifikasi dari seeder memiliki CV terpublikasi untuk direktori.
+        User::query()
+            ->participants()
+            ->whereNotNull('email_verified_at')
+            ->each(function (User $user): void {
+                CvPublication::firstOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'publication_version' => 1,
+                        'published_at' => now(),
+                        'snapshot' => [
+                            'profile' => [
+                                'displayName' => $user->name,
+                                'city' => $user->location ?? 'Jakarta',
+                            ],
+                            'answers' => [
+                                'education' => 'S1',
+                            ],
+                            'authorized_visibility' => [
+                                'displayName' => 'catalog',
+                                'city' => 'catalog',
+                                'education' => 'catalog',
+                            ],
+                        ],
+                    ]
+                );
+            });
     }
 }

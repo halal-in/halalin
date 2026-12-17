@@ -77,7 +77,7 @@ final class CvVisibilityPreferences
 
     private function isConfirmedParticipant(User $owner): bool
     {
-        return $owner->hasVerifiedEmail() && $owner->role?->name === 'user';
+        return $owner->hasVerifiedEmail() && $owner->accountRole() === 'candidate';
     }
 
     private function restrictionOnly(User $owner, ?CvPublication $publication): bool

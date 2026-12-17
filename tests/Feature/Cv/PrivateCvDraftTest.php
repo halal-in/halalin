@@ -29,7 +29,7 @@ test('unconfirmed participants cannot read or save a private CV draft', function
 
 test('a pendamping, blocked participant, or known underage participant cannot author a CV', function (string $account) {
     $attributes = match ($account) {
-        'pendamping' => ['role_id' => Role::query()->where('name', 'wali')->sole()->id],
+        'pendamping' => ['role_id' => Role::query()->where('name', 'guardian')->sole()->id],
         'blocked' => ['is_blocked' => true],
         'underage' => ['date_of_birth' => CarbonImmutable::today('Asia/Jakarta')->subYears(18)->toDateString()],
         'legacy underage' => ['date_of_birth' => null, 'age' => '17'],
@@ -310,7 +310,7 @@ test('an open editor cannot read or write with a different account session', fun
 });
 
 test('the dashboard omits the private editor entry for a confirmed ineligible account', function () {
-    $user = User::factory()->create(['role_id' => Role::query()->where('name', 'wali')->sole()->id]);
+    $user = User::factory()->create(['role_id' => Role::query()->where('name', 'guardian')->sole()->id]);
 
     $this->withoutVite()->actingAs($user)->get(route('dashboard'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('canEditCv', false));

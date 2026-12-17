@@ -21,7 +21,7 @@ class EnsurePrivateCvAuthor
 
     public static function allows(User $user): bool
     {
-        if ($user->role?->name !== 'user' || $user->is_blocked) {
+        if ($user->accountRole() !== 'candidate' || $user->is_blocked) {
             return false;
         }
 
@@ -34,6 +34,6 @@ class EnsurePrivateCvAuthor
             $age = ctype_digit($legacyAge) ? (int) $legacyAge : null;
         }
 
-        return $age === null || $age >= User::MINIMUM_AGES_BY_ROLE['user'];
+        return $age === null || $age >= User::MINIMUM_AGES_BY_ROLE['candidate'];
     }
 }

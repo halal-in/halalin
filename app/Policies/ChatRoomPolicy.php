@@ -6,14 +6,9 @@ use App\Models\ChatRoom;
 use App\Models\Guardian;
 use App\Models\User;
 use App\Models\UserBlock;
-use App\Services\Brandykeun\ActivePendampingResolver;
 
 class ChatRoomPolicy
 {
-    public function __construct(
-        private readonly ?ActivePendampingResolver $pendampingResolver = null,
-    ) {}
-
     /**
      * Determine whether the user can view any models.
      */
@@ -43,7 +38,7 @@ class ChatRoomPolicy
             return true;
         }
 
-        return $this->isGuardianOrPendamping($user->id, (int) $interest->sender_id, (int) $interest->receiver_id);
+        return Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
     }
 
     public function sendMessage(User $user, ChatRoom $room): bool
@@ -81,7 +76,7 @@ class ChatRoomPolicy
             $interest->receiver_id,
         ], true);
 
-        $isGuardian = $this->isGuardianOrPendamping($user->id, (int) $interest->sender_id, (int) $interest->receiver_id);
+        $isGuardian = Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
 
         // tahap 2: hanya kedua wali yang boleh mengirim chat
         if ($stage === 2) {
@@ -94,20 +89,6 @@ class ChatRoomPolicy
         }
 
         return false;
-    }
-
-    private function isGuardianOrPendamping(int $userId, int $senderId, int $receiverId): bool
-    {
-        if (Guardian::where('user_id', $userId)
-            ->whereIn('ward_user_id', [$senderId, $receiverId])
-            ->exists()) {
-            return true;
-        }
-
-        $resolver = $this->pendampingResolver ?? app(ActivePendampingResolver::class);
-
-        return $resolver->isActivePendampingOf($userId, $senderId)
-            || $resolver->isActivePendampingOf($userId, $receiverId);
     }
 
     /**

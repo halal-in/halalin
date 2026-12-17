@@ -172,7 +172,7 @@ export default function Dashboard({
                                 Langkah memulai
                             </h2>
                             <p className="mt-2 max-w-xl text-white/85">
-                                {progress.role === "wali"
+                                {progress.role === "guardian"
                                     ? "Periksa data akun, verifikasi identitas, dan status penugasan Pendamping Anda."
                                     : "Periksa data akun, selesaikan verifikasi KYC, siapkan CV pribadi, atau kelola undangan Pendamping."}
                             </p>

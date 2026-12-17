@@ -108,7 +108,7 @@ class MarinasiMigrationUpgradeTest extends TestCase
         $this->assertSame(1, (int) DB::table('migrations')->max('batch'));
 
         $owner = User::factory()->create(['location' => 'Bandung']);
-        $wali = User::factory()->create(['role_id' => Role::query()->where('name', 'wali')->sole()->id]);
+        $wali = User::factory()->create(['role_id' => Role::query()->where('name', 'guardian')->sole()->id]);
         $owner->policyConsents()->create([
             'policy_identifier' => 'terms_of_service', 'policy_version' => 'v1', 'accepted_at' => now(),
         ]);

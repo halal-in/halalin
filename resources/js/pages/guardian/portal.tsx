@@ -1,6 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useEcho } from '@laravel/echo-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChatMonitorPanel } from '@/components/guardian/chat-monitor-panel';
 import { DecisionPanel } from '@/components/guardian/decision-panel';
 import { FourPartyApprovalCard } from '@/components/guardian/four-party-approval-card';
@@ -33,6 +33,25 @@ interface BroadcastedMessage {
     ciphertextSha256?: string | null;
 }
 
+function RoomEchoListener({
+    roomId,
+    onMessage,
+}: {
+    roomId: number;
+    onMessage: (incoming: BroadcastedMessage) => void;
+}) {
+    useEcho<{ message: BroadcastedMessage }>(
+        `chat.room.${roomId}`,
+        '.MessageSent',
+        (e) => {
+            onMessage(e.message);
+        },
+        [roomId, onMessage],
+    );
+
+    return null;
+}
+
 export default function GuardianPortal() {
     const { interests, activeInterestId, auth } =
         usePage<GuardianPortalPageProps>().props;
@@ -47,7 +66,7 @@ export default function GuardianPortal() {
         interests[0] ??
         null;
 
-    const activeRoomId = activeInterest?.chat_room?.id;
+    const activeRoomId = activeInterest?.chat_room?.id ?? null;
     const rawMessages = activeInterest?.chat_room?.messages;
 
     const [messages, setMessages] = useState<GuardianMessageItem[]>(
@@ -56,11 +75,12 @@ export default function GuardianPortal() {
     const [e2eeReady, setE2eeReady] = useState(false);
 
     useEffect(() => {
-        if (!activeRoomId || !auth.user.id) {
+        if (activeRoomId === null || !auth.user.id) {
             setE2eeReady(false);
             return;
         }
 
+        const roomId = activeRoomId;
         let cancelled = false;
 
         async function initE2ee() {
@@ -70,7 +90,7 @@ export default function GuardianPortal() {
                 return;
             }
 
-            const roomKey = await ensureRoomKey(activeRoomId!, auth.user.id);
+            const roomKey = await ensureRoomKey(roomId, auth.user.id);
             if (!cancelled) {
                 setE2eeReady(roomKey.ready);
             }
@@ -88,11 +108,12 @@ export default function GuardianPortal() {
 
         async function decryptTranscript() {
             const list = rawMessages ?? [];
-            if (!activeRoomId || list.length === 0) {
+            if (activeRoomId === null || list.length === 0) {
                 if (!cancelled) setMessages(list);
                 return;
             }
 
+            const roomId = activeRoomId;
             const decrypted = await Promise.all(
                 list.map(async (msg) => {
                     if (!msg.isEncrypted) {
@@ -100,7 +121,7 @@ export default function GuardianPortal() {
                     }
 
                     const result = await decryptMessage(
-                        activeRoomId,
+                        roomId,
                         auth.user.id,
                         {
                             content: msg.body,
@@ -130,24 +151,19 @@ export default function GuardianPortal() {
         };
     }, [activeInterest?.id, rawMessages, activeRoomId, auth.user.id, e2eeReady]);
 
-    useEcho<{ message: BroadcastedMessage }>(
-        activeRoomId ? `chat.room.${activeRoomId}` : 'chat.room.0',
-        '.MessageSent',
-        (e) => {
-            if (!activeRoomId) return;
-
-            const incoming = e.message;
-
+    const handleIncomingMessage = useCallback(
+        (incoming: BroadcastedMessage) => {
             void (async () => {
-                const decrypted = incoming.isEncrypted
-                    ? await decryptMessage(activeRoomId, auth.user.id, {
-                          content: incoming.content,
-                          isEncrypted: incoming.isEncrypted,
-                          iv: incoming.iv,
-                          keyVersion: incoming.keyVersion,
-                          ciphertextSha256: incoming.ciphertextSha256,
-                      })
-                    : { plaintext: incoming.content, ok: true };
+                const decrypted =
+                    incoming.isEncrypted && activeRoomId !== null
+                        ? await decryptMessage(activeRoomId, auth.user.id, {
+                              content: incoming.content,
+                              isEncrypted: incoming.isEncrypted,
+                              iv: incoming.iv,
+                              keyVersion: incoming.keyVersion,
+                              ciphertextSha256: incoming.ciphertextSha256,
+                          })
+                        : { plaintext: incoming.content, ok: true };
 
                 setMessages((prev) => {
                     if (prev.some((m) => m.id === incoming.id)) {
@@ -183,6 +199,13 @@ export default function GuardianPortal() {
     return (
         <>
             <Head title="Portal Wali • Pengawasan" />
+
+            {activeRoomId !== null && (
+                <RoomEchoListener
+                    roomId={activeRoomId}
+                    onMessage={handleIncomingMessage}
+                />
+            )}
 
             <div className="mx-auto w-full max-w-6xl text-[#1E322B]">
                 <PortalHeader
