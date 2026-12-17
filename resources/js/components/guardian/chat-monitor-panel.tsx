@@ -1,6 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
-import { ExternalLink, Lock, SendHorizontal } from 'lucide-react';
-import { FormEvent, useEffect, useRef } from 'react';
+import { Link, router } from '@inertiajs/react';
+import { ExternalLink, Lock, SendHorizontal, ShieldCheck, Unlock } from 'lucide-react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { encryptMessage } from '@/lib/e2ee';
 import { chat } from '@/routes';
 import { guidance } from '@/routes/guardian/chat';
 import type {
@@ -11,16 +12,20 @@ import type {
 interface ChatMonitorPanelProps {
     interest: GuardianInterestItem;
     messages: GuardianMessageItem[];
+    e2eeReady?: boolean;
+    userId?: number;
 }
 
 export function ChatMonitorPanel({
     interest,
     messages,
+    e2eeReady = false,
+    userId,
 }: ChatMonitorPanelProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
-    const guidanceForm = useForm({
-        body: '',
-    });
+    const [body, setBody] = useState('');
+    const [processing, setProcessing] = useState(false);
+    const [bodyError, setBodyError] = useState<string | null>(null);
 
     const isRoomUnlocked =
         interest.status === 'LANJUT' &&
@@ -32,13 +37,49 @@ export function ChatMonitorPanel({
         }
     }, [messages]);
 
-    const handleSendGuidance = (e: FormEvent) => {
+    const handleSendGuidance = async (e: FormEvent) => {
         e.preventDefault();
-        if (!interest.chat_room || !guidanceForm.data.body.trim()) return;
+        const trimmed = body.trim();
+        if (!interest.chat_room || !trimmed || processing) return;
 
-        guidanceForm.post(guidance(interest.chat_room.id).url, {
+        setProcessing(true);
+        setBodyError(null);
+
+        let payload: {
+            body: string;
+            is_encrypted?: boolean;
+            iv?: string;
+            key_version?: number;
+            ciphertext_sha256?: string;
+        } = { body: trimmed };
+
+        if (e2eeReady && userId) {
+            try {
+                const encrypted = await encryptMessage(
+                    interest.chat_room.id,
+                    userId,
+                    trimmed,
+                );
+                payload = {
+                    body: encrypted.ciphertext,
+                    is_encrypted: true,
+                    iv: encrypted.iv,
+                    key_version: encrypted.keyVersion,
+                    ciphertext_sha256: encrypted.ciphertextSha256,
+                };
+            } catch {
+                payload = { body: trimmed };
+            }
+        }
+
+        router.post(guidance(interest.chat_room.id).url, payload, {
             preserveScroll: true,
-            onSuccess: () => guidanceForm.reset('body'),
+            onSuccess: () => {
+                setBody('');
+                setBodyError(null);
+            },
+            onError: (errors) => setBodyError(errors.body ?? null),
+            onFinish: () => setProcessing(false),
         });
     };
 
@@ -59,15 +100,29 @@ export function ChatMonitorPanel({
                     </p>
                 </div>
 
-                {interest.chat_room && (
-                    <Link
-                        href={chat(interest.chat_room.id).url}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-3 py-1.5 text-xs font-medium text-[#125B44] hover:bg-[#EAF1EC]"
-                    >
-                        <span>Buka ruang obrolan</span>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                    </Link>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    {e2eeReady ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C7DBD0] bg-[#EAF1EC] px-2.5 py-1 text-[11px] font-medium text-[#125B44]">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            Terenkripsi End-to-End (AES-GCM)
+                        </span>
+                    ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
+                            <Unlock className="h-3.5 w-3.5" />
+                            Pesan tidak terenkripsi
+                        </span>
+                    )}
+
+                    {interest.chat_room && (
+                        <Link
+                            href={chat(interest.chat_room.id).url}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-3 py-1.5 text-xs font-medium text-[#125B44] hover:bg-[#EAF1EC]"
+                        >
+                            <span>Buka ruang obrolan</span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                    )}
+                </div>
             </div>
 
             {/* Area Pesan */}
@@ -145,18 +200,13 @@ export function ChatMonitorPanel({
                         <input
                             type="text"
                             placeholder="Kirim arahan atau nasihat wali..."
-                            value={guidanceForm.data.body}
-                            onChange={(e) =>
-                                guidanceForm.setData('body', e.target.value)
-                            }
+                            value={body}
+                            onChange={(e) => setBody(e.target.value)}
                             className="min-w-0 flex-1 rounded-xl border border-[#E1E7DF] bg-white px-3.5 py-2.5 text-sm text-[#1E322B] placeholder:text-gray-400 focus:border-[#125B44] focus:outline-none sm:px-4"
                         />
                         <button
                             type="submit"
-                            disabled={
-                                guidanceForm.processing ||
-                                !guidanceForm.data.body.trim()
-                            }
+                            disabled={processing || !body.trim()}
                             className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#125B44] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50 sm:px-4"
                         >
                             <SendHorizontal className="h-4 w-4" />
@@ -165,9 +215,9 @@ export function ChatMonitorPanel({
                             </span>
                         </button>
                     </div>
-                    {guidanceForm.errors.body && (
+                    {bodyError && (
                         <p className="mt-2 text-xs text-[#8C3B2B]">
-                            {guidanceForm.errors.body}
+                            {bodyError}
                         </p>
                     )}
                 </form>

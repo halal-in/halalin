@@ -48,7 +48,10 @@ const associationStatus = {
     unavailable: 'Tidak tersedia',
 };
 
-export function progressSteps(progress: AccountProgress): Step[] {
+export function progressSteps(
+    progress: AccountProgress,
+    isVerified?: boolean,
+): Step[] {
     const account: Step[] = [
         {
             title: 'Konfirmasi email',
@@ -81,11 +84,19 @@ export function progressSteps(progress: AccountProgress): Step[] {
         },
         {
             title: 'Verifikasi identitas',
-            status: 'Belum tersedia',
-            detail:
-                progress.role === 'candidate'
-                    ? 'Status identitas dan data jenis kelamin masih menunggu layanan verifikasi.'
-                    : 'Status identitas Pendamping masih menunggu layanan verifikasi.',
+            status: isVerified ? 'Terverifikasi' : 'Belum verifikasi',
+            complete: isVerified === true,
+            detail: isVerified
+                ? 'Identitas Anda telah terverifikasi dan lencana Terverifikasi aktif pada profil Zawjan.'
+                : progress.role === 'candidate'
+                  ? 'Unggah KTP asli dan swafoto untuk mengaktifkan lencana Terverifikasi Zawjan (usia minimal 19 tahun).'
+                  : 'Unggah KTP asli dan swafoto untuk verifikasi identitas Pendamping (usia minimal 18 tahun).',
+            action: {
+                label: isVerified
+                    ? 'Lihat status verifikasi'
+                    : 'Mulai verifikasi KYC',
+                href: '/verifikasi',
+            },
         },
     ];
 

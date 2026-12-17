@@ -1,16 +1,20 @@
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { progressSteps } from "@/features/onboarding/progress";
 import type { AccountProgress } from "@/features/onboarding/progress";
+import type { Auth } from "@/types";
 
 export default function Onboarding({
     progress,
 }: {
     progress: AccountProgress;
 }) {
+    const { auth } = usePage<{ auth: Auth }>().props;
+    const isVerified = Boolean(auth.user?.is_verified);
+
     return (
         <>
             <Head title="Langkah memulai" />
@@ -25,7 +29,7 @@ export default function Onboarding({
 
                 <Card className="mt-6 gap-0 py-0">
                     <ul className="divide-y">
-                        {progressSteps(progress).map((step) => (
+                        {progressSteps(progress, isVerified).map((step) => (
                             <li
                                 key={step.title}
                                 className="flex gap-3 p-4 sm:gap-4 sm:p-5"

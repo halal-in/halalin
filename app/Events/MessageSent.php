@@ -56,6 +56,10 @@ class MessageSent implements ShouldBroadcastNow
                 'time' => $this->message->created_at?->format('H:i') ?? '',
                 'createdAt' => $this->message->created_at?->toIso8601String(),
                 'content' => $this->message->content,
+                'isEncrypted' => (bool) $this->message->is_encrypted,
+                'iv' => $this->message->iv,
+                'keyVersion' => (int) ($this->message->key_version ?? 1),
+                'ciphertextSha256' => $this->message->ciphertext_sha256,
             ],
         ];
     }
