@@ -44,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
+                    'emailConfirmed' => $request->user()->hasVerifiedEmail(),
                     'is_verified' => $request->user()->is_verified,
                     'is_blocked' => $request->user()->is_blocked,
 

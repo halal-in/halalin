@@ -67,13 +67,15 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponse
 
         return match (true) {
             $route->named('directory.*') => $user->isParticipant() && app(DirectoryEligibility::class)->canView($user),
-            $route->named('pengajuan.*') => $user->isParticipant(),
+            $route->named('pengajuan.*', 'taaruf.index') => $user->isParticipant(),
             $route->named('guardian.portal') => $user->accountRole() === 'guardian',
             $route->named('cv.edit') => EnsurePrivateCvAuthor::allows($user),
             $route->named('pendamping.manage') => PendampingInvitationEligibility::permits($user, 'candidate'),
             $route->named('pendamping.management') => in_array($user->accountRole(), ['candidate', 'guardian'], true)
                 && PendampingInvitationEligibility::permits($user, $user->accountRole()),
-            default => $route->named('dashboard', 'security.edit', 'appearance.edit', 'chat', 'taaruf.index'),
+            $route->named('brandykeun.kyc.show', 'brandykeun.privacy.index', 'brandykeun.safety.index',
+                'brandykeun.reports.create', 'chat') => in_array($user->accountRole(), ['candidate', 'guardian'], true),
+            default => $route->named('dashboard', 'security.edit', 'appearance.edit'),
         };
     }
 }

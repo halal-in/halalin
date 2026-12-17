@@ -91,7 +91,7 @@ export function progressSteps(
                 : progress.role === 'candidate'
                   ? 'Unggah KTP asli dan swafoto untuk mengaktifkan lencana Terverifikasi Zawjan (usia minimal 19 tahun).'
                   : 'Unggah KTP asli dan swafoto untuk verifikasi identitas Pendamping (usia minimal 18 tahun).',
-            action: {
+            action: !progress.emailConfirmed ? undefined : {
                 label: isVerified
                     ? 'Lihat status verifikasi'
                     : 'Mulai verifikasi KYC',

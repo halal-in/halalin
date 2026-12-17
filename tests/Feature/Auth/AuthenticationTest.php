@@ -129,6 +129,10 @@ test('login consumes intended pages only for the appropriate account', function 
     ['candidate', 'directory.index', 'onboarding'],
     ['guardian', 'directory.index', 'dashboard'],
     ['guardian', 'external', 'dashboard'],
+    ['guardian', 'taaruf.index', 'dashboard'],
+    ['guardian', 'brandykeun.kyc.show', 'brandykeun.kyc.show'],
+    ['candidate', 'brandykeun.privacy.index', 'brandykeun.privacy.index'],
+    ['candidate', 'brandykeun.safety.index', 'brandykeun.safety.index'],
     ['guardian', 'pendamping.invitation.entry', 'pendamping.invitation.entry'],
 ]);
 

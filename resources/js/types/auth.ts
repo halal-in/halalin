@@ -4,6 +4,7 @@ export type User = {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    emailConfirmed?: boolean;
     is_verified?: boolean;
     is_blocked?: boolean;
     role?: {

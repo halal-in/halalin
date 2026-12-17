@@ -7,13 +7,14 @@ interface AuthProps extends PageProps {
             id: number,
             name: string,
             email: string,
+            emailConfirmed: boolean;
             is_verified: boolean,
             is_blocked: boolean;
 
             role: {
                 id: number;
                 name: string;
-            }
+            } | null;
         } | null;
     }
 }

@@ -2,23 +2,15 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
     ChevronDown,
-    Handshake,
     Home,
-    Inbox,
-    LayoutGrid,
     LogOut,
     Menu,
-    MessageSquareText,
-    ShieldCheck,
     X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { chat, dashboard, logout } from '@/routes';
-import { index as directory } from '@/routes/directory';
-import { portal } from '@/routes/guardian';
-import { index as pengajuan } from '@/routes/pengajuan';
-import { index as taaruf } from '@/routes/taaruf';
+import { workspaceLinks } from '@/features/workspace-links';
+import { dashboard, logout, onboarding } from '@/routes';
 
 export default function Navbar() {
     const { url } = usePage();
@@ -26,33 +18,9 @@ export default function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-    const navItems = [
-        {
-            name: 'Direktori',
-            href: directory().url,
-            icon: LayoutGrid,
-        },
-        {
-            name: 'Pengajuan',
-            href: pengajuan().url,
-            icon: Inbox,
-        },
-        {
-            name: "Status Ta'aruf",
-            href: taaruf().url,
-            icon: Handshake,
-        },
-        {
-            name: 'Obrolan',
-            href: chat().url,
-            icon: MessageSquareText,
-        },
-        {
-            name: 'Portal wali',
-            href: portal().url,
-            icon: ShieldCheck,
-        },
-    ];
+    const role = user?.role?.name;
+    const member = role === 'candidate' || role === 'guardian';
+    const navItems = user?.emailConfirmed ? workspaceLinks(role) : [];
 
     const isActive = (href: string) => {
         const path = url.split(/[?#]/, 1)[0];
@@ -79,7 +47,7 @@ export default function Navbar() {
 
                         return (
                             <Link
-                                key={item.name}
+                                key={item.title}
                                 href={item.href}
                                 className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors lg:px-4 ${
                                     active
@@ -95,7 +63,7 @@ export default function Navbar() {
                                     }`}
                                     strokeWidth={2}
                                 />
-                                <span>{item.name}</span>
+                                <span>{item.title}</span>
                             </Link>
                         );
                     })}
@@ -125,35 +93,39 @@ export default function Navbar() {
                         {menuOpen && (
                             <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-gray-100 bg-white py-1.5 shadow-lg">
                                 <Link
-                                    href={dashboard().url}
+                                    href={member && !user?.emailConfirmed ? onboarding.url() : dashboard.url()}
                                     onClick={() => setMenuOpen(false)}
                                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-[#1E322B] transition-colors hover:bg-gray-50"
                                 >
                                     <Home className="h-4 w-4 text-gray-500" />
-                                    Dasbor
+                                    {member && !user?.emailConfirmed ? 'Langkah memulai' : 'Dasbor'}
                                 </Link>
                                 <div className="my-1 border-t border-gray-100" />
-                                <Link
-                                    href="/verifikasi"
-                                    onClick={() => setMenuOpen(false)}
-                                    className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
-                                >
-                                    Verifikasi KYC
-                                </Link>
-                                <Link
-                                    href="/privasi"
-                                    onClick={() => setMenuOpen(false)}
-                                    className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
-                                >
-                                    Privasi &amp; Foto
-                                </Link>
-                                <Link
-                                    href="/keamanan"
-                                    onClick={() => setMenuOpen(false)}
-                                    className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
-                                >
-                                    Keamanan &amp; Laporan
-                                </Link>
+                                {member && user?.emailConfirmed && (
+                                    <>
+                                        <Link
+                                            href="/verifikasi"
+                                            onClick={() => setMenuOpen(false)}
+                                            className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                                        >
+                                            Verifikasi KYC
+                                        </Link>
+                                        <Link
+                                            href="/privasi"
+                                            onClick={() => setMenuOpen(false)}
+                                            className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                                        >
+                                            Privasi &amp; Foto
+                                        </Link>
+                                        <Link
+                                            href="/keamanan"
+                                            onClick={() => setMenuOpen(false)}
+                                            className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                                        >
+                                            Keamanan &amp; Laporan
+                                        </Link>
+                                    </>
+                                )}
                                 <div className="my-1 border-t border-gray-100" />
                                 <button
                                     type="button"
@@ -176,23 +148,25 @@ export default function Navbar() {
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        aria-label="Toggle menu"
-                        onClick={() => setMobileNavOpen((prev) => !prev)}
-                        className="rounded-lg p-1.5 text-gray-700 transition-colors hover:bg-gray-100 md:hidden"
-                    >
-                        {mobileNavOpen ? (
-                            <X className="h-5 w-5" strokeWidth={2} />
-                        ) : (
-                            <Menu className="h-5 w-5" strokeWidth={2} />
-                        )}
-                    </button>
+                    {navItems.length > 0 && (
+                        <button
+                            type="button"
+                            aria-label="Toggle menu"
+                            onClick={() => setMobileNavOpen((prev) => !prev)}
+                            className="rounded-lg p-1.5 text-gray-700 transition-colors hover:bg-gray-100 md:hidden"
+                        >
+                            {mobileNavOpen ? (
+                                <X className="h-5 w-5" strokeWidth={2} />
+                            ) : (
+                                <Menu className="h-5 w-5" strokeWidth={2} />
+                            )}
+                        </button>
+                    )}
                 </div>
             </div>
 
             {/* Navigasi Mobile (Hamburger Dropdown) */}
-            {mobileNavOpen && (
+            {mobileNavOpen && navItems.length > 0 && (
                 <nav className="flex flex-col gap-1 border-t border-border bg-white px-4 py-3 md:hidden">
                     {navItems.map((item) => {
                         const Icon = item.icon;
@@ -200,7 +174,7 @@ export default function Navbar() {
 
                         return (
                             <Link
-                                key={item.name}
+                                key={item.title}
                                 href={item.href}
                                 onClick={() => setMobileNavOpen(false)}
                                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
@@ -215,7 +189,7 @@ export default function Navbar() {
                                     }`}
                                     strokeWidth={2}
                                 />
-                                <span>{item.name}</span>
+                                <span>{item.title}</span>
                             </Link>
                         );
                     })}

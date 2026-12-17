@@ -3,15 +3,10 @@ import {
     AlertTriangle,
     ArrowRight,
     CheckCircle2,
-    Handshake,
     IdCard,
-    Inbox,
-    LayoutGrid,
     Lock,
-    MessageSquareText,
     Settings,
     ShieldAlert,
-    ShieldCheck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,9 +14,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { VisibilitySettings } from "@/features/cv/visibility-settings";
 import { progressSteps } from "@/features/onboarding/progress";
 import type { AccountProgress } from "@/features/onboarding/progress";
-import { chat, onboarding } from "@/routes";
-import { index as directory } from "@/routes/directory";
-import { portal } from "@/routes/guardian";
+import { workspaceLinks } from "@/features/workspace-links";
+import { onboarding } from "@/routes";
+import { login as adminLogin } from "@/routes/admin";
 import { edit as editProfile } from "@/routes/profile";
 import type { Auth } from "@/types";
 
@@ -35,15 +30,23 @@ export default function Dashboard({
     const { auth } = usePage<{ auth: Auth }>().props;
     const isVerified = Boolean(auth.user?.is_verified);
     const roleName = auth.user?.role?.name ?? progress?.role ?? null;
-    const isCandidate = roleName === "candidate" || roleName === "user";
     const steps = progress ? progressSteps(progress, isVerified) : [];
 
-    const roleLabel =
-        roleName === "wali" || roleName === "guardian"
-            ? "Pendamping"
-            : roleName === "candidate" || roleName === "user"
-              ? "Peserta"
-              : "Anggota Zawjan";
+    if (!progress) {
+        return (
+            <>
+                <Head title="Dasbor" />
+                {roleName === "moderator" && (
+                    <Button asChild>
+                        <a href={adminLogin.url()}>Masuk ke panel moderator</a>
+                    </Button>
+                )}
+                <Link href={editProfile.url()}>Pengaturan Profil</Link>
+            </>
+        );
+    }
+
+    const roleLabel = roleName === "guardian" ? "Pendamping" : "Peserta";
 
     const securityCards = [
         {
@@ -80,41 +83,8 @@ export default function Dashboard({
         },
     ];
 
-    const workspaceLinks = [
-        ...(isCandidate
-            ? [
-                  {
-                      title: "Direktori Kandidat",
-                      href: directory().url,
-                      icon: LayoutGrid,
-                      description: "Telusuri profil calon yang memenuhi kriteria.",
-                  },
-                  {
-                      title: "Pengajuan Ta’aruf",
-                      href: "/pengajuan",
-                      icon: Inbox,
-                      description: "Pantau pengajuan masuk dan terkirim.",
-                  },
-              ]
-            : []),
-        {
-            title: "Status Ta’aruf",
-            href: "/taaruf",
-            icon: Handshake,
-            description: "Lihat progres 4 tahap dan persetujuan keluarga.",
-        },
-        {
-            title: "Obrolan Ta’aruf (E2EE)",
-            href: chat().url,
-            icon: MessageSquareText,
-            description: "Ruang komunikasi terenkripsi end-to-end 4 anggota.",
-        },
-        {
-            title: "Portal Wali",
-            href: portal().url,
-            icon: ShieldCheck,
-            description: "Pengawasan pendamping dan arahan ruang ta’aruf.",
-        },
+    const links = [
+        ...workspaceLinks(progress.role),
         {
             title: "Pengaturan Profil",
             href: editProfile.url(),
@@ -305,7 +275,7 @@ export default function Dashboard({
                         Ruang Ta’aruf Zawjan
                     </h2>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {workspaceLinks.map((item) => {
+                        {links.map((item) => {
                             const Icon = item.icon;
                             return (
                                 <Link
