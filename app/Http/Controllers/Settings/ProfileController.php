@@ -45,9 +45,48 @@ class ProfileController extends Controller
 
         return PrivateInertiaPage::render($request, 'settings/profile', [
             'profile' => $profile,
+            'testIdentity' => $profile && $this->mayUseTestIdentity($user)
+                ? ($user->kycVerifications()->latest('id')->first()?->status ?? 'new')
+                : null,
             'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
         ]);
+    }
+
+    private function mayUseTestIdentity(User $user): bool
+    {
+        return config('team_testing.synthetic_identity') && ! $user->is_verified && ! $user->isSanctioned()
+            && isset(User::MINIMUM_AGES_BY_ROLE[$user->role?->name ?? ''])
+            && ! $user->kycVerifications()->whereNull('test_gender')->exists();
+    }
+
+    public function submitTestIdentity(Request $request): RedirectResponse
+    {
+        abort_unless(config('team_testing.synthetic_identity'), 404);
+        $data = $request->validate(['test_gender' => ['required', 'string', 'in:male,female']]);
+
+        DB::transaction(function () use ($request, $data) {
+            $user = User::lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($user->hasVerifiedEmail() && $this->mayUseTestIdentity($user), 403);
+            $latest = $user->kycVerifications()->latest('id')->first();
+            if ($latest && ! in_array($latest->status, ['rejected', 'reupload'], true)) {
+                throw ValidationException::withMessages(['test_gender' => 'Pengajuan sudah diproses.']);
+            }
+            if (! $user->date_of_birth || ! $user->phone_number || ! $user->location
+                || (int) $user->age < User::MINIMUM_AGES_BY_ROLE[$user->role->name]) {
+                throw ValidationException::withMessages(['test_gender' => 'Lengkapi dan simpan profil sesuai syarat usia terlebih dahulu.']);
+            }
+
+            $user->kycVerifications()->create([
+                'test_gender' => $data['test_gender'],
+                'NIK' => 'TEST'.bin2hex(random_bytes(6)),
+                'ktp_url' => 'synthetic',
+                'selfie_photo_url' => 'synthetic',
+                'status' => 'pending',
+            ]);
+        });
+
+        return to_route('profile.edit');
     }
 
     /**

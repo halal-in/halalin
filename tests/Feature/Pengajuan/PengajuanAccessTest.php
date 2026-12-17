@@ -102,17 +102,17 @@ test('an answered interest can no longer be answered or cancelled', function (st
     ['cancel', 'sender'],
 ]);
 
-test('sending requires a verified and unblocked candidate', function (array $attributes, int $status) {
-    $user = User::factory()->candidate()->create($attributes);
+test('ordinary verification alone cannot open test confirmation or send a proposal', function () {
+    $user = User::factory()->candidate()->create(['is_verified' => true]);
+    $this->actingAs($user)->post(route('pengajuan.store'), ['receiver_id' => $this->receiver->id])->assertForbidden();
+    $this->get(($this->urlFor)('create'))->assertForbidden();
+});
 
-    $this->actingAs($user)->post(route('pengajuan.store'), ['receiver_id' => $this->receiver->id])
-        ->assertStatus($status);
-    $this->actingAs($user)->get(($this->urlFor)('create'))->assertStatus($status);
-})->with([
-    'boleh' => [[], 501],
-    'belum terverifikasi' => [['is_verified' => false], 403],
-    'diblokir' => [['is_blocked' => true], 403],
-]);
+test('blocked senders are signed out before confirmation or sending', function () {
+    $user = User::factory()->candidate()->create(['is_blocked' => true]);
+    $this->actingAs($user)->post(route('pengajuan.store'))->assertRedirect(route('login'));
+    $this->actingAs($user)->get(($this->urlFor)('create'))->assertRedirect(route('login'));
+});
 
 test('cancelling an overdue interest is forbidden and recorded as expired', function () {
     $this->interest->update(['response_expires_at' => now()->subSecond()]);

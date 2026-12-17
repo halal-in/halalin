@@ -12,6 +12,7 @@ export interface DirectoryCandidate {
 export type DirectoryFilters = { q: string; education: string };
 
 export type DirectoryResult =
+    | { state: 'setup' }
     | { state: 'unavailable' }
     | {
           state: 'locked';

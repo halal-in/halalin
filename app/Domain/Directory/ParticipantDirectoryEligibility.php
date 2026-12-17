@@ -2,37 +2,68 @@
 
 namespace App\Domain\Directory;
 
+use App\Domain\Cv\CvPublicationContentValidator;
+use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Models\CvPublication;
+use App\Models\KycVerification;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
+/** Isolated team catalog. Real identity providers remain unconfigured. */
 final class ParticipantDirectoryEligibility implements DirectoryEligibility
 {
     public function isAvailable(): bool
     {
-        return true;
+        return config('team_testing.discovery') && TestCvPublicationAuthority::enabled();
     }
 
     public function canView(User $viewer): bool
     {
-        return $viewer->hasVerifiedEmail()
-            && $viewer->isParticipant()
-            && ! $viewer->isSanctioned();
+        return $this->isAvailable() && $this->eligibleUsers()->whereKey($viewer->id)->exists();
     }
 
     public function discoverableUsers(User $viewer): Builder
     {
-        return User::query()
-            ->participants()
-            ->whereNotNull('email_verified_at')
-            ->where('is_blocked', false)
-            ->where(fn (Builder $q) => $q->whereNull('suspended_until')->orWhere('suspended_until', '<=', now()))
-            ->whereKeyNot($viewer->getKey());
+        abort_unless($this->isAvailable(), 403);
+
+        // Recheck the viewer in the same statement as every list or detail read.
+        $gender = $this->eligibleUsers()->whereKey($viewer->id)->select('review.test_gender');
+
+        return $this->eligibleUsers()
+            ->whereKeyNot($viewer->id)
+            ->where('review.test_gender', '!=', $gender);
+    }
+
+    /** @return Builder<User> */
+    private function eligibleUsers(): Builder
+    {
+        $latestReview = KycVerification::select('id')->whereColumn('user_id', 'users.id')->latest('id')->limit(1);
+        $cutoff = User::ageCalendarDate()->subYearsNoOverflow(User::MINIMUM_AGES_BY_ROLE['candidate']);
+
+        return User::query()->participants()
+            ->join('kyc_verifications as review', 'review.user_id', '=', 'users.id')
+            ->join('cv_publications as cv', 'cv.user_id', '=', 'users.id')
+            ->whereNotNull('users.email_verified_at')
+            ->where('users.is_blocked', false)
+            ->where(fn (Builder $q) => $q->whereNull('users.suspended_until')->orWhere('users.suspended_until', '<=', now()))
+            ->whereDate('users.date_of_birth', '<=', $cutoff)
+            ->where('users.phone_number', '!=', '')
+            ->where('users.location', '!=', '')
+            ->where('review.id', $latestReview)
+            ->where('review.status', 'approved')
+            ->whereNotNull('review.reviewed_by')
+            ->whereIn('review.test_gender', ['male', 'female'])
+            ->whereColumn('cv.published_at', '>=', 'review.reviewed_at')
+            ->where('cv.publication_version', '>', 0)
+            ->whereNull('cv.withdrawn_at')
+            ->whereIn('cv.snapshot->answers->maritalStatus', CvPublicationContentValidator::fields()['maritalStatus']['options'])
+            ->where('cv.snapshot->authorized_visibility->displayName', 'catalog');
     }
 
     public function catalogIdentity(User $viewer, CvPublication $publication): ?string
     {
-        // Gunakan data dari snapshot publikasi (bukan nama akun langsung)
-        return $publication->snapshot['full_name'] ?? 'Peserta #' . $publication->user_id;
+        $name = $publication->snapshot['profile']['displayName'] ?? null;
+
+        return is_string($name) ? $name : null;
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\GuardianPortalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Broadcast;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -134,19 +135,46 @@ test('user with role guardian can access guardian portal', function () {
         );
 });
 
-test('guardian linked via pendamping_associations can view portal and act on ward interest', function () {
+test('pending Pendamping reservations grant no portal, case, chat or channel access', function () {
     $fixture = makePortalFixture(viaPendampingAssociation: true);
+    $guardian = $fixture['senderGuardian'];
+    $interest = $fixture['interest'];
+    $this->actingAs($guardian)->get('/guardian/portal')
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->has('interests', 0));
+    $this->post("/guardian/interests/{$interest->id}/approve")->assertForbidden();
+    expect($interest->refresh()->sender_guardian_approved_at)->toBeNull()
+        ->and($guardian->pendampingAssignments()->count())->toBe(1);
 
-    $this->actingAs($fixture['senderGuardian'])
-        ->get('/guardian/portal')
-        ->assertOk()
+    $interest->update(['status' => Interest::STATUS_LANJUT, 'current_stage' => 2]);
+    $room = ChatRoom::create(['interest_id' => $interest->id, 'status' => 'unlocked']);
+    $channel = Broadcast::getChannels()->get('chat.room.{roomId}');
+
+    foreach (['view', 'pause', 'terminate', 'advanceStage', 'sendGuidance'] as $ability) {
+        expect($guardian->can($ability, $interest))->toBeFalse();
+    }
+    expect(Guardian::guardianNamesForWards([$interest->sender_id, $interest->receiver_id]))->toBeEmpty()
+        ->and($channel($guardian, $room->id))->toBeFalse()
+        ->and($channel($fixture['sender'], $room->id))->toBeTrue();
+
+    $this->get(route('chat', $room))->assertForbidden();
+    $this->post(route('chat.store', $room), ['content' => 'Pesan'])->assertForbidden();
+    $this->post("/guardian/chat-rooms/{$room->id}/guidance", ['body' => 'Arahan'])->assertForbidden();
+    $this->assertDatabaseEmpty('messages');
+});
+
+test('a pending reservation cannot expand an existing guardian case list', function () {
+    $fixture = makePortalFixture();
+    $guardian = $fixture['senderGuardian'];
+    $other = makePortalFixture();
+    $other['sender']->pendampingAssociation()->create([
+        'pendamping_id' => $guardian->id, 'accepted_at' => now(),
+    ]);
+
+    $this->actingAs($guardian)->get('/guardian/portal')->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('guardian/portal')
             ->has('interests', 1)
-            ->where('interests.0.id', $fixture['interest']->id)
-            ->where('interests.0.guardian_side', 'sender')
-            ->missing('interests.0.ward.email')
-        );
+            ->where('interests.0.id', $fixture['interest']->id));
+    expect($guardian->can('view', $other['interest']))->toBeFalse();
 });
 
 test('outsider guardian cannot view or mutate unrelated ward interest', function () {

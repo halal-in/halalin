@@ -40,6 +40,7 @@ type Tab = 'all' | 'priority' | 'ikhwan' | 'akhwat' | 'approved';
 const PAGE_SIZE = 4;
 
 function GenderTag({ gender }: { gender: KycApplicant['gender'] }) {
+    if (!gender) return <span>Belum tercatat</span>;
     return (
         <AdminBadge
             tone={gender === 'akhwat' ? 'sand' : 'mint'}
@@ -360,7 +361,7 @@ export default function AdminKyc({
                                                     )}
                                                 </p>
                                                 <p className="text-xs text-slate-500">
-                                                    NIK: {a.nik}
+                                                    {a.synthetic ? 'Identitas uji' : 'NIK: ' + a.nik}
                                                 </p>
                                             </div>
                                             <span
@@ -483,13 +484,11 @@ export default function AdminKyc({
                                     icon={IdCard}
                                     className="mt-1.5 rounded-md"
                                 >
-                                    Calon Mempelai{' '}
-                                    {selected.gender === 'akhwat'
-                                        ? 'Akhwat'
-                                        : 'Ikhwan'}
+                                    {selected.synthetic ? 'Identitas uji' : 'Pemohon'}{' '}
+                                    {selected.gender ?? 'Belum tercatat'}
                                 </AdminBadge>
                                 <p className="mt-2 text-sm text-slate-600">
-                                    NIK: {selected.nik} • {selected.email} •{' '}
+                                    {selected.synthetic ? 'Uji' : 'NIK'}: {selected.nik} • {selected.email} •{' '}
                                     {selected.phone}
                                 </p>
                             </div>
@@ -517,7 +516,12 @@ export default function AdminKyc({
                             </div>
                         </Card>
 
-                        {/* Documents */}
+                        {selected.synthetic ? (
+                            <Card className="p-5">
+                                Simulasi tanpa KTP atau swafoto. Usia {selected.age} tahun.
+                                Persetujuan hanya berlaku untuk pengujian.
+                            </Card>
+                        ) : (
                         <div className="grid grid-cols-2 gap-5">
                             <Card className="p-5">
                                 <div className="flex items-center justify-between gap-3">
@@ -704,6 +708,8 @@ export default function AdminKyc({
                                     </ul>
                                 </Card>
                             )}
+                        </>
+                        )}
 
                         {/* Checklist */}
                         <Card className="p-5">

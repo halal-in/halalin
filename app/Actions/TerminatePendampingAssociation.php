@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Actions\Taaruf\CaseAssignments;
 use App\Models\PendampingAssociation;
 use App\Models\PendampingInvitation;
 use App\Models\User;
@@ -42,6 +43,7 @@ class TerminatePendampingAssociation
                     ->where('pendamping_id', $observed->pendamping_id)
                     ->lockForUpdate()->first();
                 abort_if($current === null, 409, self::STALE);
+                CaseAssignments::pauseFor($current);
                 abort_unless($current->delete(), 503, self::FAILED);
 
                 if ($current->participant_id === $account->id) {

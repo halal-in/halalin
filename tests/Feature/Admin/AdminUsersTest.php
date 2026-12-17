@@ -15,7 +15,7 @@ beforeEach(fn () => $this->withoutVite());
 test('the user directory lists participants only, 15 per page', function () {
     actingAsModerator();
     User::factory()->participant()->count(17)->create();
-    makeModerator('ustaz');
+    makeModerator();
 
     $this->get(route('admin.users'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/users')
@@ -59,7 +59,7 @@ test('wali status comes from guardian approval on the user\'s side of a ta\'aruf
 });
 
 test('a warning needs a reason and increments the counter with an audit entry', function () {
-    $mod = actingAsModerator('tim_aduan', ['dashboard', 'sanctions']);
+    $mod = actingAsModerator();
     $user = makeParticipant();
 
     $this->post(route('admin.users.warn', $user), ['reason' => ''])->assertSessionHasErrors('reason');
@@ -72,7 +72,7 @@ test('a warning needs a reason and increments the counter with an audit entry', 
 });
 
 test('suspending sets suspended_until and is logged', function () {
-    actingAsModerator('tim_aduan', ['dashboard', 'sanctions']);
+    actingAsModerator();
     $user = makeParticipant();
 
     $this->post(route('admin.users.suspend', $user), ['reason' => 'Meminta nomor WA', 'days' => 7])->assertRedirect();
@@ -82,17 +82,17 @@ test('suspending sets suspended_until and is logged', function () {
         ->and(AuditLog::where('action', 'user.suspended')->where('subject_id', $user->id)->value('meta'))->toMatchArray(['reason' => 'Meminta nomor WA', 'days' => 7]);
 });
 
-test('sanctions need the sanctions permission', function () {
-    actingAsModerator('reviewer_kyc', ['dashboard', 'kyc_view']);
+test('participant accounts cannot issue sanctions', function () {
+    $this->actingAs(makeParticipant(), 'admin');
     $user = makeParticipant();
 
-    $this->post(route('admin.users.warn', $user), ['reason' => 'x x x x x'])->assertForbidden();
-    $this->post(route('admin.users.suspend', $user), ['reason' => 'x x x x x', 'days' => 7])->assertForbidden();
+    $this->post(route('admin.users.warn', $user), ['reason' => 'x x x x x'])->assertRedirect(route('admin.login'));
+    $this->post(route('admin.users.suspend', $user), ['reason' => 'x x x x x', 'days' => 7])->assertRedirect(route('admin.login'));
 });
 
 test('moderators and guardians cannot be sanctioned from the panel', function () {
     actingAsModerator();
-    $other = makeModerator('ustaz');
+    $other = makeModerator();
 
     $this->post(route('admin.users.suspend', $other), ['reason' => 'Uji coba sanksi', 'days' => 7])->assertForbidden();
     expect($other->fresh()->suspended_until)->toBeNull();

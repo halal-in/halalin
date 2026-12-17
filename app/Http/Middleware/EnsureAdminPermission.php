@@ -7,10 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * `admin.can:<permission>` — the moderator's role must hold the permission in the
- * Hak Akses matrix (role_permissions). super_admin always passes.
- */
+/** Allow only configured panel permissions for moderators. */
 class EnsureAdminPermission
 {
     public function handle(Request $request, Closure $next, string $permission): Response

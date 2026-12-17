@@ -262,6 +262,20 @@ test('a failed database write rolls back the tentative replacement snapshot and 
         ->and($state->visibilityCeiling('hobbies', CvAudience::Catalog))->toBe(CvAudience::OwnerOnly);
 });
 
+test('default CV settings allow private drafts without granting a catalog audience', function () {
+    $owner = User::factory()->candidate()->create(['is_verified' => true, 'gender' => 'female']);
+    $this->actingAs($owner)->putJson(route('cv.update'), [
+        'answers' => ['about' => 'Private answer'], 'lock_version' => 0,
+    ])->assertNoContent();
+
+    $this->getJson(route('cv.visibility.edit'))->assertServiceUnavailable();
+    $this->putJson(route('cv.visibility.update'), [
+        'preferences' => ['hobbies' => 'catalog'], 'state_token' => null,
+    ])->assertServiceUnavailable();
+    $this->assertDatabaseEmpty('cv_publications');
+    $this->getJson(route('cv.edit'))->assertOk()->assertJsonPath('draft.answers.about', 'Private answer');
+});
+
 test('the lifecycle has no production authority binding or authorization fallback', function () {
     expect(app()->bound(CvPublicationAuthority::class))->toBeFalse()
         ->and(fn () => app(CvPublicationLifecycle::class))->toThrow(BindingResolutionException::class);

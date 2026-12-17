@@ -235,7 +235,7 @@ test('an empty foundation can roll back and the additive upgrade preserves popul
     $this->artisan('migrate', ['--path' => $migration])->assertSuccessful();
     $this->assertDatabaseEmpty('cv_publications');
     $this->assertDatabaseHas('users', ['id' => $owner->id, 'name' => 'Existing participant', 'role_id' => $owner->role_id]);
-    $this->assertDatabaseHas('roles', ['id' => $owner->role_id, 'name' => 'user']);
+    $this->assertDatabaseHas('roles', ['id' => $owner->role_id, 'name' => 'candidate']);
     $this->assertDatabaseHas('policy_consents', ['id' => $consent->id, 'user_id' => $owner->id, 'policy_version' => 'fixture-v1']);
     expect($draft->refresh()->answers)->toBe(['about' => 'Existing draft'])
         ->and($draft->lock_version)->toBe(3);

@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Actions\Taaruf\CaseAssignments;
 use App\Models\PendampingAssociation;
 use App\Models\PendampingInvitation;
 use App\Models\User;
@@ -106,7 +107,10 @@ class RedeemPendampingInvitation
 
         $acceptedAt = now('UTC');
         abort_unless($invitation->expires_at->isAfter($acceptedAt), 422, self::UNAVAILABLE);
-        abort_if($current !== null && ! $current->delete(), 503, 'The invitation could not be accepted. Try again.');
+        if ($current !== null) {
+            CaseAssignments::pauseFor($current);
+            abort_unless($current->delete(), 503, 'The invitation could not be accepted. Try again.');
+        }
         $assignment = $participant->pendampingAssociation()->create([
             'pendamping_id' => $recipientId,
             'accepted_at' => $acceptedAt,

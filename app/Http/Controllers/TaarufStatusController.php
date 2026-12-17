@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Taaruf\CaseAssignments;
 use App\Models\ChatRoom;
 use App\Models\Interest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,6 +33,8 @@ class TaarufStatusController extends Controller
 
     private function formatInterest(Interest $interest, int $userId): array
     {
+        $current = CaseAssignments::current($interest);
+
         return [
             'id' => $interest->id,
             'current_stage' => $interest->current_stage,
@@ -38,7 +42,7 @@ class TaarufStatusController extends Controller
             'end_reason' => $interest->end_reason,
             'days_elapsed' => (int) $interest->created_at->diffInDays(now()),
             'serious_proposed_at' => $interest->serious_proposed_at?->toISOString(),
-            'is_stage4_approved' => $interest->isStage4FourPartyApproved(),
+            'is_stage4_approved' => $current && $interest->isStage4FourPartyApproved(),
             'user_role' => $userId === $interest->sender_id ? 'sender' : 'receiver',
             'sender_name' => $interest->sender?->name,
             'receiver_name' => $interest->receiver?->name,
@@ -50,48 +54,54 @@ class TaarufStatusController extends Controller
             'stage1_approvals' => [
                 'sender' => ! is_null($interest->sender_approved_at),
                 'receiver' => ! is_null($interest->receiver_approved_at),
-                'sender_guardian' => ! is_null($interest->sender_guardian_approved_at),
-                'receiver_guardian' => ! is_null($interest->receiver_guardian_approved_at),
+                'sender_guardian' => $current && ! is_null($interest->sender_guardian_approved_at),
+                'receiver_guardian' => $current && ! is_null($interest->receiver_guardian_approved_at),
             ],
             'stage4_approvals' => [
                 'sender' => ! is_null($interest->stage4_sender_approved_at),
                 'receiver' => ! is_null($interest->stage4_receiver_approved_at),
-                'sender_guardian' => ! is_null($interest->stage4_sender_guardian_approved_at),
-                'receiver_guardian' => ! is_null($interest->stage4_receiver_guardian_approved_at),
+                'sender_guardian' => $current && ! is_null($interest->stage4_sender_guardian_approved_at),
+                'receiver_guardian' => $current && ! is_null($interest->stage4_receiver_guardian_approved_at),
             ],
         ];
     }
 
     public function approveStage4(Request $request, Interest $interest): RedirectResponse
     {
-        Gate::authorize('approveStage4', $interest);
+        DB::transaction(function () use ($interest, $request) {
+            $interest = Interest::lockForUpdate()->findOrFail($interest->id);
+            Gate::authorize('approveStage4', $interest);
 
-        if ($request->user()->id === $interest->sender_id) {
-            $interest->stage4_sender_approved_at = now();
-        } else {
-            $interest->stage4_receiver_approved_at = now();
-        }
-        $interest->save();
+            if ($request->user()->id === $interest->sender_id) {
+                $interest->stage4_sender_approved_at = now();
+            } else {
+                $interest->stage4_receiver_approved_at = now();
+            }
+            $interest->save();
 
-        if ($interest->isStage4FourPartyApproved()) {
-            $interest->update([
-                'serious_proposed_at' => now(),
-            ]);
+            if ($interest->isStage4FourPartyApproved()) {
+                $interest->update([
+                    'serious_proposed_at' => now(),
+                ]);
 
-            ChatRoom::where('interest_id', $interest->id)
-                ->update(['status' => 'locked']);
-        }
+                ChatRoom::where('interest_id', $interest->id)
+                    ->update(['status' => 'locked']);
+            }
+        });
 
         return back()->with('success', 'Persetujuan Tahap 4 berhasil dicatat.');
     }
 
     public function pause(Interest $interest): RedirectResponse
     {
-        Gate::authorize('pause', $interest);
+        DB::transaction(function () use ($interest) {
+            $interest = Interest::lockForUpdate()->findOrFail($interest->id);
+            Gate::authorize('pause', $interest);
 
-        $interest->update([
-            'status' => $interest->status === 'JEDA' ? 'LANJUT' : 'JEDA',
-        ]);
+            $interest->update([
+                'status' => $interest->status === 'JEDA' ? 'LANJUT' : 'JEDA',
+            ]);
+        });
 
         return back()->with('success', 'Status taaruf berhasil diperbarui.');
     }

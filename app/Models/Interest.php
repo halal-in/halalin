@@ -67,6 +67,8 @@ class Interest extends Model
     protected function casts(): array
     {
         return [
+            'sender_assignment_id' => 'integer',
+            'receiver_assignment_id' => 'integer',
             'current_stage' => 'integer',
             'sender_approved_at' => 'datetime',
             'receiver_approved_at' => 'datetime',
@@ -100,6 +102,18 @@ class Interest extends Model
     public function receiver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'receiver_id');
+    }
+
+    /** Shortlist only. Recheck the exact eligible pair before disclosing the case. */
+    public function scopeForGuardian(Builder $query, User $user): void
+    {
+        $ids = $user->pendampingAssignments()->select('id');
+        $legacy = $user->wards()->select('ward_user_id');
+        $query->where(fn ($cases) => $cases
+            ->whereIn('sender_assignment_id', $ids)
+            ->orWhereIn('receiver_assignment_id', $ids)
+            ->orWhere(fn ($q) => $q->whereNull('sender_assignment_id')->whereNull('receiver_assignment_id')
+                ->where(fn ($sides) => $sides->whereIn('sender_id', $legacy)->orWhereIn('receiver_id', $legacy))));
     }
 
     public function chatRoom()

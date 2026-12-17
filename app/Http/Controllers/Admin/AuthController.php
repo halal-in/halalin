@@ -16,7 +16,7 @@ use Inertia\Response;
 
 /**
  * Moderator sign-in with an account from the `users` table (guard `admin`).
- * Only roles with `is_moderator = true` that are not sanctioned may enter.
+ * Only unsanctioned moderator accounts may enter.
  */
 class AuthController extends Controller
 {
@@ -68,7 +68,7 @@ class AuthController extends Controller
         }
 
         /** @var User $user */
-        $user = User::with('role.permissions')->where('email', $credentials['email'])->firstOrFail();
+        $user = User::with('role')->where('email', $credentials['email'])->firstOrFail();
 
         if (! $user->isModerator()) {
             throw ValidationException::withMessages(['email' => 'Akun ini tidak memiliki akses ke panel moderator.']);

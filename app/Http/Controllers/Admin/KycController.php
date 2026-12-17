@@ -7,9 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Interest;
 use App\Models\KycVerification;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -28,14 +30,22 @@ class KycController extends Controller
         'age' => ["Usia Memenuhi Syarat Minimal Ta'aruf (19+ Thn)", 'Calon mempelai telah matang secara regulasi sipil & kemandirian.'],
     ];
 
+    private function checklist(KycVerification $kyc): array
+    {
+        return $kyc->test_gender === null ? self::CHECKLIST : [
+            'test_gender' => ['Jenis kelamin uji sesuai', 'Konfirmasi pilihan akun untuk skenario pengujian.'],
+            'age' => ['Usia memenuhi syarat', 'Minimal 19 tahun untuk kandidat dan 18 tahun untuk pendamping.'],
+        ];
+    }
+
     public function index(Request $request): Response
     {
-        $pending = KycVerification::with('user')
+        $pending = KycVerification::forPanel()->with('user')
             ->where('status', 'pending')
             ->orderByDesc('is_priority')->orderBy('created_at')->orderBy('id')
             ->get();
 
-        $approved = KycVerification::with('user')
+        $approved = KycVerification::forPanel()->with('user')
             ->where('status', 'approved')
             ->latest('reviewed_at')->limit(20)->get();
 
@@ -51,46 +61,63 @@ class KycController extends Controller
 
     public function decide(Request $request, KycVerification $kyc): RedirectResponse
     {
+        $criteria = $this->checklist($kyc);
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approve', 'reject', 'reupload'])],
             'checklist' => ['array'],
-            'checklist.*' => [Rule::in(array_keys(self::CHECKLIST))],
+            'checklist.*' => [Rule::in(array_keys($criteria))],
             'note' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        if ($kyc->status !== 'pending') {
-            throw ValidationException::withMessages(['decision' => 'Berkas ini sudah diputuskan sebelumnya.']);
-        }
+        return DB::transaction(function () use ($kyc, $data, $request, $criteria) {
+            $user = User::lockForUpdate()->findOrFail($kyc->user_id);
+            $kyc = KycVerification::lockForUpdate()->findOrFail($kyc->id);
+            $kyc->setRelation('user', $user);
+            if ($kyc->test_gender !== null) {
+                abort_unless(config('team_testing.synthetic_identity'), 404);
+                if ($data['decision'] === 'approve' && (! $user->hasVerifiedEmail() || $user->isSanctioned()
+                    || ! $user->date_of_birth || (int) $user->age < (User::MINIMUM_AGES_BY_ROLE[$user->role?->name] ?? PHP_INT_MAX)
+                    || $user->kycVerifications()->latest('id')->value('id') !== $kyc->id)) {
+                    throw ValidationException::withMessages(['decision' => 'Pengajuan uji tidak lagi memenuhi syarat.']);
+                }
+            }
+            if ($kyc->status !== 'pending') {
+                throw ValidationException::withMessages(['decision' => 'Berkas ini sudah diputuskan sebelumnya.']);
+            }
 
-        $checked = array_unique($data['checklist'] ?? []);
+            $checked = array_unique($data['checklist'] ?? []);
 
-        if ($data['decision'] === 'approve' && count($checked) !== count(self::CHECKLIST)) {
-            throw ValidationException::withMessages(['checklist' => 'Keempat kriteria checklist wajib terpenuhi untuk menyetujui berkas.']);
-        }
+            if ($data['decision'] === 'approve' && count($checked) !== count($criteria)) {
+                throw ValidationException::withMessages(['checklist' => 'Semua kriteria checklist wajib terpenuhi untuk menyetujui berkas.']);
+            }
 
-        $status = ['approve' => 'approved', 'reject' => 'rejected', 'reupload' => 'reupload'][$data['decision']];
+            $status = ['approve' => 'approved', 'reject' => 'rejected', 'reupload' => 'reupload'][$data['decision']];
 
-        $kyc->update([
-            'status' => $status,
-            'checklist' => collect(self::CHECKLIST)->map(fn ($_, string $key) => in_array($key, $checked, true))->all(),
-            'review_note' => $data['note'] ?? $kyc->review_note,
-            'reviewed_by' => $request->user()->id,
-            'reviewed_at' => now(),
-        ]);
-        $kyc->user->update(['is_verified' => $status === 'approved']);
+            $kyc->update([
+                'status' => $status,
+                'checklist' => collect($this->checklist($kyc))->map(fn ($_, string $key) => in_array($key, $checked, true))->all(),
+                'review_note' => $data['note'] ?? $kyc->review_note,
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+            ]);
+            if ($kyc->test_gender === null) {
+                $user->update(['is_verified' => $status === 'approved']);
+            }
 
-        $description = [
-            'approved' => 'menyetujui verifikasi KYC',
-            'rejected' => 'menolak verifikasi KYC',
-            'reupload' => 'meminta unggah ulang dokumen',
-        ][$status];
-        AuditLog::record($request->user(), "kyc.{$status}", $description, $kyc->user, ['kyc_id' => $kyc->id, 'note' => $data['note'] ?? null]);
+            $description = [
+                'approved' => $kyc->test_gender !== null ? 'menyetujui identitas uji' : 'menyetujui verifikasi KYC',
+                'rejected' => $kyc->test_gender !== null ? 'menolak identitas uji' : 'menolak verifikasi KYC',
+                'reupload' => $kyc->test_gender !== null ? 'meminta pengajuan uji ulang' : 'meminta unggah ulang dokumen',
+            ][$status];
+            AuditLog::record($request->user(), "kyc.{$status}", $description, $kyc->user, ['kyc_id' => $kyc->id, 'note' => $data['note'] ?? null]);
 
-        return $this->toastBack(ucfirst($description)." untuk {$kyc->user->name}.");
+            return $this->toastBack(ucfirst($description)." untuk {$kyc->user->name}.");
+        });
     }
 
     public function note(Request $request, KycVerification $kyc): RedirectResponse
     {
+        abort_if($kyc->test_gender !== null && ! config('team_testing.synthetic_identity'), 404);
         $data = $request->validate(
             ['note' => ['required', 'string', 'max:2000']],
             ['note.required' => 'Catatan tidak boleh kosong.'],
@@ -132,7 +159,10 @@ class KycController extends Controller
             'code' => 'Z-'.$user->id,
             'name' => $user->name,
             'nik' => $kyc->NIK,
-            'gender' => $user->panelGender() ?? 'ikhwan',
+            'synthetic' => $kyc->test_gender !== null,
+            'gender' => $kyc->test_gender !== null
+                ? array_search($kyc->test_gender, User::PANEL_GENDER, true)
+                : $user->panelGender(),
             'age' => (int) $user->age,
             'city' => $user->location,
             'submitted' => $kyc->created_at->locale('id')->diffForHumans(short: true),
@@ -160,12 +190,12 @@ class KycController extends Controller
                 'aurat' => 'Diperiksa moderator',
                 'manipulation' => $kyc->liveness_score === null ? 'Belum dinilai' : 'Tidak terdeteksi',
             ],
-            'checklist' => collect(self::CHECKLIST)->map(fn (array $c, string $key) => [
+            'checklist' => collect($this->checklist($kyc))->map(fn (array $c, string $key) => [
                 'key' => $key, 'label' => $c[0], 'description' => $c[1], 'checked' => (bool) ($stored[$key] ?? false),
             ])->values()->all(),
             'audit' => collect([[
                 'time' => $kyc->created_at->format('H:i').' WIB',
-                'title' => 'Pengguna mengunggah berkas KTP & Foto Selfie',
+                'title' => $kyc->test_gender !== null ? 'Pengajuan identitas uji' : 'Pengguna mengunggah berkas KTP & Foto Selfie',
                 'detail' => $kyc->created_at->locale('id')->translatedFormat('d F Y'),
             ]])->concat($audit)->values()->all(),
             'note' => $kyc->review_note,

@@ -34,16 +34,16 @@ class DashboardController extends Controller
             'taarufStages' => $this->taarufStages(),
             'taarufSummary' => $this->taarufSummary(),
             'activities' => $this->activities(),
-            'kycRequests' => KycVerification::with('user')
+            'kycRequests' => KycVerification::forPanel()->with('user')
                 ->where('status', 'pending')
                 ->orderByDesc('is_priority')->orderBy('created_at')
                 ->limit(2)->get()
                 ->map(fn (KycVerification $kyc) => [
                     'id' => $kyc->id,
                     'name' => $kyc->user->name,
-                    'detail' => $kyc->ocr_score
+                    'detail' => $kyc->test_gender !== null ? 'Pengajuan identitas uji' : ($kyc->ocr_score
                         ? "Foto KTP & Selfie diunggah · OCR {$kyc->ocr_score}%"
-                        : 'Foto KTP & Selfie diunggah',
+                        : 'Foto KTP & Selfie diunggah'),
                 ])->all(),
             'reportRequests' => $this->urgentReports()->limit(1)->get()
                 ->map(fn (UserReport $report) => [
@@ -66,7 +66,7 @@ class DashboardController extends Controller
             ->count();
         $growth = $previous > 0 ? (int) round(($recent - $previous) / $previous * 100) : null;
 
-        $kycPending = KycVerification::where('status', 'pending')->count();
+        $kycPending = KycVerification::forPanel()->where('status', 'pending')->count();
         $openReports = UserReport::whereIn('status', UserReport::OPEN_STATUSES);
         $reportCount = (clone $openReports)->count();
         $critical = (clone $openReports)->where('urgency', 'kritis')->count();

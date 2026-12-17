@@ -36,6 +36,7 @@ type OwnerProfile = {
 
 type Props = {
     profile: OwnerProfile | null;
+    testIdentity: string | null;
 };
 
 function profileValues(
@@ -119,11 +120,12 @@ export default function Profile(props: Props) {
     );
 }
 
-function ProfileForm({ profile }: Props) {
+function ProfileForm({ profile, testIdentity }: Props) {
     const { auth } = usePage().props;
     const accountContext = useAccountContext();
     const persisted = profileValues(profile, auth.user.email);
     const form = useForm(persisted);
+    const identity = useForm({ test_gender: "" });
     const role = profile?.role;
     const roleLabel =
         role === "candidate"
@@ -305,6 +307,34 @@ function ProfileForm({ profile }: Props) {
                 </form>
             </div>
 
+            {testIdentity && (
+                <section className="grid gap-3">
+                    <Heading title="Verifikasi identitas uji" description="Simulasi untuk tim. Jangan kirim dokumen atau data identitas asli." />
+                    {testIdentity === "approved" ? (
+                        <p>Identitas uji disetujui moderator.</p>
+                    ) : testIdentity === "pending" ? (
+                        <p>Menunggu peninjauan moderator.</p>
+                    ) : (
+                        <form className="grid gap-2" onSubmit={(event) => {
+                            event.preventDefault();
+                            identity.submit(ProfileController.submitTestIdentity(), accountContext.visitOptions);
+                        }}>
+                            {testIdentity !== "new" && <p>Pengajuan sebelumnya belum disetujui. Silakan ajukan kembali.</p>}
+                            <Label htmlFor="test_gender">Jenis kelamin untuk simulasi</Label>
+                            <select id="test_gender" className="rounded-md border p-2" required
+                                value={identity.data.test_gender}
+                                onChange={(event) => identity.setData("test_gender", event.target.value)}>
+                                <option value="">Pilih jenis kelamin</option>
+                                <option value="male">Laki-laki</option>
+                                <option value="female">Perempuan</option>
+                            </select>
+                            <InputError message={identity.errors.test_gender} />
+                            {canSave && <p>Simpan perubahan profil terlebih dahulu.</p>}
+                            <Button disabled={canSave || form.processing || identity.processing}>Ajukan verifikasi uji</Button>
+                        </form>
+                    )}
+                </section>
+            )}
             {profile && <DeleteUser />}
         </>
     );

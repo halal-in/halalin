@@ -64,10 +64,10 @@ test('welcome offers registration only with the feature and current policies', f
 });
 
 test('new users can register', function () {
-    $admin = Role::query()->create(['name' => 'admin']);
+    $moderator = Role::query()->firstOrCreate(['name' => 'moderator'], ['is_moderator' => true]);
     $payload = registrationPayload([
         'email' => 'TEST@EXAMPLE.TEST',
-        'role_id' => $admin->getKey(),
+        'role_id' => $moderator->getKey(),
         'is_verified' => true,
         'is_blocked' => true,
         'email_verified_at' => '2020-01-01 00:00:00',
@@ -176,6 +176,7 @@ test('invalid registration fields are rejected before an account is created', fu
     'future date' => [['date_of_birth' => '2026-12-01'], 'date_of_birth'],
     'legacy participant role' => [['role' => 'user'], 'role'],
     'legacy pendamping role' => [['role' => 'wali'], 'role'],
+    'moderator role' => [['role' => 'moderator'], 'role'],
     'admin role' => [['role' => 'admin'], 'role'],
     'staff role' => [['role' => 'staff'], 'role'],
     'numeric role' => [['role' => 1], 'role'],
