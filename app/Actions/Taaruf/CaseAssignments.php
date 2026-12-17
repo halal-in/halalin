@@ -72,7 +72,7 @@ final class CaseAssignments
             return collect();
         }
 
-        $pair = PendampingAssociation::with('pendamping.role')
+        $pair = PendampingAssociation::with(['pendamping.role', 'participant.role'])
             ->whereKey([$case->sender_assignment_id, $case->receiver_assignment_id])->get()->keyBy('participant_id');
         if ($pair->get($case->sender_id)?->id !== $case->sender_assignment_id
             || $pair->get($case->receiver_id)?->id !== $case->receiver_assignment_id
@@ -81,11 +81,7 @@ final class CaseAssignments
         }
 
         foreach ($pair as $assignment) {
-            $guardian = $assignment->pendamping;
-            if (! $guardian || $guardian->role?->name !== 'guardian' || ! $guardian->hasVerifiedEmail()
-                || $guardian->isSanctioned() || ! $guardian->date_of_birth
-                || (int) $guardian->age < User::MINIMUM_AGES_BY_ROLE['guardian']
-                || $guardian->kycVerifications()->latest('id')->first()?->approvedTestGender() === null) {
+            if ($assignment->eligibilityStatus() !== 'eligible') {
                 return collect();
             }
         }

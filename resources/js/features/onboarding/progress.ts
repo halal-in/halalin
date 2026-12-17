@@ -15,9 +15,9 @@ export type AccountProgress = CommonProgress &
               role: 'candidate';
               privateCv: 'not_started' | 'saved' | 'unavailable';
               invitation: 'none' | 'outstanding' | 'expired' | 'unavailable';
-              association: 'none' | 'pending_eligibility' | 'unavailable';
+              association: 'eligible' | 'none' | 'pending_eligibility' | 'unavailable';
           }
-        | { role: 'guardian'; pendingAssignments: number | null }
+        | { role: 'guardian'; assignmentCount: number | null }
     );
 
 type Step = {
@@ -42,6 +42,7 @@ const invitationStatus = {
 };
 
 const associationStatus = {
+    eligible: 'Memenuhi syarat',
     none: 'Belum ada hubungan',
     pending_eligibility: 'Menunggu kelayakan',
     unavailable: 'Tidak tersedia',
@@ -89,7 +90,7 @@ export function progressSteps(progress: AccountProgress): Step[] {
     ];
 
     if (progress.role === 'guardian') {
-        const count = progress.pendingAssignments;
+        const count = progress.assignmentCount;
         return [
             ...account,
             {
@@ -99,7 +100,7 @@ export function progressSteps(progress: AccountProgress): Step[] {
                         ? 'Tidak tersedia'
                         : count === 0
                           ? 'Belum ada penugasan'
-                          : `${count} menunggu kelayakan`,
+                          : `${count} penugasan`,
                 detail: 'Lihat status penugasan dan kapasitas Pendamping.',
                 action:
                     count === null
@@ -153,7 +154,7 @@ export function progressSteps(progress: AccountProgress): Step[] {
         {
             title: 'Hubungan Pendamping',
             status: associationStatus[progress.association],
-            detail: 'Undangan yang diterima dicatat sebagai hubungan menunggu kelayakan. Aktivasi belum tersedia.',
+            detail: 'Periksa kelayakan pendampingan. Akses kasus memerlukan persetujuan terpisah.',
             action:
                 progress.association === 'unavailable'
                     ? undefined

@@ -2,7 +2,6 @@
 
 use App\Actions\Cv\CvPublicationLifecycle;
 use App\Actions\RedeemPendampingInvitation;
-use App\Actions\TerminatePendampingAssociation;
 use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Events\MessageSent;
 use App\Models\CvPublication;
@@ -94,7 +93,9 @@ test('retiring a case assignment pauses communication without transferring histo
         expect($new->id)->not->toBe($this->assignment->id);
     } else {
         config(['pendamping.termination_enabled' => true]);
-        app(TerminatePendampingAssociation::class)->handle($this->first, $this->assignment->id);
+        $this->actingAs($this->first)
+            ->withHeader('X-Account-Context', (string) $this->first->id)
+            ->deleteJson(route('pendamping.association.destroy', $this->assignment->id))->assertNoContent();
     }
 
     expect($case->refresh()->status)->toBe('JEDA')
@@ -154,3 +155,13 @@ test('a previously reviewed proposal cannot survive changed eligibility', functi
     }
     $this->assertDatabaseEmpty('interests');
 })->with(['replacement', 'withdrawal']);
+
+test('both assignment views reflect current eligibility without granting case access', function () {
+    foreach (['eligible', 'pending_eligibility'] as $status) {
+        $this->actingAs($this->sender)->getJson(route('pendamping.association.show'))
+            ->assertOk()->assertJsonPath('association.status', $status);
+        $this->actingAs($this->first)->getJson(route('pendamping.association.assignments'))
+            ->assertOk()->assertJsonPath('assignments.0.status', $status);
+        $this->sender->kycVerifications()->update(['status' => 'pending']);
+    }
+});

@@ -65,7 +65,7 @@ class PendampingInvitationRedemptionController extends Controller
         $assignment = $redemption->accept($account, $data['code']);
 
         return response()->json([
-            'status' => 'pending_eligibility',
+            'status' => $assignment->eligibilityStatus(),
             'assignment_id' => $assignment->id,
         ], 201, ['Cache-Control' => 'private, no-store']);
     }

@@ -18,6 +18,20 @@ class PendampingAssociation extends Model
 {
     public $timestamps = false;
 
+    public function eligibilityStatus(): string
+    {
+        foreach (['candidate' => $this->participant, 'guardian' => $this->pendamping] as $role => $account) {
+            if (! $account || $account->role?->name !== $role || ! $account->hasVerifiedEmail()
+                || $account->isSanctioned() || ! $account->date_of_birth
+                || (int) $account->age < User::MINIMUM_AGES_BY_ROLE[$role]
+                || $account->kycVerifications()->latest('id')->first()?->approvedTestGender() === null) {
+                return 'pending_eligibility';
+            }
+        }
+
+        return 'eligible';
+    }
+
     protected function casts(): array
     {
         return ['accepted_at' => 'immutable_datetime'];

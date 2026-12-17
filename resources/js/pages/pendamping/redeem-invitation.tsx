@@ -292,7 +292,7 @@ export default function RedeemInvitation({
                 response.status === 201 &&
                 payload &&
                 "status" in payload &&
-                payload.status === "pending_eligibility" &&
+                (payload.status === "pending_eligibility" || payload.status === "eligible") &&
                 "assignment_id" in payload &&
                 Number.isInteger(payload.assignment_id)
             ) {
@@ -362,9 +362,7 @@ export default function RedeemInvitation({
                             Peran Pendamping Ta’aruf
                         </h2>
                         <p>
-                            Peran ini berbeda dari wali nikah. Setelah Anda
-                            menerima, penugasan menunggu pemeriksaan kelayakan
-                            sebelum berlaku.
+                            Peran ini berbeda dari wali nikah. Kelayakan kedua akun diperiksa setelah undangan diterima.
                         </p>
                     </div>
                 </aside>
@@ -518,10 +516,7 @@ export default function RedeemInvitation({
                         <div role="status" className="space-y-2">
                             <h2 className="font-semibold">Undangan diterima</h2>
                             <p className="text-sm">
-                                Penugasan Anda berstatus{" "}
-                                <strong>menunggu kelayakan</strong>. Akses ke CV
-                                terlindungi, kasus, dan percakapan belum
-                                diberikan.
+                                Lihat status kelayakan di Peserta dampingan. Penerimaan undangan tidak otomatis memberikan akses ke CV terlindungi, kasus, atau percakapan.
                             </p>
                         </div>
                     )}
