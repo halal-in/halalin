@@ -10,6 +10,7 @@ use App\Models\KycVerification;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,7 @@ class KycController extends Controller
         'ktp' => ['Dokumen KTP Asli & Terbaca Jelas', 'Bukan fotokopi hitam putih, sudut tidak terpotong, hologram tampak.'],
         'selfie' => ["Selfie Syar'i Sesuai Kriteria Zawjan", 'Pakaian menutup aurat, wajah jelas tanpa masker/kacamata hitam tebal.'],
         'nik' => ['NIK Valid & Bebas Dari Rekam Buruk', "Tidak terdaftar dalam daftar hitam penipuan / pelecehan ta'aruf."],
-        'age' => ["Usia Memenuhi Syarat Minimal Ta'aruf (>21 Thn)", 'Calon mempelai telah matang secara regulasi sipil & kemandirian.'],
+        'age' => ["Usia Memenuhi Syarat Minimal Ta'aruf (19+ Thn)", 'Calon mempelai telah matang secara regulasi sipil & kemandirian.'],
     ];
 
     private function checklist(KycVerification $kyc): array
@@ -148,6 +149,11 @@ class KycController extends Controller
                 'detail' => $log->meta['note'] ?? $log->created_at->locale('id')->translatedFormat('d F Y'),
             ]);
 
+        $ocr = is_array($kyc->ocr_extracted_data) ? $kyc->ocr_extracted_data : [];
+        $nikMatched = array_key_exists('nik_matched', $ocr)
+            ? (bool) $ocr['nik_matched']
+            : (($kyc->ocr_score ?? 0) >= 85);
+
         return [
             'id' => $kyc->id,
             'code' => 'Z-'.$user->id,
@@ -169,14 +175,17 @@ class KycController extends Controller
                 : ['verified' => false, 'name' => 'Belum tercatat', 'relation' => 'Belum ada persetujuan wali'],
             'ktp' => [
                 'ocr' => $kyc->ocr_score,
-                'nikMatch' => ($kyc->ocr_score ?? 0) >= 90,
-                'name' => mb_strtoupper($user->name),
-                'birth' => "{$user->location} ({$user->age} thn)",
-                'marital' => 'Tidak tercatat',
+                'nikMatch' => $nikMatched,
+                'name' => ! empty($ocr['name']) ? (string) $ocr['name'] : mb_strtoupper($user->name),
+                'birth' => ! empty($ocr['birth']) ? (string) $ocr['birth'] : "{$user->location} ({$user->age} thn)",
+                'marital' => ! empty($ocr['marital']) ? (string) $ocr['marital'] : 'Tidak tercatat',
             ],
             'selfie' => [
                 'liveness' => $kyc->liveness_score,
                 'similarity' => $kyc->face_match_score,
+                'ktpInSelfie' => array_key_exists('selfie_ktp_detected', $ocr) && $ocr['selfie_ktp_detected'] !== null
+                    ? (bool) $ocr['selfie_ktp_detected']
+                    : null,
                 'code' => 'Zawjan - '.$kyc->created_at->format('d/m/y'),
                 'aurat' => 'Diperiksa moderator',
                 'manipulation' => $kyc->liveness_score === null ? 'Belum dinilai' : 'Tidak terdeteksi',
@@ -190,6 +199,13 @@ class KycController extends Controller
                 'detail' => $kyc->created_at->locale('id')->translatedFormat('d F Y'),
             ]])->concat($audit)->values()->all(),
             'note' => $kyc->review_note,
+            'ktpImageUrl' => $kyc->ktp_url && Storage::disk('local')->exists($kyc->ktp_url)
+                ? route('brandykeun.kyc.document', ['kyc' => $kyc->id, 'type' => 'ktp'])
+                : null,
+            'selfieImageUrl' => $kyc->selfie_photo_url && Storage::disk('local')->exists($kyc->selfie_photo_url)
+                ? route('brandykeun.kyc.document', ['kyc' => $kyc->id, 'type' => 'selfie'])
+                : null,
+            'autoCheckNotes' => $kyc->auto_check_notes ?? [],
         ];
     }
 }

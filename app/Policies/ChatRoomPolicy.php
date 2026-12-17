@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Actions\Taaruf\CaseAssignments;
 use App\Models\ChatRoom;
 use App\Models\User;
+use App\Models\UserBlock;
 
 class ChatRoomPolicy
 {
@@ -21,12 +22,17 @@ class ChatRoomPolicy
      */
     public function view(User $user, ChatRoom $chatRoom): bool
     {
+        $chatRoom->loadMissing('interest');
         $interest = $chatRoom->interest;
+
+        if (! $interest) {
+            return false;
+        }
 
         $isCandidate = in_array($user->id, [
             $interest->sender_id,
             $interest->receiver_id,
-        ]);
+        ], true);
 
         if ($isCandidate) {
             return true;
@@ -41,16 +47,38 @@ class ChatRoomPolicy
             return false;
         }
 
+        $room->loadMissing('interest');
         $interest = $room->interest;
+
+        if (! $interest) {
+            return false;
+        }
+
+        $hasBlock = UserBlock::query()
+            ->where(function ($query) use ($interest) {
+                $query->where('blocker_id', $interest->sender_id)
+                    ->where('blocked_id', $interest->receiver_id);
+            })
+            ->orWhere(function ($query) use ($interest) {
+                $query->where('blocker_id', $interest->receiver_id)
+                    ->where('blocked_id', $interest->sender_id);
+            })
+            ->exists();
+
+        if ($hasBlock) {
+            return false;
+        }
+
         if (CaseAssignments::bound($interest) && ($interest->status !== 'LANJUT' || ! CaseAssignments::current($interest))) {
             return false;
         }
+      
         $stage = (int) $interest->current_stage;
 
         $isCandidate = in_array($user->id, [
             $interest->sender_id,
             $interest->receiver_id,
-        ]);
+        ], true);
 
         $isGuardian = CaseAssignments::wards($interest, $user)->isNotEmpty();
 
@@ -60,7 +88,7 @@ class ChatRoomPolicy
         }
 
         // tahap 3 & 4: hanya kedua pelaku taaruf (wali hanya menyimak)
-        if (in_array($stage, [3, 4])) {
+        if (in_array($stage, [3, 4], true)) {
             return $isCandidate;
         }
 

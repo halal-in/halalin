@@ -12,6 +12,7 @@ use App\Domain\Directory\ParticipantDirectoryEligibility;
 use App\Models\CvPublication;
 use App\Models\Interest;
 use App\Models\User;
+use App\Models\UserBlock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
@@ -88,6 +89,16 @@ final class CandidateDirectoryPolicy
                 ->whereNotExists(Interest::query()->activeCommitmentsFor('users.id')->selectRaw('1')->toBase()));
 
         $query
+            ->whereNotExists(UserBlock::query()
+                ->selectRaw('1')
+                ->where(fn (Builder $pair) => $pair
+                    ->where(fn (Builder $forward) => $forward
+                        ->where('blocker_id', $viewer->getKey())
+                        ->whereColumn('blocked_id', 'cv_publications.user_id'))
+                    ->orWhere(fn (Builder $reverse) => $reverse
+                        ->where('blocked_id', $viewer->getKey())
+                        ->whereColumn('blocker_id', 'cv_publications.user_id')))
+                ->toBase())
             ->whereIn('user_id', $eligibility->discoverableUsers($viewer)->select('users.id')->toBase());
         $this->constrainCatalogField($query, $maximums, 'displayName');
 

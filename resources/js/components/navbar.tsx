@@ -123,7 +123,7 @@ export default function Navbar() {
                         </button>
 
                         {menuOpen && (
-                            <div className="absolute right-0 z-50 mt-2 w-44 rounded-xl border border-gray-100 bg-white py-1.5 shadow-lg">
+                            <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-gray-100 bg-white py-1.5 shadow-lg">
                                 <Link
                                     href={dashboard().url}
                                     onClick={() => setMenuOpen(false)}
@@ -132,6 +132,29 @@ export default function Navbar() {
                                     <Home className="h-4 w-4 text-gray-500" />
                                     Dasbor
                                 </Link>
+                                <div className="my-1 border-t border-gray-100" />
+                                <Link
+                                    href="/verifikasi"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                                >
+                                    Verifikasi KYC
+                                </Link>
+                                <Link
+                                    href="/privasi"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                                >
+                                    Privasi &amp; Foto
+                                </Link>
+                                <Link
+                                    href="/keamanan"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="block px-4 py-2 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#F8F9F5]"
+                                >
+                                    Keamanan &amp; Laporan
+                                </Link>
+                                <div className="my-1 border-t border-gray-100" />
                                 <button
                                     type="button"
                                     onClick={() =>
