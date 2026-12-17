@@ -1,3 +1,5 @@
+import { publication } from '@/routes/cv';
+import type { DraftPayload } from './draft';
 import { edit, update } from '@/routes/cv/visibility';
 import { cvReadOptions, cvWriteOptions } from './request';
 
@@ -22,6 +24,7 @@ export type VisibilityField = {
 };
 
 export type VisibilityView = {
+    test_publication: boolean;
     state_token: string | null;
     publication_version: number;
     status: 'unpublished' | 'published' | 'withdrawn';
@@ -46,4 +49,20 @@ export function saveVisibility(
             preferences: { ...view.preferences, ...edits },
         }),
     );
+}
+
+export function changePublication(
+    owner: number,
+    view: VisibilityView,
+    action: 'publish' | 'withdraw',
+    draft?: DraftPayload,
+) {
+    return fetch(publication.url(), cvWriteOptions(owner, {
+        action,
+        state_token: view.state_token,
+        ...(action === 'publish' && draft ? {
+            lock_version: draft.draft.lock_version,
+            profile: draft.profile,
+        } : {}),
+    }));
 }

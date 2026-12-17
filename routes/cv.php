@@ -12,6 +12,7 @@ Route::middleware(['auth', 'verified', EnsurePrivateCvAuthor::class, 'cache.head
 });
 
 Route::middleware([PrivateCvVisibilityJson::class, 'auth', 'verified'])->group(function (): void {
+    Route::put('/cv/publication', [CvVisibilityController::class, 'publication'])->name('cv.publication');
     Route::get('/cv/visibility', [CvVisibilityController::class, 'edit'])->name('cv.visibility.edit');
     Route::put('/cv/visibility', [CvVisibilityController::class, 'update'])->name('cv.visibility.update');
 });
