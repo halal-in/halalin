@@ -30,7 +30,7 @@ final class VisibleCandidates
 
     /**
      * @param  Boundary|null  $after
-     * @return Locked|array{state: 'unavailable'}|array{state: 'available', candidates: list<CandidateCard>, next: Boundary|null}
+     * @return Locked|array{state: 'unavailable'|'setup'}|array{state: 'available', candidates: list<CandidateCard>, next: Boundary|null}
      */
     public function execute(User $viewer, string $keyword = '', string $education = '', ?array $after = null): array
     {
@@ -40,8 +40,8 @@ final class VisibleCandidates
 
         $scope = $this->policy->discoverablePublications($viewer);
 
-        if ($scope === null) {
-            return ['state' => 'unavailable'];
+        if (! isset($scope['query'])) {
+            return $scope ?? ['state' => 'unavailable'];
         }
 
         // A small fixture still exercises the same pagination path.
@@ -92,8 +92,12 @@ final class VisibleCandidates
         }
 
         $scope = $this->policy->discoverablePublications($viewer);
-        $publication = $scope === null ? null : $scope['query']->whereKey($publicationId)->first(self::COLUMNS);
-        if ($scope === null || $publication === null) {
+        if (! isset($scope['query'])) {
+            return null;
+        }
+
+        $publication = $scope['query']->whereKey($publicationId)->first(self::COLUMNS);
+        if ($publication === null) {
             return null;
         }
 

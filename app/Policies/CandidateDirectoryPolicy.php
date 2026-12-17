@@ -5,8 +5,10 @@ namespace App\Policies;
 use App\Domain\Cv\CvAudience;
 use App\Domain\Cv\CvPublicationAuthority;
 use App\Domain\Cv\CvPublicationContentValidator;
+use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Domain\Directory\DirectoryDemoPreview;
 use App\Domain\Directory\DirectoryEligibility;
+use App\Domain\Directory\ParticipantDirectoryEligibility;
 use App\Models\CvPublication;
 use App\Models\Interest;
 use App\Models\User;
@@ -40,7 +42,7 @@ final class CandidateDirectoryPolicy
      * Return the viewer's authorized publication scope, or null if directory
      * authorization cannot be established. Do not query candidates in that case.
      *
-     * @return array{query: Builder<CvPublication>, maximums: AudienceMap, eligibility: DirectoryEligibility}|null
+     * @return array{query: Builder<CvPublication>, maximums: AudienceMap, eligibility: DirectoryEligibility}|array{state: 'setup'}|null
      */
     public function discoverablePublications(User $viewer): ?array
     {
@@ -48,17 +50,26 @@ final class CandidateDirectoryPolicy
 
         $preview = $this->eligibility === null ? DirectoryDemoPreview::load() : null;
         $eligibility = $this->eligibility ?? $preview;
-        // Publishing authority is a readiness requirement, not a viewer permission.
-        if ($eligibility === null || ($preview === null && ! App::bound(CvPublicationAuthority::class)) || ! $eligibility->isAvailable()) {
+        if ($eligibility === null || ! $eligibility->isAvailable()) {
             return null;
         }
 
-        $maximums = $preview?->maximums() ?? $this->maximumVisibility();
+        // Test snapshots use their own authority and never enable the production provider.
+        $maximums = match (true) {
+            $eligibility instanceof ParticipantDirectoryEligibility => TestCvPublicationAuthority::maximums(),
+            $preview !== null => $preview->maximums(),
+            App::bound(CvPublicationAuthority::class) => $this->maximumVisibility(),
+            default => null,
+        };
         if ($maximums === null) {
             return null;
         }
 
-        abort_unless($eligibility->canView($viewer), 403);
+        if (! $eligibility->canView($viewer)) {
+            abort_unless($eligibility instanceof ParticipantDirectoryEligibility, 403);
+
+            return ['state' => 'setup'];
+        }
 
         $query = CvPublication::query()
             ->where('user_id', '!=', $viewer->getKey())
