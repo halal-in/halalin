@@ -13,7 +13,6 @@ interface PortalHeaderProps {
     onBack?: () => void;
     interest: GuardianInterestItem;
     onOpenApprovals: () => void;
-    onOpenTranscript: () => void;
 }
 
 export function PortalHeader({
@@ -23,7 +22,6 @@ export function PortalHeader({
     onBack,
     interest,
     onOpenApprovals,
-    onOpenTranscript,
 }: PortalHeaderProps) {
     if (mode === 'approvals') {
         return (
