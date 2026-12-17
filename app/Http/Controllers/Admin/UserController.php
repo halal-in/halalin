@@ -105,7 +105,7 @@ class UserController extends Controller
             ->where(fn (Builder $s) => $s->whereNull('suspended_until')->orWhere('suspended_until', '<=', $now));
 
         return User::participants()
-            ->with(['kycVerifications' => fn ($q) => $q->latest('id')])
+            ->with(['kycVerifications' => fn ($q) => $q->whereNull('test_gender')->latest('id')])
             ->when($filters['q'] !== '', function (Builder $q) use ($filters) {
                 $term = $filters['q'];
                 $id = (int) preg_replace('/\D/', '', $term);

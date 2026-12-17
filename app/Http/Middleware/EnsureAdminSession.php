@@ -44,7 +44,7 @@ class EnsureAdminSession
             'role' => $user->role->label ?? $user->role->name,
             'permissions' => $user->adminPermissions(),
             'badges' => [
-                'kyc' => KycVerification::where('status', 'pending')->count(),
+                'kyc' => KycVerification::forPanel()->where('status', 'pending')->count(),
                 'reports' => UserReport::whereIn('status', UserReport::OPEN_STATUSES)->count(),
             ],
         ]);

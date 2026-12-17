@@ -150,7 +150,7 @@ class ReportController extends Controller
             'initials' => collect(explode(' ', $u->name))->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode(''),
         ];
 
-        $kyc = $report->reported->kycVerifications->sortByDesc('id')->first();
+        $kyc = $report->reported->kycVerifications->whereNull('test_gender')->sortByDesc('id')->first();
         $deadline = $report->created_at->copy()->addMinutes(self::SLA_MINUTES[$report->urgency]);
         $sla = $deadline->isFuture()
             ? $deadline->locale('id')->diffForHumans(parts: 2, short: true, syntax: CarbonInterface::DIFF_ABSOLUTE)
