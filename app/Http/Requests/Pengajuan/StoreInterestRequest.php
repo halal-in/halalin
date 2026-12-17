@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Pengajuan;
 
 use App\Models\Interest;
+use App\Rules\NoContactInfo;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,8 +25,11 @@ class StoreInterestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'receiver_id' => ['required', 'integer', 'exists:users,id'],
-            'message' => ['nullable', 'string', 'max:1000'],
+            'publication_id' => ['required', 'integer', 'min:1'],
+            'confirmation' => ['required', 'string', 'size:64'],
+            'receiver_id' => ['missing'],
+            'sender_id' => ['missing'],
+            'message' => ['nullable', 'string', 'max:1000', new NoContactInfo],
         ];
     }
 }

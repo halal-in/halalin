@@ -49,12 +49,18 @@ class PresentInterestCard
 
         $isSender = $interest->sender_id === $viewer->id;
 
+        $candidate = $isSender ? $interest->receiver : $interest->sender;
+        // A request does not grant access to the live profile or private CV fields.
+        $counterpart = CaseAssignments::bound($interest)
+            ? ['displayName' => $this->maskName($candidate), 'age' => null, 'occupation' => null, 'location' => null, 'guardianName' => null]
+            : $this->counterpart($candidate);
+
         $hasEnded = $interest->status === Interest::STATUS_BERHENTI;
 
         return [
             'id' => $interest->id,
             'viewerRole' => $isSender ? 'sender' : 'receiver',
-            'counterpart' => $this->counterpart($isSender ? $interest->receiver : $interest->sender),
+            'counterpart' => $counterpart,
             'message' => $interest->message,
             'status' => $interest->status,
             'currentStage' => $interest->current_stage,

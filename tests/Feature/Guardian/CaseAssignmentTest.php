@@ -5,6 +5,7 @@ use App\Actions\RedeemPendampingInvitation;
 use App\Actions\TerminatePendampingAssociation;
 use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Events\MessageSent;
+use App\Models\CvPublication;
 use App\Models\Interest;
 use App\Models\User;
 use App\Support\PendampingInvitationCredentials;
@@ -40,7 +41,7 @@ beforeEach(function () {
     $this->replacement = $account('guardian', 'male');
     $this->assignment = $this->sender->pendampingAssociation()->create(['pendamping_id' => $this->first->id, 'accepted_at' => now()]);
     $this->other = $this->receiver->pendampingAssociation()->create(['pendamping_id' => $this->second->id, 'accepted_at' => now()]);
-    $this->case = Interest::create([
+    $this->makeCase = fn () => Interest::create([
         'sender_id' => $this->sender->id, 'receiver_id' => $this->receiver->id,
         'current_stage' => 1, 'status' => 'JEDA', 'sender_approved_at' => now(),
         'message' => 'Bismillah.', 'response_expires_at' => now()->addDay(),
@@ -48,6 +49,7 @@ beforeEach(function () {
 });
 
 test('each side must have its own eligible pendamping', function ($reason) {
+    $this->case = ($this->makeCase)();
     match ($reason) {
         'same' => $this->other->update(['pendamping_id' => $this->first->id]),
         'pending' => $this->first->kycVerifications()->update(['status' => 'pending']),
@@ -60,6 +62,7 @@ test('each side must have its own eligible pendamping', function ($reason) {
 })->with(['same', 'pending', 'suspended', 'missing']);
 
 test('retiring a case assignment pauses communication without transferring history or approval', function ($operation) {
+    $this->case = ($this->makeCase)();
     $this->actingAs($this->receiver)->post(route('pengajuan.accept', $this->case))->assertSessionHasNoErrors();
     $case = $this->case->refresh();
     expect($case->sender_assignment_id)->toBe($this->assignment->id)
@@ -109,3 +112,45 @@ test('retiring a case assignment pauses communication without transferring histo
     expect($case->refresh()->status)->toBe('JEDA');
     $this->post(route('chat.store', $room), ['content' => 'Uji'])->assertForbidden();
 })->with(['replace', 'terminate']);
+
+test('confirmation submits the catalog publication once and binds both guardians before acceptance', function () {
+    $this->freezeSecond();
+    $cv = CvPublication::where('user_id', $this->receiver->id)->sole();
+    $page = $this->actingAs($this->sender)->get(route('pengajuan.create', $cv))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('pengajuan/konfirmasi')
+            ->where('candidate.id', $cv->id)->missing('candidate.user_id')->missing('receiver_id'));
+    $payload = ['publication_id' => $cv->id, 'confirmation' => $page->inertiaProps('confirmation'), 'message' => 'Bismillah.'];
+    $this->post(route('pengajuan.store'), ['message' => 'wa.me/628123456789'] + $payload)->assertSessionHasErrors('message');
+    $this->post(route('pengajuan.store'), ['receiver_id' => $this->sender->id] + $payload)->assertSessionHasErrors('receiver_id');
+    $this->assertDatabaseEmpty('interests');
+    $response = $this->post(route('pengajuan.store'), $payload)->assertSessionHasNoErrors();
+    $case = Interest::sole();
+    $response->assertRedirect(route('pengajuan.show', $case));
+    expect($case->sender_id)->toBe($this->sender->id)
+        ->and($case->receiver_id)->toBe($this->receiver->id)
+        ->and($case->sender_assignment_id)->toBe($this->assignment->id)
+        ->and($case->receiver_assignment_id)->toBe($this->other->id)
+        ->and($case->isAwaitingResponse())->toBeTrue()
+        ->and($case->response_expires_at->equalTo(now()->addDays(config('taaruf.response_deadline_days'))))->toBeTrue()
+        ->and($this->first->can('view', $case))->toBeFalse();
+    $this->post(route('pengajuan.store'), $payload)->assertNotFound();
+    $this->assertDatabaseCount('interests', 1);
+    $this->actingAs($this->receiver)->post(route('pengajuan.accept', $case))->assertSessionHasNoErrors();
+    expect($this->first->can('view', $case->refresh()))->toBeTrue();
+});
+
+test('a previously reviewed proposal cannot survive changed eligibility', function ($change) {
+    $cv = CvPublication::where('user_id', $this->receiver->id)->sole();
+    $confirmation = $this->actingAs($this->sender)->get(route('pengajuan.create', $cv))->inertiaProps('confirmation');
+    $payload = ['publication_id' => $cv->id, 'confirmation' => $confirmation];
+    if ($change === 'replacement') {
+        $this->other->delete();
+        $this->receiver->pendampingAssociation()->create(['pendamping_id' => $this->replacement->id, 'accepted_at' => now()]);
+        $this->post(route('pengajuan.store'), $payload)->assertSessionHasErrors('confirmation');
+    } else {
+        $cv->forceFill(['withdrawn_at' => now()])->save();
+        $this->post(route('pengajuan.store'), $payload)->assertNotFound();
+        $this->get(route('pengajuan.create', $cv))->assertNotFound();
+    }
+    $this->assertDatabaseEmpty('interests');
+})->with(['replacement', 'withdrawal']);

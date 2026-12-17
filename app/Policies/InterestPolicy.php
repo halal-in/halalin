@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Actions\Taaruf\CaseAssignments;
+use App\Domain\Directory\ParticipantDirectoryEligibility;
 use App\Models\Interest;
 use App\Models\User;
 
@@ -88,9 +89,7 @@ class InterestPolicy
 
     public function create(User $user): bool
     {
-        return $user->role?->name === 'candidate'
-            && $user->is_verified
-            && ! $user->is_blocked;
+        return app(ParticipantDirectoryEligibility::class)->canView($user);
     }
 
     public function viewAsCandidate(User $user, Interest $interest): bool

@@ -18,6 +18,22 @@ final class CaseAssignments
         return $case->sender_assignment_id !== null || $case->receiver_assignment_id !== null;
     }
 
+    /** A new proposal cannot use legacy ward links or inherit an earlier case. */
+    public static function forProposal(User $sender, int $receiverId): ?Interest
+    {
+        $ids = [$sender->id, $receiverId];
+        if (Guardian::whereIn('ward_user_id', $ids)->exists()) {
+            return null;
+        }
+
+        $assignments = PendampingAssociation::whereIn('participant_id', $ids)->pluck('id', 'participant_id');
+        $case = new Interest(['sender_id' => $sender->id, 'receiver_id' => $receiverId]);
+        $case->sender_assignment_id = $assignments->get($sender->id);
+        $case->receiver_assignment_id = $assignments->get($receiverId);
+
+        return self::pair($case)->count() === 2 ? $case : null;
+    }
+
     /** Called under the case and participant locks before accepting a new request. */
     public static function bindForAcceptance(Interest $case, User $sender, User $receiver): void
     {
@@ -87,6 +103,10 @@ final class CaseAssignments
     {
         if (! self::bound($case)) {
             return Guardian::wardIdsFor($actor->id)->intersect([$case->sender_id, $case->receiver_id])->values();
+        }
+
+        if (! $case->receiver_approved_at) {
+            return collect();
         }
 
         return self::pair($case)->where('pendamping_id', $actor->id)->pluck('participant_id');
