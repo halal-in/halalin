@@ -25,12 +25,12 @@ class RedeemPendampingInvitation
 
         return $invitation !== null && $this->validForEmail($invitation, $email)
             && $invitation->participant !== null
-            && PendampingInvitationEligibility::permits($invitation->participant, 'user');
+            && PendampingInvitationEligibility::permits($invitation->participant, 'candidate');
     }
 
     public function accept(User $account, #[SensitiveParameter] string $code): PendampingAssociation
     {
-        abort_unless(PendampingInvitationEligibility::permits($account, 'wali'), 403, 'This account cannot accept Pendamping invitations.');
+        abort_unless(PendampingInvitationEligibility::permits($account, 'guardian'), 403, 'This account cannot accept Pendamping invitations.');
         $digest = $this->credentials->digest($code);
 
         try {
@@ -82,13 +82,13 @@ class RedeemPendampingInvitation
         }
 
         $recipient = $locked[$recipientId];
-        abort_if($recipient === null || ! PendampingInvitationEligibility::permits($recipient, 'wali'), 403, 'This account cannot accept Pendamping invitations.');
+        abort_if($recipient === null || ! PendampingInvitationEligibility::permits($recipient, 'guardian'), 403, 'This account cannot accept Pendamping invitations.');
         $participant = $locked[$participantId];
         $invitation = PendampingInvitation::query()->whereKey($participantId)
             ->where('credential_digest', $digest)->lockForUpdate()->first();
         abort_if(
             $participant === null || $invitation === null
-                || ! PendampingInvitationEligibility::permits($participant, 'user')
+                || ! PendampingInvitationEligibility::permits($participant, 'candidate')
                 || ! $this->validForEmail($invitation, $recipient->email)
                 || $this->hasAmbiguousEmail($recipient),
             422,

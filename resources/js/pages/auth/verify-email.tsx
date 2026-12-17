@@ -86,7 +86,7 @@ function VerifyEmailForm({ status }: { status?: string }) {
             </Form>
 
             <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4">
-                {(role === "user" || role === "wali") && (
+                {(["candidate", "guardian", "user", "wali"].includes(role ?? "")) && (
                     <TextLink
                         href={onboarding()}
                         className="inline-flex min-h-11 items-center px-2 font-semibold text-[#137547]"

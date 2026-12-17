@@ -3,7 +3,6 @@ import { PageHeader } from "@/components/pengajuan/shared/page-header";
 import CandidateFourPartyCard from "@/components/taaruf/candidate-four-party-card";
 import DynamicActionPanel from "@/components/taaruf/dynamic-action-panel";
 import StageStepper from "@/components/taaruf/stage-stepper";
-import UserLayout from "@/layouts/user-layout";
 
 interface TaarufStatusProps {
     interest: {

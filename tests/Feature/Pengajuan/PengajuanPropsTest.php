@@ -167,13 +167,24 @@ test('index exposes the tab, lock, and guardian state', function (string $viewer
             ->where('hasActiveProcess', $expected['active'])
             ->where('hasGuardian', $expected['guardian'])
             ->has('incoming', $viewer === 'receiver' ? 1 : 0)
-            ->where('sent', []));
+            ->has('sent', $viewer === 'sender' ? 1 : 0));
 })->with([
     ['sender', '?tab=terkirim', ['tab' => 'terkirim', 'active' => true, 'guardian' => false]],
     ['receiver', '', ['tab' => 'masuk', 'active' => false, 'guardian' => true]],
     ['receiver', '?tab=ngawur', ['tab' => 'masuk', 'active' => false, 'guardian' => true]],
     ['receiver', '?tab[]=terkirim', ['tab' => 'masuk', 'active' => false, 'guardian' => true]],
 ]);
+
+test('the sender index carries the masked sent card', function (string $status) {
+    $this->interest->update(['status' => $status]);
+
+    $this->actingAs($this->sender)->get(route('pengajuan.index', ['tab' => 'terkirim']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('sent', 1)
+            ->where('sent.0.id', $this->interest->id)
+            ->where('sent.0.counterpart.displayName', 'Ukh N.S.'));
+})->with(['JEDA', 'LANJUT']);
 
 test('the receiver index carries the masked incoming card', function (string $status) {
     $this->interest->update(['status' => $status]);

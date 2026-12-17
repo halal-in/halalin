@@ -12,12 +12,12 @@ type CommonProgress = {
 export type AccountProgress = CommonProgress &
     (
         | {
-              role: 'user';
+              role: 'candidate';
               privateCv: 'not_started' | 'saved' | 'unavailable';
               invitation: 'none' | 'outstanding' | 'expired' | 'unavailable';
               association: 'none' | 'pending_eligibility' | 'unavailable';
           }
-        | { role: 'wali'; pendingAssignments: number | null }
+        | { role: 'guardian'; pendingAssignments: number | null }
     );
 
 type Step = {
@@ -82,13 +82,13 @@ export function progressSteps(progress: AccountProgress): Step[] {
             title: 'Verifikasi identitas',
             status: 'Belum tersedia',
             detail:
-                progress.role === 'user'
+                progress.role === 'candidate'
                     ? 'Status identitas dan data jenis kelamin masih menunggu layanan verifikasi.'
                     : 'Status identitas Pendamping masih menunggu layanan verifikasi.',
         },
     ];
 
-    if (progress.role === 'wali') {
+    if (progress.role === 'guardian') {
         const count = progress.pendingAssignments;
         return [
             ...account,

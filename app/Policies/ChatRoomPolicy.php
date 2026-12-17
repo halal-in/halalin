@@ -32,9 +32,7 @@ class ChatRoomPolicy
             return true;
         }
 
-        return Guardian::where('user_id', $user->id)
-            ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
-            ->exists();
+        return Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
     }
 
     public function sendMessage(User $user, ChatRoom $room): bool
@@ -51,9 +49,7 @@ class ChatRoomPolicy
             $interest->receiver_id,
         ]);
 
-        $isGuardian = Guardian::where('user_id', $user->id)
-            ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
-            ->exists();
+        $isGuardian = Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
 
         // tahap 2: hanya kedua wali yang boleh mengirim chat
         if ($stage === 2) {

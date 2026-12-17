@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
-import { router, usePage } from "@inertiajs/react";
-import { useEcho } from "@laravel/echo-react";
-import { ChatPageProps, Message } from "@/types/chat";
-import { ChatHeader } from "@/components/chat/chat-header";
-import { ChatSection } from "@/components/chat/chat-section";
-import { WaliSidebar } from "@/components/chat/wali-section";
+import { useState, useEffect } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { useEcho } from '@laravel/echo-react';
+import { ChatPageProps, Message } from '@/types/chat';
+import { ChatHeader } from '@/components/chat/chat-header';
+import { ChatSection } from '@/components/chat/chat-section';
+import { WaliSidebar } from '@/components/chat/wali-section';
 
 export default function ChatPage() {
     const { room, partnerName, waliNames, initialMessages, auth } =
@@ -18,8 +18,8 @@ export default function ChatPage() {
     }, [initialMessages]);
 
     useEcho<{ message: Message }>(
-        room?.id ? `chat.room.${room.id}` : "chat.room.0",
-        ".MessageSent",
+        room?.id ? `chat.room.${room.id}` : 'chat.room.0',
+        '.MessageSent',
         (e) => {
             if (!room?.id) return;
 
@@ -35,10 +35,11 @@ export default function ChatPage() {
                     ...prev,
                     {
                         id: incoming.id,
-                        sender: isMe ? "me" : "partner",
-                        senderName: isMe ? "Anda" : incoming.senderName,
+                        sender: isMe ? 'me' : 'partner',
+                        senderName: isMe ? 'Anda' : incoming.senderName,
                         senderRole: incoming.senderRole,
                         time: incoming.time,
+                        createdAt: incoming.createdAt,
                         content: incoming.content,
                     },
                 ];
@@ -68,16 +69,17 @@ export default function ChatPage() {
         if (!room.canSendMessage || isSending) return;
 
         const now = new Date();
-        const formattedTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const formattedTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         const tempId = Date.now();
 
         setMessages((prev) => [
             ...prev,
             {
                 id: tempId,
-                sender: "me",
-                senderName: "Anda",
+                sender: 'me',
+                senderName: 'Anda',
                 time: formattedTime,
+                createdAt: now.toISOString(),
                 content,
             },
         ]);

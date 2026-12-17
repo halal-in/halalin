@@ -126,9 +126,9 @@ function ProfileForm({ profile }: Props) {
     const form = useForm(persisted);
     const role = profile?.role;
     const roleLabel =
-        role === "user"
+        role === "candidate"
             ? "Peserta Ta’aruf"
-            : role === "wali"
+            : role === "guardian"
               ? "Pendamping Ta’aruf"
               : null;
     const canEditBirthDate = Boolean(

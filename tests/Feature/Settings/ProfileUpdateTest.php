@@ -99,8 +99,8 @@ test('correct password must be provided to delete account', function () {
 
 test('a current association prevents deletion while preserving the session and account records', function (string $role) {
     $participant = User::factory()->create();
-    $pendamping = User::factory()->create(['role_id' => Role::query()->where('name', 'wali')->sole()->id]);
-    $account = $role === 'user' ? $participant : $pendamping;
+    $pendamping = User::factory()->create(['role_id' => Role::query()->where('name', 'guardian')->sole()->id]);
+    $account = $role === 'candidate' ? $participant : $pendamping;
     $account->load(['pendampingAssociation', 'pendampingAssignments']);
     Auth::login($account);
     $this->withHeader('X-Account-Context', (string) $account->id);
@@ -135,7 +135,7 @@ test('a current association prevents deletion while preserving the session and a
     $this->assertModelExists($invitation);
     $this->assertModelExists($draft);
     $this->assertModelExists($consent);
-})->with(['user', 'wali']);
+})->with(['candidate', 'guardian']);
 
 test('deleting an unassociated account invalidates the session and cascades its private records', function () {
     $account = User::factory()->create();

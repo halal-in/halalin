@@ -34,8 +34,13 @@ class InterestPolicy
 
     public function pause(User $user, Interest $interest): bool
     {
-        return ($user->id === $interest->sender_id || $user->id === $interest->receiver_id)
-            && $interest->status !== 'BERHENTI';
+        if ($interest->status === Interest::STATUS_BERHENTI) {
+            return false;
+        }
+
+        $isCandidate = in_array($user->id, [$interest->sender_id, $interest->receiver_id], true);
+
+        return $isCandidate || $this->isGuardianOfInterest($user, $interest);
     }
 
     /**
@@ -43,7 +48,7 @@ class InterestPolicy
      */
     public function terminate(User $user, Interest $interest): bool
     {
-        if ($interest->status === 'BERHENTI') {
+        if ($interest->status === Interest::STATUS_BERHENTI) {
             return false;
         }
 
@@ -54,7 +59,16 @@ class InterestPolicy
 
     public function approve(User $user, Interest $interest): bool
     {
-        if ($interest->status === 'BERHENTI') {
+        if ($interest->status === Interest::STATUS_BERHENTI) {
+            return false;
+        }
+
+        return $this->isGuardianOfInterest($user, $interest);
+    }
+
+    public function advanceStage(User $user, Interest $interest): bool
+    {
+        if ($interest->status === Interest::STATUS_BERHENTI) {
             return false;
         }
 
@@ -63,7 +77,7 @@ class InterestPolicy
 
     public function sendGuidance(User $user, Interest $interest): bool
     {
-        if ($interest->status === 'BERHENTI') {
+        if ($interest->status !== Interest::STATUS_LANJUT) {
             return false;
         }
 
@@ -98,8 +112,6 @@ class InterestPolicy
 
     private function isGuardianOfInterest(User $user, Interest $interest): bool
     {
-        return Guardian::where('user_id', $user->id)
-            ->whereIn('ward_user_id', [$interest->sender_id, $interest->receiver_id])
-            ->exists();
+        return Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
     }
 }

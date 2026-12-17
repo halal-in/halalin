@@ -47,7 +47,8 @@ class MessageSent implements ShouldBroadcastNow
                 'sender_id' => $this->message->sender_id,
                 'senderName' => $this->message->sender->name,
                 'senderRole' => $this->message->sender_role,
-                'time' => $this->message->created_at->format('H:i'),
+                'time' => $this->message->created_at?->format('H:i') ?? '',
+                'createdAt' => $this->message->created_at?->toIso8601String(),
                 'content' => $this->message->content,
             ],
         ];

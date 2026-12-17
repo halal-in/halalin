@@ -15,14 +15,14 @@ class GuardianPortalSeeder extends Seeder
 {
     public function run(): void
     {
-        $waliRole = Role::query()->where('name', 'wali')->sole();
-        $userRole = Role::query()->where('name', 'user')->sole();
+        $guardianRole = Role::query()->firstOrCreate(['name' => 'guardian']);
+        $candidateRole = Role::query()->firstOrCreate(['name' => 'candidate']);
 
         // 1. Akun Wali (Login dengan akun ini untuk menguji Portal Wali)
         $waliUser = User::firstOrCreate(
             ['email' => 'wali.ahmad@zawjan.test'],
             [
-                'role_id' => $waliRole->id,
+                'role_id' => $guardianRole->id,
                 'name' => 'Ust. Ahmad Fauzi (Wali)',
                 'phone_number' => '081234567801',
                 'is_verified' => true,
@@ -33,16 +33,11 @@ class GuardianPortalSeeder extends Seeder
             ]
         );
 
-        // Daftarkan ke tabel guardians
-        $guardianProfile = Guardian::firstOrCreate([
-            'user_id' => $waliUser->id,
-        ]);
-
         // 2. Akun Calon Binaan (Penerima)
         $binaan = User::firstOrCreate(
             ['email' => 'aisyah@zawjan.test'],
             [
-                'role_id' => $userRole->id,
+                'role_id' => $candidateRole->id,
                 'name' => 'Aisyah Putri',
                 'phone_number' => '081234567802',
                 'is_verified' => true,
@@ -53,11 +48,17 @@ class GuardianPortalSeeder extends Seeder
             ]
         );
 
+        // Daftarkan relasi wali -> binaan ke tabel guardians
+        Guardian::firstOrCreate([
+            'user_id' => $waliUser->id,
+            'ward_user_id' => $binaan->id,
+        ]);
+
         // 3. Akun Lawan Ta'aruf (Pengaju)
         $kandidat = User::firstOrCreate(
             ['email' => 'farhan@zawjan.test'],
             [
-                'role_id' => $userRole->id,
+                'role_id' => $candidateRole->id,
                 'name' => 'Muhammad Farhan',
                 'phone_number' => '081234567803',
                 'is_verified' => true,
@@ -72,7 +73,8 @@ class GuardianPortalSeeder extends Seeder
         $interest = Interest::firstOrCreate(
             ['sender_id' => $kandidat->id, 'receiver_id' => $binaan->id],
             [
-                'status' => 'LANJUT',
+                'status' => Interest::STATUS_JEDA,
+                'current_stage' => 1,
                 'sender_approved_at' => now()->subDays(2),
                 'receiver_approved_at' => now()->subDays(2),
                 'sender_guardian_approved_at' => now()->subDay(),
@@ -82,7 +84,7 @@ class GuardianPortalSeeder extends Seeder
 
         // 5. Ruang Obrolan (status ENUM: 'locked', 'unlocked', 'blocked')
         $room = ChatRoom::firstOrCreate(
-            ['interest_id' => $interest->id, 'guardian_id' => $guardianProfile->id],
+            ['interest_id' => $interest->id],
             ['status' => 'locked']
         );
 

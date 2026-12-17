@@ -1,4 +1,5 @@
-import { ArrowLeft, ShieldCheck, Eye } from 'lucide-react';
+import { ArrowLeft, Eye, ShieldCheck } from 'lucide-react';
+import { PageHeader } from '@/components/pengajuan/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 
 export type PortalViewMode = 'overview' | 'approvals' | 'transcript';
@@ -18,76 +19,67 @@ export function PortalHeader({
 }: PortalHeaderProps) {
     if (mode === 'approvals') {
         return (
-            <header className="mb-6">
+            <div>
                 {onBack && (
                     <button
                         type="button"
                         onClick={onBack}
-                        className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#125B44] hover:underline"
+                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#125B44] hover:underline"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Kembali ke pengawasan
                     </button>
                 )}
-                <p className="text-xs font-bold tracking-wider text-[#125B44] uppercase">
-                    PERSETUJUAN BERSAMA
-                </p>
-                <h1 className="mt-1 font-serif text-2xl font-bold tracking-tight text-[#1E322B] sm:text-3xl lg:text-4xl">
-                    Melangkah dengan restu.
-                </h1>
-                <p className="mt-1.5 text-sm text-gray-500">
-                    TAHAP {stage} · Anda masuk sebagai Wali Pendamping (
-                    {guardianName}).
-                </p>
-            </header>
+                <PageHeader
+                    eyebrow="Persetujuan bersama"
+                    title="Melangkah dengan restu."
+                    subtitle={`Tahap ${stage} · Anda masuk sebagai Wali Pendamping (${guardianName}).`}
+                />
+            </div>
         );
     }
 
     if (mode === 'transcript') {
         return (
-            <header className="mb-6">
+            <div>
                 {onBack && (
                     <button
                         type="button"
                         onClick={onBack}
-                        className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#125B44] hover:underline"
+                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#125B44] hover:underline"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Kembali ke pengawasan
                     </button>
                 )}
-                <p className="text-xs font-bold tracking-wider text-[#125B44] uppercase">
-                    TRANSKRIP &amp; ARAHAN WALI
-                </p>
-                <h1 className="mt-1 font-serif text-2xl font-bold tracking-tight text-[#1E322B] sm:text-3xl lg:text-4xl">
-                    Obrolan terarah.
-                </h1>
-                <p className="mt-1.5 text-sm text-gray-500">
-                    Pantau percakapan secara transparan dan berikan arahan bila
-                    diperlukan.
-                </p>
-            </header>
+                <PageHeader
+                    eyebrow="Transkrip & arahan wali"
+                    title="Obrolan terarah."
+                    subtitle="Pantau percakapan secara transparan dan berikan arahan bila diperlukan."
+                />
+            </div>
         );
     }
 
     return (
-        <div className="flex flex-col justify-between gap-3 mb-8 rounded-xl border-[1.5px] border-border/30 bg-white p-5 sm:flex-row sm:items-center">
+        <div className="mb-8 flex flex-col justify-between gap-3 rounded-xl border-[1.5px] border-border/30 bg-white p-5 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
                     <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                    <h1 className="text-lg text-black/70 font-semibold tracking-tight font-serif">
+                    <h1 className="font-serif text-lg font-semibold tracking-tight text-[#1E322B]">
                         Portal Pengawasan Wali
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Pantau persetujuan empat pihak dan dampingi obrolan terarah secara transparan.
+                        Pantau persetujuan empat pihak dan dampingi obrolan
+                        terarah secara transparan.
                     </p>
                 </div>
             </div>
             <Badge
                 variant="outline"
-                className="w-fit border-emerald-600 py-1 px-2 bg-emerald-50 text-emerald-70 text-black/70"
+                className="w-fit border-emerald-600 bg-emerald-50 px-2 py-1 text-emerald-700"
             >
                 <Eye className="mr-1.5 h-3.5 w-3.5" />
                 Mode Pengawasan Aktif

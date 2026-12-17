@@ -15,6 +15,11 @@ abstract class TestCase extends BaseTestCase
 
         $this->assertIsolatedDatabase($app);
 
+        // The committed testing environment leaves APP_KEY empty.
+        if (blank($app['config']->get('app.key'))) {
+            $app['config']->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
+        }
+
         return $app;
     }
 

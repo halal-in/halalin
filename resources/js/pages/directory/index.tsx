@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { index } from '@/routes/directory';
 import { show as showInterest } from '@/routes/pengajuan';
+import { index as taarufStatus } from '@/routes/taaruf';
 import type { DirectoryFilters, DirectoryResult } from '@/types/directory';
 
 const gridClass = 'grid gap-5 sm:grid-cols-2';
@@ -218,9 +219,11 @@ export default function DirectoryIndex({
                                     >
                                         <Link
                                             href={
-                                                showInterest(
-                                                    directory.process.id,
-                                                ).url
+                                                directory.process.stage === 1
+                                                    ? showInterest(
+                                                          directory.process.id,
+                                                      ).url
+                                                    : taarufStatus().url
                                             }
                                         >
                                             {directory.process.stage === 1
@@ -261,11 +264,14 @@ export default function DirectoryIndex({
                                 </AlertDescription>
                             </Alert>
                         ) : !available ? (
-                            <Alert>
-                                <LockKeyhole aria-hidden="true" />
-                                <AlertTitle>
-                                    Direktori belum tersedia
-                                </AlertTitle>
+                            <Alert className="bg-black text-white gap-3 pb-4 flex flex-col items-start">
+                                <div className="flex gap-2 items-center">
+                                    <LockKeyhole aria-hidden="true" className="h-4 w-4" />
+                                    <AlertTitle className="text-white/80 font-bold">
+                                        Direktori belum tersedia
+                                    </AlertTitle>
+                                </div>
+                                
                                 <AlertDescription>
                                     Data kandidat tidak dapat ditampilkan sampai
                                     aturan privasi dan kelayakan tersedia.

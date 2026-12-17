@@ -8,8 +8,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00', 'UTC'));
-    $this->participant = User::factory()->create(['name' => 'Participant', 'is_verified' => false]);
-    $this->waliRole = Role::query()->where('name', 'wali')->sole();
+    $this->participant = User::factory()->candidate()->create(['name' => 'Participant', 'is_verified' => false]);
+    $this->waliRole = Role::query()->where('name', 'guardian')->sole();
     $this->pendamping = User::factory()->create(['name' => 'Pendamping', 'role_id' => $this->waliRole->id, 'is_verified' => false]);
     $this->assignment = $this->participant->pendampingAssociation()->create([
         'pendamping_id' => $this->pendamping->id,

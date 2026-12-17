@@ -26,13 +26,13 @@ export default function Dashboard({
             <div className="space-y-6">
                 <header>
                     {progress && (
-                        <p className="mb-1 text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                            {progress.role === "wali"
+                        <p className="mb-1 text-sm font-medium text-emerald-800">
+                            {progress.role === "guardian"
                                 ? "Pendamping"
                                 : "Peserta"}
                         </p>
                     )}
-                    <h1 className="font-serif text-3xl font-semibold wrap-break-word text-emerald-950 sm:text-4xl dark:text-emerald-100">
+                    <h1 className="font-serif text-3xl font-semibold wrap-break-word text-emerald-800 sm:text-4xl">
                         Assalamu’alaikum, {auth.user.name}
                     </h1>
                 </header>
@@ -50,7 +50,7 @@ export default function Dashboard({
                                 Langkah memulai
                             </h2>
                             <p className="mt-2 max-w-xl text-white/85">
-                                {progress.role === "wali"
+                                {progress.role === "guardian"
                                     ? "Periksa data akun dan status penugasan Pendamping Anda."
                                     : "Periksa data akun, siapkan CV pribadi, atau kelola undangan Pendamping."}
                             </p>
@@ -78,7 +78,7 @@ export default function Dashboard({
                                     <li key={step.title}>
                                         <Card className="h-full py-0">
                                             <CardContent className="flex h-full flex-col items-start gap-2 p-4">
-                                                <h3 className="font-semibold">
+                                                <h3 className="font-semibold text-black/60">
                                                     {step.title}
                                                 </h3>
                                                 <Badge
@@ -94,7 +94,7 @@ export default function Dashboard({
                                                     <Button
                                                         asChild
                                                         variant="link"
-                                                        className="mt-auto min-h-11 px-0 text-emerald-800 dark:text-emerald-300"
+                                                        className="mt-auto min-h-11 px-0 text-emerald-800"
                                                     >
                                                         <a
                                                             href={
