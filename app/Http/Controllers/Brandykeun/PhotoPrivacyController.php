@@ -95,13 +95,14 @@ class PhotoPrivacyController extends Controller
         $pendampingPendingGrants = $wardIds === []
             ? []
             : PhotoAccessGrant::query()
-                ->with(['owner:id,name', 'recipient:id,name'])
+                ->with(['owner:id,name', 'recipient:id,name', 'interest'])
                 ->whereIn('owner_id', $wardIds)
                 ->where('status', 'pending_pendamping')
                 ->whereHas('photo', fn ($query) => $query->whereNull('replaced_at'))
                 ->whereHas('interest', fn ($query) => $query->where('status', '!=', Interest::STATUS_BERHENTI))
                 ->latest('id')
                 ->get()
+                ->filter(fn (PhotoAccessGrant $grant) => $this->photoGrantService->authorizesGrant($grant, $user->id))
                 ->reject(fn (PhotoAccessGrant $grant) => $this->photoGrantService->isBlockedBetween(
                     (int) $grant->owner_id,
                     (int) $grant->recipient_id,
@@ -127,7 +128,7 @@ class PhotoPrivacyController extends Controller
             'outgoingGrants' => $outgoingGrants,
             'receivedGrants' => $receivedGrants,
             'pendampingPendingGrants' => $pendampingPendingGrants,
-            'hasVerifiedPendamping' => $this->photoGrantService->hasVerifiedPendamping($user),
+            'hasVerifiedPendamping' => $activeInterest !== null && $this->photoGrantService->hasVerifiedPendamping($activeInterest, $user->id),
             'isPendamping' => $wardIds !== [],
             'isVerifiedPendamping' => (bool) $user->is_verified,
         ]);

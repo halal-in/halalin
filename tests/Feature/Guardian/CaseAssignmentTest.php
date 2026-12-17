@@ -6,9 +6,13 @@ use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Events\MessageSent;
 use App\Models\CvPublication;
 use App\Models\Interest;
+use App\Models\PhotoAccessGrant;
 use App\Models\User;
+use App\Models\UserPhoto;
+use App\Services\Brandykeun\PhotoGrantService;
 use App\Support\PendampingInvitationCredentials;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -84,6 +88,16 @@ test('retiring a case assignment pauses communication without transferring histo
         ->and($event->broadcastOn())->toHaveCount(1)
         ->and($this->first->can('sendMessage', $room))->toBeTrue();
 
+    $this->first->update(['is_verified' => true]);
+    $this->replacement->update(['is_verified' => true]);
+    $photo = UserPhoto::create(['user_id' => $this->sender->id, 'storage_path' => 'private.png', 'mime_type' => 'image/png']);
+    $photos = app(PhotoGrantService::class);
+    $grant = $photos->requestGrant($this->sender, $photo, $case);
+    if ($operation === 'terminate') {
+        $photos->confirmAsPendamping($this->first, $grant);
+        expect($photos->canViewPhoto($this->receiver, $photo))->toBeTrue();
+    }
+
     if ($operation === 'replace') {
         $credentials = app(PendampingInvitationCredentials::class);
         $code = $credentials->generate();
@@ -100,6 +114,10 @@ test('retiring a case assignment pauses communication without transferring histo
             ->withHeader('X-Account-Context', (string) $this->first->id)
             ->deleteJson(route('pendamping.association.destroy', $this->assignment->id))->assertNoContent();
     }
+
+    expect($grant->refresh()->status)->toBe('revoked')
+        ->and($photos->canViewPhoto($this->receiver, $photo))->toBeFalse();
+    $this->actingAs($this->replacement)->post(route('brandykeun.privacy.confirm', $grant))->assertForbidden();
 
     expect($case->refresh()->status)->toBe('JEDA')
         ->and($case->sender_assignment_id)->toBe($this->assignment->id)
@@ -181,4 +199,47 @@ test('an account assignment cannot receive keys for an unrelated legacy case', f
     $room = $case->chatRoom()->create(['status' => 'locked']);
     $this->actingAs($this->sender)->getJson(route('brandykeun.e2ee.room-keys.show', $room))
         ->assertOk()->assertJsonPath('memberIds', [$this->sender->id, $this->receiver->id]);
+});
+
+test('only the verified case guardian can authorize a photo while the case is active', function () {
+    Storage::fake('local')->put('private.png', 'private fixture');
+    $case = ($this->makeCase)();
+    $this->actingAs($this->receiver)->post(route('pengajuan.accept', $case))->assertSessionHasNoErrors();
+    foreach ([$this->first, $this->second] as $guardian) {
+        $this->actingAs($guardian)->post(route('guardian.interests.approve', $case))->assertSessionHasNoErrors();
+    }
+
+    $photo = UserPhoto::create(['user_id' => $this->sender->id, 'storage_path' => 'private.png', 'mime_type' => 'image/png']);
+    $input = ['photo_id' => $photo->id, 'interest_id' => $case->id];
+    $this->actingAs($this->sender)->postJson(route('brandykeun.privacy.grant'), $input)
+        ->assertUnprocessable()->assertJsonValidationErrors('pendamping');
+    $this->first->update(['is_verified' => true]);
+    $this->second->update(['is_verified' => true]);
+    $this->post(route('brandykeun.privacy.grant'), $input)->assertSessionHasNoErrors();
+    $grant = PhotoAccessGrant::sole();
+    $confirm = route('brandykeun.privacy.confirm', $grant);
+    $this->actingAs($this->second)->post($confirm)->assertForbidden();
+    $this->actingAs($this->first)->post($confirm)->assertSessionHasNoErrors();
+
+    $view = route('brandykeun.privacy.view', $photo);
+    $this->actingAs($this->receiver)->get($view)->assertOk();
+    $this->first->update(['is_verified' => false]);
+    $this->get($view)->assertForbidden();
+    $this->first->update(['is_verified' => true]);
+    $case->refresh()->update(['status' => Interest::STATUS_JEDA]);
+    $this->get($view)->assertForbidden();
+});
+
+test('account links alone cannot expose or confirm a legacy photo request', function () {
+    $this->first->update(['is_verified' => true]);
+    $case = ($this->makeCase)();
+    $case->update(['status' => Interest::STATUS_LANJUT, 'receiver_approved_at' => now()]);
+    $photo = UserPhoto::create(['user_id' => $this->sender->id, 'storage_path' => 'private.png', 'mime_type' => 'image/png']);
+    $grant = PhotoAccessGrant::create([
+        'owner_id' => $this->sender->id, 'recipient_id' => $this->receiver->id,
+        'photo_id' => $photo->id, 'interest_id' => $case->id, 'status' => 'pending_pendamping',
+    ]);
+    $this->actingAs($this->first)->get(route('brandykeun.privacy.index'))
+        ->assertInertia(fn (Assert $page) => $page->has('pendampingPendingGrants', 0));
+    $this->post(route('brandykeun.privacy.confirm', $grant))->assertForbidden();
 });

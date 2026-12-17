@@ -7,6 +7,7 @@ use App\Models\ChatRoom;
 use App\Models\Guardian;
 use App\Models\Interest;
 use App\Models\PendampingAssociation;
+use App\Models\PhotoAccessGrant;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -118,6 +119,8 @@ final class CaseAssignments
 
         if ($ids->isNotEmpty()) {
             Interest::whereKey($ids)->update(['status' => Interest::STATUS_JEDA]);
+            PhotoAccessGrant::whereIn('interest_id', $ids)->whereIn('status', ['pending_pendamping', 'active'])
+                ->update(['status' => 'revoked', 'revoked_at' => now(), 'revoked_reason' => 'assignment_retired']);
             ChatRoom::whereIn('interest_id', $ids)->where('status', 'unlocked')->update(['status' => 'locked']);
         }
     }

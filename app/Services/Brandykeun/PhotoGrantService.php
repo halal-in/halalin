@@ -42,11 +42,7 @@ class PhotoGrantService
                 $query->where('sender_id', $user->id)
                     ->orWhere('receiver_id', $user->id);
             })
-            ->where('status', '!=', Interest::STATUS_BERHENTI)
-            ->where(function ($query) {
-                $query->where('status', Interest::STATUS_LANJUT)
-                    ->orWhereNotNull('receiver_approved_at');
-            })
+            ->where('status', Interest::STATUS_LANJUT)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
@@ -64,18 +60,28 @@ class PhotoGrantService
         return null;
     }
 
-    public function hasVerifiedPendamping(User $owner): bool
+    public function hasVerifiedPendamping(Interest $case, int $ownerId, ?int $requiredId = null): bool
     {
-        $guardianIds = $this->pendampingResolver->guardianUserIdsFor((int) $owner->id);
-
-        if ($guardianIds === []) {
+        if ($case->status !== Interest::STATUS_LANJUT) {
             return false;
         }
 
-        return User::query()
-            ->whereIn('id', $guardianIds)
+        $ids = $this->pendampingResolver->guardianUserIdsFor($case, $ownerId);
+
+        return User::whereKey($ids)
+            ->when($requiredId !== null, fn ($query) => $query->whereKey($requiredId))
             ->where('is_verified', true)
-            ->exists();
+            ->whereHas('role', fn ($query) => $query->where('name', 'guardian'))
+            ->get()->contains(fn (User $guardian) => ! $guardian->isSanctioned());
+    }
+
+    public function authorizesGrant(PhotoAccessGrant $grant, int $guardianId): bool
+    {
+        $case = $grant->interest;
+
+        return $case !== null
+            && $grant->recipient_id === ($grant->owner_id === $case->sender_id ? $case->receiver_id : $case->sender_id)
+            && $this->hasVerifiedPendamping($case, $grant->owner_id, $guardianId);
     }
 
     /**
@@ -103,10 +109,7 @@ class PhotoGrantService
             throw new AuthorizationException('Sesi ta\'aruf tidak terkait dengan akun Anda.');
         }
 
-        $isActiveTaaruf = $interest->status !== Interest::STATUS_BERHENTI
-            && ($interest->status === Interest::STATUS_LANJUT || $interest->receiver_approved_at !== null);
-
-        if (! $isActiveTaaruf) {
+        if ($interest->status !== Interest::STATUS_LANJUT) {
             throw ValidationException::withMessages([
                 'interest_id' => 'Izin akses foto hanya dapat diberikan kepada pasangan ta\'aruf yang aktif.',
             ]);
@@ -122,7 +125,7 @@ class PhotoGrantService
             ]);
         }
 
-        if (! $this->hasVerifiedPendamping($owner)) {
+        if (! $this->hasVerifiedPendamping($interest, $owner->id)) {
             throw ValidationException::withMessages([
                 'pendamping' => 'Pendamping terverifikasi wajib ada sebelum memberikan izin akses foto.',
             ]);
@@ -132,6 +135,7 @@ class PhotoGrantService
             ->where('photo_id', $photo->id)
             ->where('owner_id', $owner->id)
             ->where('recipient_id', $recipientId)
+            ->where('interest_id', $interest->id)
             ->whereIn('status', ['pending_pendamping', 'active'])
             ->latest('id')
             ->first();
@@ -158,25 +162,14 @@ class PhotoGrantService
      */
     public function confirmAsPendamping(User $pendamping, PhotoAccessGrant $grant): PhotoAccessGrant
     {
-        if (! $this->pendampingResolver->isActivePendampingOf((int) $pendamping->id, (int) $grant->owner_id)) {
-            throw new AuthorizationException('Anda bukan pendamping aktif untuk pemilik foto ini.');
+        $grant->load(['photo', 'interest']);
+        if (! $this->authorizesGrant($grant, $pendamping->id)) {
+            throw new AuthorizationException('Anda bukan pendamping terverifikasi yang aktif untuk sesi ini.');
         }
-
-        if (! $pendamping->is_verified) {
-            throw new AuthorizationException('Akun pendamping harus terverifikasi untuk mengonfirmasi izin akses foto.');
-        }
-
-        $grant->loadMissing(['photo', 'interest']);
 
         if ($grant->status !== 'pending_pendamping' || $grant->photo === null || $grant->photo->replaced_at !== null) {
             throw ValidationException::withMessages([
                 'grant' => 'Izin akses foto sudah diproses atau foto telah diganti.',
-            ]);
-        }
-
-        if ($grant->interest === null || $grant->interest->status === Interest::STATUS_BERHENTI) {
-            throw ValidationException::withMessages([
-                'grant' => 'Sesi ta\'aruf sudah berakhir.',
             ]);
         }
 
@@ -186,11 +179,15 @@ class PhotoGrantService
             ]);
         }
 
-        $grant->update([
+        $confirmed = PhotoAccessGrant::whereKey($grant->id)->where('status', 'pending_pendamping')->update([
             'status' => 'active',
             'confirmed_by_pendamping_id' => $pendamping->id,
             'confirmed_at' => now(),
         ]);
+
+        if (! $confirmed) {
+            throw ValidationException::withMessages(['grant' => 'Izin akses foto sudah diproses.']);
+        }
 
         return $grant->fresh();
     }
@@ -254,11 +251,11 @@ class PhotoGrantService
 
         return PhotoAccessGrant::query()
             ->where('photo_id', $photo->id)
+            ->where('owner_id', $photo->user_id)
             ->where('recipient_id', $viewer->id)
             ->where('status', 'active')
-            ->whereHas('interest', function ($query) {
-                $query->where('status', '!=', Interest::STATUS_BERHENTI);
-            })
-            ->exists();
+            ->whereNotNull('confirmed_by_pendamping_id')
+            ->with('interest')
+            ->get()->contains(fn (PhotoAccessGrant $grant) => $this->authorizesGrant($grant, $grant->confirmed_by_pendamping_id));
     }
 }

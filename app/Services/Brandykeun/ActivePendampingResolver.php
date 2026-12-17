@@ -5,6 +5,7 @@ namespace App\Services\Brandykeun;
 use App\Actions\Taaruf\CaseAssignments;
 use App\Models\ChatRoom;
 use App\Models\Guardian;
+use App\Models\Interest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,30 +15,20 @@ use Illuminate\Support\Facades\Schema;
  */
 class ActivePendampingResolver
 {
-    /**
-     * Return unique user IDs of active pendamping/guardians supervising the given participant.
-     *
-     * @return list<int>
-     */
-    public function guardianUserIdsFor(int $participantId): array
+    /** @return list<int> */
+    public function guardianUserIdsFor(Interest $case, int $participantId): array
     {
-        $ids = Guardian::query()
-            ->where('ward_user_id', $participantId)
-            ->pluck('user_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        if (Schema::hasTable('pendamping_associations')) {
-            $marinasiIds = DB::table('pendamping_associations')
-                ->where('participant_id', $participantId)
-                ->pluck('pendamping_id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-
-            $ids = array_merge($ids, $marinasiIds);
+        if (! in_array($participantId, [$case->sender_id, $case->receiver_id], true)) {
+            return [];
         }
 
-        return array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0)));
+        if (CaseAssignments::bound($case)) {
+            $assignment = $case->receiver_approved_at ? CaseAssignments::pair($case)->get($participantId) : null;
+
+            return $assignment ? [$assignment->pendamping_id] : [];
+        }
+
+        return Guardian::where('ward_user_id', $participantId)->pluck('user_id')->all();
     }
 
     /**
@@ -64,11 +55,6 @@ class ActivePendampingResolver
         }
 
         return array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0)));
-    }
-
-    public function isActivePendampingOf(int $pendampingId, int $participantId): bool
-    {
-        return in_array($pendampingId, $this->guardianUserIdsFor($participantId), true);
     }
 
     /**
