@@ -27,10 +27,9 @@ test('unconfirmed participants cannot read or save a private CV draft', function
     $this->assertDatabaseEmpty('cv_drafts');
 });
 
-test('a pendamping, blocked participant, or known underage participant cannot author a CV', function (string $account) {
+test('a pendamping or known underage participant cannot author a CV', function (string $account) {
     $attributes = match ($account) {
         'pendamping' => ['role_id' => Role::query()->where('name', 'guardian')->sole()->id],
-        'blocked' => ['is_blocked' => true],
         'underage' => ['date_of_birth' => CarbonImmutable::today('Asia/Jakarta')->subYears(18)->toDateString()],
         'legacy underage' => ['date_of_birth' => null, 'age' => '17'],
     };
@@ -41,7 +40,7 @@ test('a pendamping, blocked participant, or known underage participant cannot au
     $this->putJson(route('cv.update'), ['answers' => [], 'lock_version' => 0])->assertForbidden();
     $this->get(route('cv.edit'))->assertForbidden();
     $this->assertDatabaseEmpty('cv_drafts');
-})->with(['pendamping', 'blocked', 'underage', 'legacy underage']);
+})->with(['pendamping', 'underage', 'legacy underage']);
 
 test('CV authoring unlocks at Jakarta midnight on the participant nineteenth birthday', function () {
     $user = User::factory()->create(['date_of_birth' => '2007-12-01', 'age' => '19']);
@@ -363,5 +362,12 @@ test('the CV migration rolls back independently and can run again on SQLite', fu
 
     $this->artisan('migrate', ['--path' => $migration])->assertSuccessful();
     expect(Schema::hasTable('cv_drafts'))->toBeTrue();
+    $this->assertDatabaseEmpty('cv_drafts');
+});
+
+test('blocked accounts are logged out before saving private drafts', function () {
+    $this->actingAs(User::factory()->create(['is_blocked' => true]))
+        ->putJson(route('cv.update'), ['answers' => [], 'lock_version' => 0])->assertRedirect(route('login'));
+    $this->assertGuest();
     $this->assertDatabaseEmpty('cv_drafts');
 });

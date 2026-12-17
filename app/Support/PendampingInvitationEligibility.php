@@ -13,7 +13,7 @@ class PendampingInvitationEligibility
 
         return $account->accountRole() === $role
             && $account->hasVerifiedEmail()
-            && ! $account->is_blocked
+            && ! $account->isSanctioned()
             && (! is_numeric($age) || (int) $age >= User::MINIMUM_AGES_BY_ROLE[$role]);
     }
 }

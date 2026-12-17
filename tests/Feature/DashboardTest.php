@@ -96,7 +96,7 @@ test('participant summaries reflect owner data without exposing private module d
         ->missing('progress.privateCv')
         ->missing('progress.invitation'));
 
-    $this->actingAs(User::factory()->create(['role_id' => $pendamping->role_id, 'is_blocked' => true]))
+    $this->actingAs(User::factory()->create(['role_id' => $pendamping->role_id, 'date_of_birth' => now()->subYears(17)->toDateString()]))
         ->get(route('onboarding'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('progress.role', 'guardian')
         ->where('progress.assignmentCount', null));
@@ -111,4 +111,10 @@ test('other account roles retain dashboard access without participant or pendamp
         ->where('canEditCv', false)
         ->where('canRestrictCv', false));
     $this->get(route('onboarding'))->assertForbidden();
+});
+
+test('sanctioned accounts are signed out before onboarding', function () {
+    $this->actingAs(User::factory()->create(['is_blocked' => true]))
+        ->get(route('onboarding'))->assertRedirect(route('login'));
+    $this->assertGuest();
 });

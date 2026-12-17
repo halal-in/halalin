@@ -121,3 +121,11 @@ test('hides unanswered interests from a blocked sender without touching them', f
     'diblokir, sudah diterima' => [['receiver_approved_at' => now()], true, true],
     'tidak diblokir, menunggu jawaban' => [[], false, true],
 ]);
+
+test('a pending proposal becomes visible again after a sender suspension expires', function () {
+    $interest = ($this->incoming)([]);
+    $interest->sender->update(['suspended_until' => now()->addMinute()]);
+    expect(($this->ids)())->not->toContain($interest->id);
+    $this->travel(2)->minutes();
+    expect(($this->ids)())->toContain($interest->id);
+});
