@@ -2,6 +2,7 @@
 
 namespace App\Services\Brandykeun;
 
+use App\Actions\Taaruf\CaseAssignments;
 use App\Models\ChatRoom;
 use App\Models\Guardian;
 use Illuminate\Support\Facades\DB;
@@ -84,12 +85,16 @@ class ActivePendampingResolver
             return [];
         }
 
-        $members = array_merge(
-            [(int) $interest->sender_id, (int) $interest->receiver_id],
-            $this->guardianUserIdsFor((int) $interest->sender_id),
-            $this->guardianUserIdsFor((int) $interest->receiver_id),
-        );
+        // Match ChatRoomPolicy::view. An account link cannot grant access to an old room.
+        $candidates = [(int) $interest->sender_id, (int) $interest->receiver_id];
+        if (CaseAssignments::bound($interest)) {
+            $guardians = $interest->receiver_approved_at
+                ? CaseAssignments::pair($interest)->pluck('pendamping_id')->all()
+                : [];
+        } else {
+            $guardians = Guardian::whereIn('ward_user_id', $candidates)->pluck('user_id')->all();
+        }
 
-        return array_values(array_unique(array_filter($members, fn (int $id) => $id > 0)));
+        return array_values(array_unique([...$candidates, ...array_map('intval', $guardians)]));
     }
 }

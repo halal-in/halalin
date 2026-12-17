@@ -156,18 +156,23 @@ test('wrong account, role, known age and restrictions prevent acceptance', funct
         'age' => $this->recipient->update(['date_of_birth' => '2009-12-02']),
         'legacy age' => $this->recipient->update(['date_of_birth' => null, 'age' => '17']),
         'blocked' => $this->recipient->update(['is_blocked' => true]),
+        'issuer suspended' => $this->participant->update(['suspended_until' => now()->addDay()]),
         'issuer blocked' => $this->participant->update(['is_blocked' => true]),
     };
 
-    $this->actingAs($this->recipient)
+    $response = $this->actingAs($this->recipient)
         ->postJson(route('pendamping.invitation.accept'), ['code' => $this->code])
         ->assertStatus($status)
         ->assertDontSee($this->code)
         ->assertDontSee($this->participant->email);
+    if ($condition === 'blocked') {
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
     $this->assertDatabaseCount('pendamping_invitations', 1);
     $this->assertDatabaseCount('pendamping_associations', 0);
 })->with([
-    ['email', 422], ['role', 403], ['age', 403], ['legacy age', 403], ['blocked', 403], ['issuer blocked', 422],
+    ['email', 422], ['role', 403], ['age', 403], ['legacy age', 403], ['blocked', 302], ['issuer blocked', 422], ['issuer suspended', 422],
 ]);
 
 test('ambiguous legacy account emails fail closed', function () {

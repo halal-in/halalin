@@ -43,5 +43,11 @@ test('the invitation page applies the existing participant eligibility rules', f
         'age' => ['date_of_birth' => now()->subYears(18)->toDateString()],
     });
 
-    $this->actingAs($account)->get(route('pendamping.manage'))->assertForbidden();
+    $response = $this->actingAs($account)->get(route('pendamping.manage'));
+    if ($condition === 'blocked') {
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+    } else {
+        $response->assertForbidden();
+    }
 })->with(['role', 'blocked', 'age']);

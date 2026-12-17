@@ -155,14 +155,20 @@ describe('accept', function () {
         expect($this->interest->refresh()->receiver_approved_at)->toBeNull();
     });
 
-    test('is rejected when either side is blocked', function (string $side) {
-        $this->{$side}->update(['is_blocked' => true]);
+    test('is rejected when either side is sanctioned', function (string $side, string $sanction) {
+        $this->{$side}->update($sanction === 'ban' ? ['is_blocked' => true] : ['suspended_until' => now()->addDay()]);
         $before = ($this->snapshot)();
 
-        ($this->accept)()->assertSessionHasErrors(['interest' => 'Pengajuan ini tidak dapat diproses.']);
+        $response = ($this->accept)();
+        if ($side === 'receiver') {
+            $response->assertRedirect(route('login'));
+            $this->assertGuest();
+        } else {
+            $response->assertSessionHasErrors(['interest' => 'Pengajuan ini tidak dapat diproses.']);
+        }
 
         expect(($this->snapshot)())->toEqual($before);
-    })->with(['sender', 'receiver']);
+    })->with(['sender', 'receiver'])->with(['ban', 'suspension']);
 });
 
 describe('decline', function () {

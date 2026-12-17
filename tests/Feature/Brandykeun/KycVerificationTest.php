@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\KycVerification;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\Brandykeun\KycEvaluatorService;
 use Carbon\CarbonImmutable;
@@ -44,19 +43,6 @@ function underageNik(int $age = 17): string
     $dob = CarbonImmutable::now('Asia/Jakarta')->subYears($age)->subDay();
 
     return sprintf('320101%s%s%s0001', $dob->format('d'), $dob->format('m'), $dob->format('y'));
-}
-
-function createModeratorWithPermissions(string $roleName, array $permissions): User
-{
-    $user = User::factory()->moderator($roleName)->create();
-    $role = Role::where('name', $roleName)->firstOrFail();
-    $role->permissions()->delete();
-
-    foreach ($permissions as $permission) {
-        $role->permissions()->create(['permission' => $permission]);
-    }
-
-    return $user->fresh();
 }
 
 function passingAiFields(array $overrides = []): array
@@ -161,7 +147,7 @@ test('cat or non-KTP sharp upload routes to manual priority queue with autoCheck
         ->and($kyc->auto_check_notes)->not->toBeEmpty()
         ->and($user->fresh()->is_verified)->toBeFalse();
 
-    $moderator = createModeratorWithPermissions('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    $moderator = User::factory()->moderator()->create();
 
     $this->actingAs($moderator, 'admin')
         ->get(route('admin.kyc'))
@@ -204,7 +190,7 @@ test('low face-match upload routes to manual priority queue and shows similarity
         ->and($kyc->face_match_score)->toBe(40)
         ->and($user->fresh()->is_verified)->toBeFalse();
 
-    $moderator = createModeratorWithPermissions('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    $moderator = User::factory()->moderator()->create();
 
     $this->actingAs($moderator, 'admin')
         ->get(route('admin.kyc'))
@@ -243,7 +229,7 @@ test('blurry upload enters manual priority queue visible on EAAA admin kyc page'
         ->and($kyc->is_priority)->toBeTrue()
         ->and($user->fresh()->is_verified)->toBeFalse();
 
-    $moderator = createModeratorWithPermissions('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    $moderator = User::factory()->moderator()->create();
 
     $this->actingAs($moderator, 'admin')
         ->get(route('admin.kyc'))
@@ -345,7 +331,7 @@ test('duplicate NIK submission is rejected with neutral message without db error
         ->and($secondUser->fresh()->is_verified)->toBeFalse();
 });
 
-test('document endpoint authorizes owner and kyc_view moderator, and forbids strangers or unauthorized moderators', function () {
+test('document access is limited to the owner and active moderators', function () {
     $owner = User::factory()->candidate()->create(['is_verified' => false]);
     $stranger = User::factory()->candidate()->create(['is_verified' => true]);
 
@@ -372,22 +358,21 @@ test('document endpoint authorizes owner and kyc_view moderator, and forbids str
         ->toContain('private')
         ->toContain('no-store');
 
-    // Authorized moderator on admin guard
-    $authorizedMod = createModeratorWithPermissions('reviewer_kyc', ['kyc_view']);
+    // The owner session must not authorize the moderator request.
+    auth('web')->logout();
+    $authorizedMod = User::factory()->moderator()->create();
     $this->actingAs($authorizedMod, 'admin')->get($selfieUrl)->assertOk();
 
     // Stranger on web guard -> 403 (ensure previous admin guard session is cleared)
     auth('admin')->logout();
     $this->actingAs($stranger, 'web')->get($ktpUrl)->assertForbidden();
 
-    // Moderator without kyc_view permission -> 403
-    $noPermMod = createModeratorWithPermissions('tim_aduan', ['reports']);
-    $this->actingAs($noPermMod, 'admin')->get($ktpUrl)->assertForbidden();
+    // The admin guard alone does not confer moderator access.
+    $this->actingAs($stranger, 'admin')->get($ktpUrl)->assertForbidden();
 
     // Sanctioned moderator -> 403
-    $sanctionedMod = createModeratorWithPermissions('reviewer_kyc', ['kyc_view']);
-    $sanctionedMod->update(['is_blocked' => true]);
-    $this->actingAs($sanctionedMod->fresh(), 'admin')->get($ktpUrl)->assertForbidden();
+    $sanctionedMod = User::factory()->moderator()->create(['is_blocked' => true]);
+    $this->actingAs($sanctionedMod, 'admin')->get($ktpUrl)->assertForbidden();
 
     // Guest -> 403
     auth('web')->logout();
@@ -437,7 +422,7 @@ test('ocr extracted KTP data is persisted and rendered on EAAA admin kyc page wh
             'nik_matched' => false,
         ]);
 
-    $moderator = createModeratorWithPermissions('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    $moderator = User::factory()->moderator()->create();
 
     $this->actingAs($moderator, 'admin')
         ->get(route('admin.kyc'))
@@ -495,7 +480,7 @@ test('resubmitting KYC supersedes older pending records so stale rows vanish fro
     expect($latest->id)->not->toBe($stalePending->id)
         ->and($latest->status)->toBe('approved');
 
-    $moderator = createModeratorWithPermissions('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    $moderator = User::factory()->moderator()->create();
 
     $this->actingAs($moderator, 'admin')
         ->get(route('admin.kyc'))
@@ -537,7 +522,7 @@ test('plain selfie without visible KTP routes to EAAA manual queue with ktpInSel
         ->and($kyc->is_priority)->toBeTrue()
         ->and($user->fresh()->is_verified)->toBeFalse();
 
-    $moderator = createModeratorWithPermissions('reviewer_kyc', ['kyc_view', 'kyc_decide']);
+    $moderator = User::factory()->moderator()->create();
 
     $this->actingAs($moderator, 'admin')
         ->get(route('admin.kyc'))

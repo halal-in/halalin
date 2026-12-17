@@ -145,13 +145,13 @@ test('visibility entry keeps preferences outside page props and offers recovery 
         ->assertOk()->assertDontSee('Perkenalan privat untuk fixture')
         ->assertInertia(fn (Assert $page) => $page->component('cv/editor')->missing('preferences')->missing('fields')->missing('state_token'));
 
-    $this->owner->forceFill(['is_blocked' => true])->save();
+    $this->owner->forceFill(['date_of_birth' => User::ageCalendarDate()->subYears(18)->toDateString()])->save();
     $this->get(route('cv.edit'))->assertForbidden();
     $this->get(route('dashboard'))->assertOk()->assertDontSee($state->stateToken())
         ->assertInertia(fn (Assert $page) => $page->component('dashboard')
             ->where('canEditCv', false)->where('canRestrictCv', true)->missing('preferences')->missing('state_token'));
 
-    $ineligible = User::factory()->create(['is_blocked' => true]);
+    $ineligible = User::factory()->create(['date_of_birth' => User::ageCalendarDate()->subYears(18)->toDateString()]);
     $this->actingAs($ineligible)->get(route('dashboard'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('canEditCv', false)->where('canRestrictCv', false));
 });
@@ -238,7 +238,9 @@ test('tightened policy presents consistent historical preferences without changi
 
 test('a returned preference map accepts unrelated edits under a tighter policy', function (bool $restrictionOnly) {
     $state = cvVisibilityWithCatalogPreference($this->owner);
-    $this->owner->update(['is_blocked' => $restrictionOnly]);
+    if ($restrictionOnly) {
+        $this->owner->update(['date_of_birth' => User::ageCalendarDate()->subYears(18)->toDateString()]);
+    }
     $before = $state->getRawOriginal();
     $token = $state->stateToken();
     Config::set('taaruf_cv_visibility.maximum_visibility', [...cvVisibilityMaximums(), 'hobbies' => 'protected']);
@@ -411,15 +413,25 @@ test('an owner barred from authoring can tighten an existing snapshot but cannot
     ])->assertForbidden();
     expect($state->refresh()->getRawOriginal())->toBe($before);
 })->with([
-    'blocked' => [['is_blocked' => true]],
     'known underage' => [['date_of_birth' => User::ageCalendarDate()->subYears(18)->toDateString()]],
 ]);
 
-test('the restriction exception cannot create a preference row for a blocked owner without a snapshot', function () {
-    $this->owner->update(['is_blocked' => true]);
+test('the restriction exception cannot create a preference row for an underage owner without a snapshot', function () {
+    $this->owner->update(['date_of_birth' => User::ageCalendarDate()->subYears(18)->toDateString()]);
     $this->actingAs($this->owner)->getJson(route('cv.visibility.edit'))->assertForbidden();
     $this->putJson(route('cv.visibility.update'), [
         'state_token' => null, 'preferences' => ['hobbies' => 'owner_only'],
     ])->assertForbidden();
     $this->assertDatabaseEmpty('cv_publications');
 });
+
+test('sanctions prevent even restriction-only changes to existing snapshots', function (string $sanction) {
+    $state = cvVisibilityPublish($this->owner);
+    $before = $state->getRawOriginal();
+    $this->owner->update($sanction === 'ban' ? ['is_blocked' => true] : ['suspended_until' => now()->addDay()]);
+    $this->actingAs($this->owner)->putJson(route('cv.visibility.update'), [
+        'state_token' => $state->stateToken(), 'preferences' => ['hobbies' => 'owner_only'],
+    ])->assertRedirect(route('login'));
+    $this->assertGuest();
+    expect($state->refresh()->getRawOriginal())->toBe($before);
+})->with(['ban', 'suspension']);

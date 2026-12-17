@@ -1,11 +1,13 @@
 import {
     assignments,
+    destroy,
     show,
 } from "@/actions/App/Http/Controllers/PendampingAssociationController";
 
 export type Mode = "participant" | "pendamping";
 
-type Assignment = {
+export type Assignment = {
+    eligible: boolean;
     id: number;
     acceptedAt: string;
     name: string | null;
@@ -47,7 +49,7 @@ function readAssignment(
     const row = object(value);
     if (
         !row ||
-        row.status !== "pending_eligibility" ||
+        (row.status !== "pending_eligibility" && row.status !== "eligible") ||
         !nonnegativeInteger(row.assignment_id) ||
         row.assignment_id === 0 ||
         typeof row.accepted_at !== "string" ||
@@ -59,7 +61,7 @@ function readAssignment(
     const name = row[nameKey];
     if (name !== null && typeof name !== "string") return null;
 
-    return { id: row.assignment_id, acceptedAt: row.accepted_at, name };
+    return { eligible: row.status === "eligible", id: row.assignment_id, acceptedAt: row.accepted_at, name };
 }
 
 function readSnapshot(
@@ -150,4 +152,21 @@ export async function readAssociation(
     } catch {
         return { status: "unavailable" };
     }
+}
+
+export async function terminateAssociation(id: number, account: string) {
+    const xsrf = document.cookie.split("; ").find(cookie => cookie.startsWith("XSRF-TOKEN="))?.slice("XSRF-TOKEN=".length);
+    const response = await fetch(destroy(id).url, {
+        method: "DELETE",
+        credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
+        headers: {
+            Accept: "application/json",
+            "X-Account-Context": account,
+            "X-Requested-With": "XMLHttpRequest",
+            ...(xsrf ? { "X-XSRF-TOKEN": decodeURIComponent(xsrf) } : {}),
+        },
+    });
+    return response.status;
 }

@@ -16,7 +16,7 @@ class PendampingMigrationTest extends TestCase
 {
     private const STORAGE = '2026_12_01_000001_create_pendamping_storage.php';
 
-    private const DIVERGENT_MIGRATIONS = [
+    private const CASE_MIGRATIONS = [
         '2026_10_23_124104_create_guardians_table.php',
         '2026_10_23_134250_create_interests_table.php',
         '2026_10_23_144753_create_chat_rooms_table.php',
@@ -54,7 +54,7 @@ class PendampingMigrationTest extends TestCase
     {
         $this->migrateFoundation(false);
         $this->assertSame(0, $this->runStorageMigration('migrate'), Artisan::output());
-        $participant = User::factory()->create();
+        $participant = $this->legacyUser('user', '23');
         $attributes = match ($populatedTable) {
             'pendamping_invitations' => [
                 'recipient_email_fingerprint' => str_repeat('a', 64),
@@ -63,7 +63,7 @@ class PendampingMigrationTest extends TestCase
                 'expires_at' => '2026-12-08 10:00:00',
             ],
             'pendamping_associations' => [
-                'pendamping_id' => $this->makePendamping()->getKey(),
+                'pendamping_id' => $this->legacyUser('wali', '44')->getKey(),
                 'accepted_at' => '2026-12-01 12:00:00',
             ],
         };
@@ -97,15 +97,18 @@ class PendampingMigrationTest extends TestCase
 
     private function migrateFoundation(bool $upstreamShape): void
     {
-        $excluded = $upstreamShape ? [self::STORAGE, ...self::DIVERGENT_MIGRATIONS] : [self::STORAGE];
+        // Only run predecessors of the storage migration. The current case migrations
+        // match 339f373, while the auth checkpoint used a room-level guardian.
+        $excluded = $upstreamShape ? [] : self::CASE_MIGRATIONS;
         $paths = array_values(array_filter(
             glob(database_path('migrations/*.php')),
-            fn (string $path): bool => ! in_array(basename($path), $excluded, true),
+            fn (string $path): bool => basename($path) < self::STORAGE
+                && ! in_array(basename($path), $excluded, true),
         ));
         $this->assertSame(0, Artisan::call('migrate', ['--path' => $paths, '--realpath' => true]), Artisan::output());
 
-        if ($upstreamShape) {
-            $this->createUpstreamCaseTables();
+        if (! $upstreamShape) {
+            $this->createAuthCaseTables();
         }
     }
 
@@ -127,20 +130,21 @@ class PendampingMigrationTest extends TestCase
         return $rows;
     }
 
-    private function makePendamping(): User
+    // These are the historical role names before the December 16 role migration.
+    private function legacyUser(string $role, string $age): User
     {
         return User::factory()->create([
-            'role_id' => Role::query()->where('name', 'guardian')->sole()->getKey(),
-            'age' => '44',
-            'is_verified' => true,
+            'role_id' => Role::query()->where('name', $role)->sole()->getKey(),
+            'age' => $age,
+            'is_verified' => $role === 'wali',
         ]);
     }
 
     private function seedLegacyCase(bool $upstreamShape): void
     {
-        $sender = User::factory()->create(['age' => '23']);
-        $receiver = User::factory()->create(['age' => '25']);
-        $guardian = $this->makePendamping();
+        $sender = $this->legacyUser('user', '23');
+        $receiver = $this->legacyUser('user', '25');
+        $guardian = $this->legacyUser('wali', '44');
         $approvedAt = '2026-11-30 06:00:00';
         $guardianId = DB::table('guardians')->insertGetId([
             'user_id' => $guardian->getKey(),
@@ -170,13 +174,12 @@ class PendampingMigrationTest extends TestCase
         ]);
     }
 
-    private function createUpstreamCaseTables(): void
+    private function createAuthCaseTables(): void
     {
-        // Reproduce the four legacy tables changed in local upstream/main at 339f373.
+        // Reproduce the auth case tables preserved at 71fd4e8.
         Schema::create('guardians', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('ward_user_id')->constrained('users')->cascadeOnDelete();
             $table->timestamps();
         });
 
@@ -185,21 +188,18 @@ class PendampingMigrationTest extends TestCase
             $table->foreignId('sender_id')->constrained('users');
             $table->foreignId('receiver_id')->constrained('users');
             $table->enum('status', ['JEDA', 'LANJUT', 'BERHENTI']);
-            $table->tinyInteger('current_stage')->default(1);
-            $table->timestamp('serious_proposed_at')->nullable();
-            $table->text('end_reason')->nullable();
+            $table->text('end_reason')->default('');
             foreach (['sender', 'receiver', 'sender_guardian', 'receiver_guardian'] as $actor) {
                 $table->timestamp($actor.'_approved_at')->nullable();
-                $table->timestamp('stage4_'.$actor.'_approved_at')->nullable();
             }
             $table->timestamps();
         });
 
         Schema::create('chat_rooms', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('guardian_id')->constrained('guardians');
             $table->foreignId('interest_id')->constrained('interests');
             $table->enum('status', ['locked', 'unlocked', 'blocked']);
-            $table->timestamp('expires_at')->nullable();
             $table->timestamps();
         });
 
@@ -207,7 +207,6 @@ class PendampingMigrationTest extends TestCase
             $table->id();
             $table->foreignId('room_id')->constrained('chat_rooms');
             $table->foreignId('sender_id')->constrained('users');
-            $table->enum('sender_role', ['candidate', 'guardian', 'system'])->default('candidate');
             $table->text('content');
             $table->timestamps();
         });

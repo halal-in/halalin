@@ -28,6 +28,7 @@ class PendampingAssociationController extends Controller
         );
 
         return PrivateInertiaPage::render($request, 'pendamping/association-management', [
+            'terminationEnabled' => Config::boolean('pendamping.termination_enabled'),
             'mode' => $role === 'candidate' ? 'participant' : 'pendamping',
             'accountContext' => (string) $account->id,
         ]);
@@ -40,9 +41,7 @@ class PendampingAssociationController extends Controller
 
         $canViewName = PendampingInvitationEligibility::permits($account, 'candidate');
         $query = $account->pendampingAssociation();
-        if ($canViewName) {
-            $query->with('pendamping:id,name');
-        }
+        $query->with(['pendamping.role', 'participant.role']);
         $association = $query->first();
         $this->authorizeRead($canViewName, $association !== null);
 
@@ -61,9 +60,7 @@ class PendampingAssociationController extends Controller
 
         $canViewName = PendampingInvitationEligibility::permits($account, 'guardian');
         $query = $account->pendampingAssignments();
-        if ($canViewName) {
-            $query->with('participant:id,name');
-        }
+        $query->with(['pendamping.role', 'participant.role']);
         $assignments = $query->orderBy('id')->get();
         $this->authorizeRead($canViewName, $assignments->isNotEmpty());
         $used = $assignments->count();
@@ -101,12 +98,12 @@ class PendampingAssociationController extends Controller
         abort_unless($eligible || ($hasAssignment && Config::boolean('pendamping.termination_enabled')), 403);
     }
 
-    /** @return array{assignment_id: int, status: 'pending_eligibility', accepted_at: string} */
+    /** @return array{assignment_id: int, status: string, accepted_at: string} */
     private function details(PendampingAssociation $association): array
     {
         return [
             'assignment_id' => $association->id,
-            'status' => 'pending_eligibility',
+            'status' => $association->eligibilityStatus(),
             'accepted_at' => $association->accepted_at->utc()->toIso8601String(),
         ];
     }

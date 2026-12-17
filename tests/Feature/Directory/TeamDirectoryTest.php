@@ -83,3 +83,9 @@ test('test registration and publication alone cannot enable discovery', function
     $this->get(route('directory.index'))->assertInertia(fn (Assert $page) => $page->where('directory.state', 'unavailable'));
     $this->get(route('directory.show', $this->cv))->assertNotFound();
 });
+
+test('a catalog-eligible candidate lands on discovery after login', function () {
+    auth()->logout();
+    $this->post(route('login.store'), ['email' => $this->viewer->email, 'password' => 'password'])
+        ->assertRedirect(route('directory.index'));
+});

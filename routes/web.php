@@ -24,7 +24,8 @@ Route::get('pendamping/invitation/redeem', [PendampingInvitationRedemptionContro
 Route::middleware('auth')->name('pendamping.association.')->controller(PendampingAssociationController::class)->group(function () {
     Route::get('pendamping/association', 'show')->name('show');
     Route::get('pendamping/assignments', 'assignments')->name('assignments');
-    Route::delete('pendamping/associations/{assignment}', 'destroy')->where('assignment', '[1-9][0-9]*')->name('destroy');
+    Route::delete('pendamping/associations/{assignment}', 'destroy')->middleware(\App\Http\Middleware\EnsureAccountContext::class)
+        ->where('assignment', '[1-9][0-9]*')->name('destroy');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

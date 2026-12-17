@@ -9,6 +9,8 @@ import { edit } from "@/actions/App/Http/Controllers/Settings/ProfileController"
 import { Button } from "@/components/ui/button";
 import {
     readAssociation,
+    terminateAssociation,
+    type Assignment,
     type AssociationRead,
     type Mode,
 } from "./association-api";
@@ -29,11 +31,13 @@ const card =
 const button = "w-full bg-emerald-700 text-white hover:bg-emerald-800 sm:w-fit";
 
 function AssignmentRow({
-    name,
-    acceptedAt,
+    assignment: {id, name, acceptedAt, eligible},
+    onEnd,
+    busy,
 }: {
-    name: string | null;
-    acceptedAt: string;
+    assignment: Assignment;
+    onEnd?: (id: number, name: string | null) => void;
+    busy: boolean;
 }) {
     return (
         <div className="flex flex-wrap items-start gap-3">
@@ -45,7 +49,7 @@ function AssignmentRow({
                     {name ?? "Nama tidak tersedia"}
                 </p>
                 <p className="w-fit rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100">
-                    Menunggu kelayakan
+                    {eligible ? "Memenuhi syarat" : "Menunggu kelayakan"}
                 </p>
                 <p className="text-sm text-muted-foreground">
                     Diterima{" "}
@@ -54,6 +58,7 @@ function AssignmentRow({
                     </time>
                 </p>
             </div>
+            {onEnd && <Button variant="destructive" disabled={busy} onClick={() => onEnd(id, name)}>Akhiri pendampingan</Button>}
         </div>
     );
 }
@@ -61,7 +66,9 @@ function AssignmentRow({
 export default function AssociationManagement({
     mode,
     accountContext,
+    terminationEnabled,
 }: {
+    terminationEnabled: boolean;
     mode: Mode;
     accountContext: string;
 }) {
@@ -129,6 +136,27 @@ export default function AssociationManagement({
     }, [load]);
 
     const participant = mode === "participant";
+    const [busy, setBusy] = useState(false);
+    const [failure, setFailure] = useState(false);
+
+    async function endAssignment(id: number, name: string | null) {
+        if (busy || accessChanged.current || pending.current) return;
+        const warning = participant ? " Undangan aktif Anda juga akan dibatalkan." : "";
+        if (!window.confirm("Akhiri pendampingan dengan " + (name ?? "akun ini") + "? Kasus terkait akan dijeda. Pendamping pengganti tidak dapat mengakses riwayatnya." + warning)) return;
+        setBusy(true);
+        setFailure(false);
+        try {
+            const status = await terminateAssociation(id, openingAccount);
+            setFailure(status !== 204 && status !== 409);
+        } catch {
+            setFailure(true);
+        } finally {
+            setBusy(false);
+            void load();
+        }
+    }
+
+    const rowActions = {busy, onEnd: terminationEnabled ? endAssignment : undefined};
     const title = participant ? "Pendamping saya" : "Peserta dampingan";
 
     return (
@@ -152,6 +180,7 @@ export default function AssociationManagement({
                             : "Lihat peserta yang memilih Anda dan kapasitas pendampingan."}
                     </p>
                 </header>
+                {failure && <p role="alert">Pengakhiran belum dapat dikonfirmasi. Periksa status penugasan.</p>}
 
                 {view.status === "loading" && (
                     <p className={card} role="status">
@@ -165,10 +194,7 @@ export default function AssociationManagement({
                         aria-label="Penugasan Pendamping Ta’aruf"
                     >
                         {view.association ? (
-                            <AssignmentRow
-                                name={view.association.name}
-                                acceptedAt={view.association.acceptedAt}
-                            />
+                            <AssignmentRow assignment={view.association} {...rowActions} />
                         ) : (
                             <>
                                 <h2 className="font-semibold">
@@ -246,12 +272,7 @@ export default function AssociationManagement({
                                             className={card}
                                             key={assignment.id}
                                         >
-                                            <AssignmentRow
-                                                name={assignment.name}
-                                                acceptedAt={
-                                                    assignment.acceptedAt
-                                                }
-                                            />
+                                            <AssignmentRow assignment={assignment} {...rowActions} />
                                         </li>
                                     ))}
                                 </ul>
