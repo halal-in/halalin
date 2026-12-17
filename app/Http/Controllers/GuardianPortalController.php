@@ -129,6 +129,10 @@ class GuardianPortalController extends Controller
                             'is_guardian' => $msg->sender_role === 'guardian',
                             'topic_tag' => $msg->sender_role === 'guardian' ? 'Arahan Wali' : null,
                             'body' => $msg->content,
+                            'isEncrypted' => (bool) $msg->is_encrypted,
+                            'iv' => $msg->iv,
+                            'keyVersion' => (int) ($msg->key_version ?? 1),
+                            'ciphertextSha256' => $msg->ciphertext_sha256,
                             'created_at' => $msg->created_at?->format('H:i') ?? '',
                         ])
                         ->values(),
@@ -257,11 +261,17 @@ class GuardianPortalController extends Controller
 
     public function sendGuidance(StoreGuidanceRequest $request, ChatRoom $chatRoom): RedirectResponse
     {
+        $validated = $request->validated();
+
         $message = Message::create([
             'room_id' => $chatRoom->id,
             'sender_id' => $request->user()->id,
             'sender_role' => 'guardian',
-            'content' => $request->validated('body'),
+            'content' => $validated['body'],
+            'is_encrypted' => (bool) ($validated['is_encrypted'] ?? false),
+            'iv' => $validated['iv'] ?? null,
+            'key_version' => (int) ($validated['key_version'] ?? 1),
+            'ciphertext_sha256' => $validated['ciphertext_sha256'] ?? null,
         ]);
 
         broadcast(new MessageSent($message))->toOthers();

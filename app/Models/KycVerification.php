@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'user_id', 'NIK', 'ktp_url', 'selfie_photo_url',
     'status', 'is_priority', 'ocr_score', 'liveness_score', 'face_match_score',
     'checklist', 'review_note', 'reviewed_by', 'reviewed_at',
+    'nik_hash', 'verification_method', 'blur_score_ktp', 'blur_score_selfie',
+    'auto_check_notes', 'ocr_extracted_data', 'watermarked_at',
 ])]
 class KycVerification extends Model
 {
@@ -19,6 +21,11 @@ class KycVerification extends Model
             'is_priority' => 'boolean',
             'checklist' => 'array',
             'reviewed_at' => 'datetime',
+            'auto_check_notes' => 'array',
+            'ocr_extracted_data' => 'array',
+            'watermarked_at' => 'datetime',
+            'blur_score_ktp' => 'float',
+            'blur_score_selfie' => 'float',
         ];
     }
 

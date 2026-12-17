@@ -14,10 +14,10 @@ class ChatController extends Controller
     public function index(Request $request, ?ChatRoom $room = null)
     {
         $user = $request->user();
+        $wardIds = Guardian::wardIdsFor($user->id);
 
         if (! $room) {
-            $wardIds = Guardian::wardIdsFor($user->id);
-            $participantIds = $wardIds->push($user->id)->unique()->values();
+            $participantIds = $wardIds->concat([$user->id])->unique()->values();
 
             $room = ChatRoom::whereHas('interest', function ($query) use ($participantIds) {
                 $query->whereIn('sender_id', $participantIds)
@@ -44,10 +44,12 @@ class ChatController extends Controller
 
         $interest = $room->interest;
 
-        // Tentukan nama lawan bicara untuk header
-        $partnerName = $interest->sender_id === $user->id
-            ? $interest->receiver->name
-            : $interest->sender->name;
+        // Tentukan lawan bicara (untuk kandidat: pasangan; untuk wali: pihak lawan dari ward)
+        $isSenderSide = $interest->sender_id === $user->id
+            || $wardIds->contains($interest->sender_id);
+        $partnerUser = $isSenderSide ? $interest->receiver : $interest->sender;
+        $partnerName = $partnerUser->name;
+        $partnerId = $partnerUser->id;
 
         // Ambil nama kedua wali untuk sidebar
         $waliNames = Guardian::guardianNamesForWards([$interest->sender_id, $interest->receiver_id])
@@ -61,12 +63,18 @@ class ChatController extends Controller
             'time' => $msg->created_at?->format('H:i') ?? '',
             'createdAt' => $msg->created_at?->toIso8601String(),
             'content' => $msg->content,
+            'isEncrypted' => (bool) $msg->is_encrypted,
+            'iv' => $msg->iv,
+            'keyVersion' => (int) ($msg->key_version ?? 1),
+            'ciphertextSha256' => $msg->ciphertext_sha256,
         ]);
 
         return Inertia::render('chat/page', [
             'room' => [
                 'id' => $room->id,
                 'stage' => 'Tahap '.$interest->current_stage,
+                'status' => $room->status,
+                'partnerId' => $partnerId,
                 'canSendMessage' => $user->can('sendMessage', $room),
             ],
             'partnerName' => $partnerName,
@@ -80,7 +88,11 @@ class ChatController extends Controller
         Gate::authorize('sendMessage', $room);
 
         $validated = $request->validate([
-            'content' => ['required', 'string', 'max:2000'],
+            'content' => ['required', 'string', 'max:8000'],
+            'is_encrypted' => ['nullable', 'boolean'],
+            'iv' => ['nullable', 'string', 'max:64'],
+            'key_version' => ['nullable', 'integer', 'min:1'],
+            'ciphertext_sha256' => ['nullable', 'string', 'size:64'],
         ]);
 
         $user = $request->user();
@@ -91,6 +103,10 @@ class ChatController extends Controller
             'sender_id' => $user->id,
             'sender_role' => $isGuardian ? 'guardian' : 'candidate',
             'content' => $validated['content'],
+            'is_encrypted' => (bool) ($validated['is_encrypted'] ?? false),
+            'iv' => $validated['iv'] ?? null,
+            'key_version' => (int) ($validated['key_version'] ?? 1),
+            'ciphertext_sha256' => $validated['ciphertext_sha256'] ?? null,
         ]);
 
         broadcast(new MessageSent($message))->toOthers();

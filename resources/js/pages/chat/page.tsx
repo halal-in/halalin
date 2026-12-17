@@ -1,10 +1,17 @@
-import { useState, useEffect } from 'react';
-import { router, usePage } from '@inertiajs/react';
-import { useEcho } from '@laravel/echo-react';
-import { ChatPageProps, Message } from '@/types/chat';
-import { ChatHeader } from '@/components/chat/chat-header';
-import { ChatSection } from '@/components/chat/chat-section';
-import { WaliSidebar } from '@/components/chat/wali-section';
+import { Link, router, usePage } from "@inertiajs/react";
+import { useEcho } from "@laravel/echo-react";
+import { Lock, ShieldAlert, Unlock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChatHeader } from "@/components/chat/chat-header";
+import { ChatSection } from "@/components/chat/chat-section";
+import { WaliSidebar } from "@/components/chat/wali-section";
+import {
+    decryptMessage,
+    encryptMessage,
+    ensureRoomKey,
+    ensureUserKeyPair,
+} from "@/lib/e2ee";
+import { ChatPageProps, Message } from "@/types/chat";
 
 export default function ChatPage() {
     const { room, partnerName, waliNames, initialMessages, auth } =
@@ -12,11 +19,85 @@ export default function ChatPage() {
 
     const [messages, setMessages] = useState<Message[]>(initialMessages);
     const [isSending, setIsSending] = useState(false);
+    const [e2eeReady, setE2eeReady] = useState(false);
 
+    const roomId = room?.id ?? 0;
+    const userId = auth.user.id;
+
+    // Inisialisasi kunci perangkat & kunci ruang E2EE saat komponen dimuat
     useEffect(() => {
-        setMessages(initialMessages);
-    }, [initialMessages]);
+        if (!roomId || !userId) {
+            setE2eeReady(false);
+            return;
+        }
 
+        let cancelled = false;
+
+        async function initE2ee() {
+            const pair = await ensureUserKeyPair(userId);
+            if (!pair.ready || cancelled) {
+                if (!cancelled) setE2eeReady(false);
+                return;
+            }
+
+            const roomKey = await ensureRoomKey(roomId, userId);
+            if (!cancelled) {
+                setE2eeReady(roomKey.ready);
+            }
+        }
+
+        void initE2ee();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [roomId, userId]);
+
+    // Dekripsi pesan awal setiap kali daftar pesan atau status E2EE berubah
+    useEffect(() => {
+        let cancelled = false;
+
+        async function decryptInitial() {
+            if (!roomId || initialMessages.length === 0) {
+                if (!cancelled) setMessages(initialMessages);
+                return;
+            }
+
+            const decrypted = await Promise.all(
+                initialMessages.map(async (msg) => {
+                    if (!msg.isEncrypted) {
+                        return msg;
+                    }
+
+                    const result = await decryptMessage(roomId, userId, {
+                        content: msg.content,
+                        isEncrypted: msg.isEncrypted,
+                        iv: msg.iv,
+                        keyVersion: msg.keyVersion,
+                        ciphertextSha256: msg.ciphertextSha256,
+                    });
+
+                    return {
+                        ...msg,
+                        content: result.plaintext,
+                    };
+                })
+            );
+
+            if (!cancelled) {
+                setMessages(decrypted);
+            }
+        }
+
+        void decryptInitial();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [initialMessages, roomId, userId, e2eeReady]);
+
+    // Listener WebSocket resmi @laravel/echo-react
+    // Note: Jika room belum ada, subscribe ke channel dummy agar hook tetap dipanggil konsisten
     useEcho<{ message: Message }>(
         room?.id ? `chat.room.${room.id}` : 'chat.room.0',
         '.MessageSent',
@@ -26,26 +107,42 @@ export default function ChatPage() {
             const incoming = e.message;
             const isMe = incoming.sender_id === auth.user.id;
 
-            setMessages((prev) => {
-                if (prev.some((m) => m.id === incoming.id)) {
-                    return prev;
-                }
+            void (async () => {
+                const decrypted = incoming.isEncrypted
+                    ? await decryptMessage(room.id, auth.user.id, {
+                          content: incoming.content,
+                          isEncrypted: incoming.isEncrypted,
+                          iv: incoming.iv,
+                          keyVersion: incoming.keyVersion,
+                          ciphertextSha256: incoming.ciphertextSha256,
+                      })
+                    : { plaintext: incoming.content, ok: true };
 
-                return [
-                    ...prev,
-                    {
-                        id: incoming.id,
-                        sender: isMe ? 'me' : 'partner',
-                        senderName: isMe ? 'Anda' : incoming.senderName,
-                        senderRole: incoming.senderRole,
-                        time: incoming.time,
-                        createdAt: incoming.createdAt,
-                        content: incoming.content,
-                    },
-                ];
-            });
+                setMessages((prev) => {
+                    if (prev.some((m) => m.id === incoming.id)) {
+                        return prev;
+                    }
+
+                    return [
+                        ...prev,
+                        {
+                            id: incoming.id,
+                            sender: isMe ? "me" : "partner",
+                            senderName: isMe ? "Anda" : incoming.senderName,
+                            senderRole: incoming.senderRole,
+                            time: incoming.time,
+                            createdAt: incoming.createdAt,
+                            content: decrypted.plaintext,
+                            isEncrypted: incoming.isEncrypted,
+                            iv: incoming.iv,
+                            keyVersion: incoming.keyVersion,
+                            ciphertextSha256: incoming.ciphertextSha256,
+                        },
+                    ];
+                });
+            })();
         },
-        [room?.id, auth.user.id],
+        [room?.id, auth.user.id]
     );
 
     if (!room) {
@@ -58,14 +155,13 @@ export default function ChatPage() {
                     Belum Ada Ruang Taaruf Aktif
                 </h2>
                 <p className="mt-1 max-w-md text-sm text-gray-500">
-                    Ruang obrolan akan terbuka otomatis setelah pengajuan taaruf
-                    disetujui oleh kedua calon dan wali.
+                    Ruang obrolan akan terbuka otomatis setelah pengajuan taaruf disetujui oleh kedua calon dan wali.
                 </p>
             </div>
         );
     }
 
-    const handleSendMessage = (content: string) => {
+    const handleSendMessage = async (content: string) => {
         if (!room.canSendMessage || isSending) return;
 
         const now = new Date();
@@ -84,28 +180,88 @@ export default function ChatPage() {
             },
         ]);
 
-        router.post(
-            `/chat/${room.id}/messages`,
-            { content },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onStart: () => setIsSending(true),
-                onFinish: () => setIsSending(false),
-                onError: () => {
-                    setMessages((prev) => prev.filter((m) => m.id !== tempId));
-                },
+        setIsSending(true);
+
+        let payload: {
+            content: string;
+            is_encrypted?: boolean;
+            iv?: string;
+            key_version?: number;
+            ciphertext_sha256?: string;
+        } = { content };
+
+        if (e2eeReady) {
+            try {
+                const encrypted = await encryptMessage(
+                    room.id,
+                    auth.user.id,
+                    content
+                );
+                payload = {
+                    content: encrypted.ciphertext,
+                    is_encrypted: true,
+                    iv: encrypted.iv,
+                    key_version: encrypted.keyVersion,
+                    ciphertext_sha256: encrypted.ciphertextSha256,
+                };
+            } catch {
+                // Fallback ke plaintext jika enkripsi gagal di perangkat
+                payload = { content };
+            }
+        }
+
+        router.post(`/chat/${room.id}/messages`, payload, {
+            preserveScroll: true,
+            preserveState: true,
+            onFinish: () => setIsSending(false),
+            onError: () => {
+                setMessages((prev) => prev.filter((m) => m.id !== tempId));
             },
-        );
+        });
     };
+
+    const reportHref = `/laporan/baru?ruang=${room.id}&subjek=${room.partnerId ?? ""}`;
 
     return (
         <div className="flex h-[calc(100vh-10rem)] w-full flex-col text-[#1E322B]">
-            <ChatHeader
-                partnerName={partnerName}
-                stage={room.stage}
-                remainingTime={room.remainingTime}
-            />
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <ChatHeader
+                    partnerName={partnerName}
+                    stage={room.stage}
+                    remainingTime={room.remainingTime}
+                />
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {e2eeReady ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C7DBD0] bg-[#EAF1EC] px-3 py-1 text-xs font-medium text-[#125B44]">
+                            <Lock className="h-3.5 w-3.5" />
+                            Terenkripsi End-to-End (AES-GCM)
+                        </span>
+                    ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                            <Unlock className="h-3.5 w-3.5" />
+                            Pesan tidak terenkripsi
+                        </span>
+                    )}
+
+                    <Link
+                        href={reportHref}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50"
+                    >
+                        <ShieldAlert className="h-3.5 w-3.5" />
+                        Laporkan / Blokir
+                    </Link>
+                </div>
+            </div>
+
+            {room.status === "blocked" && (
+                <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
+                    <p>
+                        Ruang obrolan ini dibekukan. Pengiriman pesan dinonaktifkan demi keamanan dan kenyamanan bersama.
+                    </p>
+                </div>
+            )}
 
             <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
                 <ChatSection

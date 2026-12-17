@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -156,16 +157,24 @@ class ReportController extends Controller
             ? $deadline->locale('id')->diffForHumans(parts: 2, short: true, syntax: CarbonInterface::DIFF_ABSOLUTE)
             : 'Lewat '.$deadline->locale('id')->diffForHumans(parts: 1, short: true, syntax: CarbonInterface::DIFF_ABSOLUTE);
 
-        $transcript = $report->chatRoom
-            ? Message::with('sender')->where('room_id', $report->chatRoom->id)->latest('id')->limit(30)->get()->reverse()->values()
-                ->map(fn (Message $m) => [
-                    'kind' => 'message',
-                    'author' => $m->sender?->name ?? 'Pengguna',
-                    'time' => $m->created_at->format('H:i').' WIB',
-                    'text' => $m->content,
-                    'flagged' => $m->sender_id === $report->reported_id,
-                ])->all()
-            : [];
+        $transcript = ! empty($report->evidence_messages)
+            ? collect($report->evidence_messages)->map(fn (array $m) => [
+                'kind' => 'message',
+                'author' => $m['sender_name'] ?? 'Pengguna',
+                'time' => trim(($m['sent_at'] ?? '').' WIB'),
+                'text' => $m['plaintext'] ?? '',
+                'flagged' => ((int) ($m['sender_id'] ?? 0)) === (int) $report->reported_id,
+            ])->values()->all()
+            : ($report->chatRoom
+                ? Message::with('sender')->where('room_id', $report->chatRoom->id)->latest('id')->limit(30)->get()->reverse()->values()
+                    ->map(fn (Message $m) => [
+                        'kind' => 'message',
+                        'author' => $m->sender?->name ?? 'Pengguna',
+                        'time' => $m->created_at->format('H:i').' WIB',
+                        'text' => $m->content,
+                        'flagged' => $m->sender_id === $report->reported_id,
+                    ])->all()
+                : []);
 
         return [
             'id' => 'REP-'.$report->id,
@@ -193,6 +202,9 @@ class ReportController extends Controller
             'chronology' => $report->reason,
             'transcript' => $transcript,
             'attachment' => $report->evidence_url !== null,
+            'attachmentUrl' => $report->evidence_url && Storage::disk('local')->exists($report->evidence_url)
+                ? route('brandykeun.reports.evidence', $report)
+                : null,
             'resolution' => $report->resolution_note,
         ];
     }

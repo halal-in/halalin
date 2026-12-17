@@ -11,7 +11,7 @@ export default function AccountLayout({
     return (
         <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#F8F9F5] text-foreground">
             <Navbar />
-            <main className="mx-auto bg-[#F8F9F5] w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+            <main className="mx-auto w-full max-w-6xl flex-1 bg-[#F8F9F5] px-4 py-8 sm:px-6 sm:py-12">
                 {children}
             </main>
             <Footer />
