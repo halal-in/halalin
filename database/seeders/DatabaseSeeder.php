@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            HalalinSeeder::class,
+            ZawjanSeeder::class,
             AdminPanelSeeder::class,
         ]);
     }

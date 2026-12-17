@@ -1,10 +1,11 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Models\ChatRoom;
 use App\Models\Message;
 use App\Models\Role;
 use App\Models\User;
-use Database\Seeders\HalalinSeeder;
+use Database\Seeders\ZawjanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,7 +17,7 @@ test('IT-AUTH-009: middleware EnsureUserHasRole meneruskan request bila peran us
     // Simulate a database with different IDs from a fresh installation.
     Role::where('name', 'candidate')->delete();
     Role::create(['name' => 'candidate']);
-    $this->seed(HalalinSeeder::class);
+    $this->seed(ZawjanSeeder::class);
 
     expect(User::where('email', 'wali.zayd@halalin.test')->sole()->role->name)->toBe('guardian');
 
@@ -39,7 +40,7 @@ test('IT-AUTH-009: middleware EnsureUserHasRole meneruskan request bila peran us
 });
 
 test('IT-AUTH-010: middleware EnsureUserHasRole menolak user dengan peran tidak sesuai atau kosong', function () {
-    $this->seed(HalalinSeeder::class);
+    $this->seed(ZawjanSeeder::class);
 
     $waliZayd = User::where('email', 'wali.zayd@halalin.test')->firstOrFail();
 
@@ -70,18 +71,19 @@ test('IT-AUTH-010: middleware EnsureUserHasRole menolak user dengan peran tidak 
 });
 
 test('IT-AUTH-011: endpoint kirim pesan tidak bisa dipanggil tanpa login', function () {
-    $this->seed(HalalinSeeder::class);
+    $this->seed(ZawjanSeeder::class);
 
-    $initialMessageCount = Message::where('room_id', 2)->count();
+    $room = ChatRoom::whereHas('interest', fn ($query) => $query->where('current_stage', 3))->sole();
+    $initialMessageCount = Message::where('room_id', $room->id)->count();
 
     $response = $this->withSession(['_token' => 'test-token'])
-        ->post('/chat/2/messages', [
+        ->post(route('chat.store', $room), [
             '_token' => 'test-token',
             'content' => 'Assalamualaikum',
         ]);
 
     $response->assertRedirect('/login');
-    expect(Message::where('room_id', 2)->count())->toBe($initialMessageCount);
+    expect(Message::where('room_id', $room->id)->count())->toBe($initialMessageCount);
 });
 
 test('IT-AUTH-012: user tanpa role ditolak pada rute berbasis peran', function () {
