@@ -7,19 +7,30 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('public roles are provisioned once without demo accounts', function () {
-    expect(Role::query()->orderBy('name')->pluck('name')->all())->toBe(['candidate', 'guardian', 'user', 'wali'])
+    expect(Role::query()->orderBy('name')->pluck('name')->all())->toBe(['candidate', 'guardian'])
         ->and(User::query()->count())->toBe(0);
 
     expect(fn () => Role::query()->create(['name' => 'candidate']))
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
+test('default seeding adds only moderator to the public roles and publishes no CVs', function () {
+    $this->seed();
+
+    expect(Role::orderBy('name')->pluck('name')->all())->toBe(['candidate', 'guardian', 'moderator']);
+    $this->assertDatabaseEmpty('cv_publications');
+});
+
 test('provisioning preserves existing role IDs and legacy account access', function () {
+    Role::create(['name' => 'user']);
+    Role::create(['name' => 'wali']);
     $roles = Role::query()->pluck('id', 'name');
     $participant = User::factory()->create(['role_id' => $roles['user']]);
     $pendamping = User::factory()->create(['role_id' => $roles['wali']]);
 
     (require database_path('migrations/2026_12_16_000001_provision_public_account_roles.php'))->up();
+
+    (require database_path('migrations/2026_12_17_000001_retire_unused_public_roles.php'))->up();
 
     expect(Role::query()->pluck('id', 'name')->all())->toEqual($roles->all())
         ->and($participant->refresh()->role_id)->toBe($roles['user'])

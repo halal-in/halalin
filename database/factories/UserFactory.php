@@ -28,7 +28,7 @@ class UserFactory extends Factory
         $gender = fake()->randomElement(['male', 'female']);
 
         return [
-            'role_id' => fn () => Role::query()->where('name', 'user')->sole()->getKey(),
+            'role_id' => fn () => Role::query()->where('name', 'candidate')->sole()->getKey(),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),

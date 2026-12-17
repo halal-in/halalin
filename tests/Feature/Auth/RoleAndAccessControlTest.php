@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Models\Message;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\HalalinSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,7 +13,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 uses(RefreshDatabase::class);
 
 test('IT-AUTH-009: middleware EnsureUserHasRole meneruskan request bila peran user sesuai', function () {
+    // Simulate a database with different IDs from a fresh installation.
+    Role::where('name', 'candidate')->delete();
+    Role::create(['name' => 'candidate']);
     $this->seed(HalalinSeeder::class);
+
+    expect(User::where('email', 'wali.zayd@halalin.test')->sole()->role->name)->toBe('guardian');
 
     $zayd = User::where('email', 'zayd@halalin.test')->firstOrFail();
 

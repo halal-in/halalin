@@ -16,36 +16,14 @@ class HalalinSeeder extends Seeder
         $now = now();
         $password = Hash::make('password'); // Password semua akun dummy: password
 
-        // 1. ROLES
-        DB::table('roles')->insertOrIgnore([
-            ['id' => 1, 'name' => 'admin', 'created_at' => $now, 'updated_at' => $now],
-            ['id' => 2, 'name' => 'candidate', 'created_at' => $now, 'updated_at' => $now],
-            ['id' => 3, 'name' => 'guardian', 'created_at' => $now, 'updated_at' => $now],
-        ]);
+        $candidateId = DB::table('roles')->where('name', 'candidate')->sole()->id;
+        $guardianId = DB::table('roles')->where('name', 'guardian')->sole()->id;
 
-        // 2. USERS (Admin + 2 Pasangan Testing = 9 User)
         DB::table('users')->insertOrIgnore([
-            // Admin
-            [
-                'id' => 1,
-                'role_id' => 1,
-                'name' => 'Admin Halalin',
-                'email' => 'admin@halalin.test',
-                'email_verified_at' => $now,
-                'password' => $password,
-                'phone_number' => '081100000001',
-                'is_verified' => 1,
-                'age' => '30',
-                'location' => 'Bandung',
-                'is_blocked' => 0,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-
             // === CASE 1: TAHAP 2 (WALI AKTIF CHAT, CALON HANYA BACA) ===
             [
                 'id' => 2,
-                'role_id' => 2,
+                'role_id' => $candidateId,
                 'name' => 'Akh Zayd',
                 'email' => 'zayd@halalin.test',
                 'email_verified_at' => $now,
@@ -60,7 +38,7 @@ class HalalinSeeder extends Seeder
             ],
             [
                 'id' => 3,
-                'role_id' => 2,
+                'role_id' => $candidateId,
                 'name' => 'Ukh Khadijah',
                 'email' => 'khadijah@halalin.test',
                 'email_verified_at' => $now,
@@ -75,7 +53,7 @@ class HalalinSeeder extends Seeder
             ],
             [
                 'id' => 4,
-                'role_id' => 3,
+                'role_id' => $guardianId,
                 'name' => 'Bpk. Sulaiman (Wali Zayd)',
                 'email' => 'wali.zayd@halalin.test',
                 'email_verified_at' => $now,
@@ -90,7 +68,7 @@ class HalalinSeeder extends Seeder
             ],
             [
                 'id' => 5,
-                'role_id' => 3,
+                'role_id' => $guardianId,
                 'name' => 'Bpk. Ibrahim (Wali Khadijah)',
                 'email' => 'wali.khadijah@halalin.test',
                 'email_verified_at' => $now,
@@ -107,7 +85,7 @@ class HalalinSeeder extends Seeder
             // === CASE 2: TAHAP 3 (CALON AKTIF CHAT, WALI MENYIMAK/READ-ONLY) ===
             [
                 'id' => 6,
-                'role_id' => 2,
+                'role_id' => $candidateId,
                 'name' => 'Akh Umar',
                 'email' => 'umar@halalin.test',
                 'email_verified_at' => $now,
@@ -122,7 +100,7 @@ class HalalinSeeder extends Seeder
             ],
             [
                 'id' => 7,
-                'role_id' => 2,
+                'role_id' => $candidateId,
                 'name' => 'Ukh Fathimah A.',
                 'email' => 'fathimah@halalin.test',
                 'email_verified_at' => $now,
@@ -137,7 +115,7 @@ class HalalinSeeder extends Seeder
             ],
             [
                 'id' => 8,
-                'role_id' => 3,
+                'role_id' => $guardianId,
                 'name' => 'Bpk. Hendra',
                 'email' => 'wali.umar@halalin.test',
                 'email_verified_at' => $now,
@@ -152,7 +130,7 @@ class HalalinSeeder extends Seeder
             ],
             [
                 'id' => 9,
-                'role_id' => 3,
+                'role_id' => $guardianId,
                 'name' => 'Bpk. Ahmad',
                 'email' => 'wali.fathimah@halalin.test',
                 'email_verified_at' => $now,
