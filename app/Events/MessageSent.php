@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Actions\Taaruf\CaseAssignments;
 use App\Models\Message;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
@@ -29,6 +30,11 @@ class MessageSent implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
+        $case = $this->message->room?->interest;
+        if (! $case || ! CaseAssignments::current($case)) {
+            return [];
+        }
+
         return [
             new PrivateChannel('chat.room.'.$this->message->room_id),
         ];

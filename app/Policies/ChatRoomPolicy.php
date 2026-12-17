@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
+use App\Actions\Taaruf\CaseAssignments;
 use App\Models\ChatRoom;
-use App\Models\Guardian;
 use App\Models\User;
 
 class ChatRoomPolicy
@@ -32,7 +32,7 @@ class ChatRoomPolicy
             return true;
         }
 
-        return Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
+        return CaseAssignments::wards($interest, $user)->isNotEmpty();
     }
 
     public function sendMessage(User $user, ChatRoom $room): bool
@@ -42,6 +42,9 @@ class ChatRoomPolicy
         }
 
         $interest = $room->interest;
+        if (CaseAssignments::bound($interest) && ($interest->status !== 'LANJUT' || ! CaseAssignments::current($interest))) {
+            return false;
+        }
         $stage = (int) $interest->current_stage;
 
         $isCandidate = in_array($user->id, [
@@ -49,7 +52,7 @@ class ChatRoomPolicy
             $interest->receiver_id,
         ]);
 
-        $isGuardian = Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
+        $isGuardian = CaseAssignments::wards($interest, $user)->isNotEmpty();
 
         // tahap 2: hanya kedua wali yang boleh mengirim chat
         if ($stage === 2) {
