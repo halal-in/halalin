@@ -244,34 +244,18 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isModerator(): bool
     {
-        return (bool) $this->role?->is_moderator;
+        return $this->role?->name === 'moderator' && $this->role->is_moderator;
     }
 
     public function hasAdminPermission(string $permission): bool
     {
-        if (! $this->isModerator()) {
-            return false;
-        }
-
-        if ($this->role->name === 'super_admin') {
-            return true;
-        }
-
-        return $this->role->permissions->contains('permission', $permission);
+        return $this->isModerator() && array_key_exists($permission, config('admin.permissions'));
     }
 
     /** @return list<string> */
     public function adminPermissions(): array
     {
-        if (! $this->isModerator()) {
-            return [];
-        }
-
-        if ($this->role->name === 'super_admin') {
-            return array_keys(config('admin.permissions'));
-        }
-
-        return $this->role->permissions->pluck('permission')->values()->all();
+        return $this->isModerator() ? array_keys(config('admin.permissions')) : [];
     }
 
     /** Banned, or suspended until a moment that has not passed yet. */

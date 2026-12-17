@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/pengajuan/shared/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { index } from '@/routes/directory';
+import { create } from '@/routes/pengajuan';
 import type { DirectoryCandidate } from '@/types/directory';
 
 export default function CandidateProfile({
@@ -64,21 +65,9 @@ export default function CandidateProfile({
                             title="Privasi terlindungi"
                             description="Foto dan informasi pribadi calon tidak ditampilkan di direktori."
                         />
-                        <div className="space-y-2">
-                            <Button
-                                disabled
-                                aria-describedby="directory-selection-status"
-                                className="h-12 w-full bg-[#125B44] text-white"
-                            >
-                                Ajukan ta’aruf
-                            </Button>
-                            <p
-                                id="directory-selection-status"
-                                className="text-sm text-muted-foreground"
-                            >
-                                Konfirmasi pengajuan belum tersedia.
-                            </p>
-                        </div>
+                        <Button asChild className="h-12 w-full bg-[#125B44] text-white">
+                            <Link href={create(candidate.id)}>Ajukan ta'aruf</Link>
+                        </Button>
                     </aside>
                     <section
                         aria-label="Biodata calon"

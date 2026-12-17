@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 
 final class DirectoryTestEligibility implements DirectoryEligibility
@@ -110,11 +111,13 @@ test('an unconfirmed viewer is redirected before directory authorization', funct
 });
 
 test('a non-candidate cannot access either directory route', function (string $role) {
-    $viewer = User::factory()->create(['role_id' => Role::query()->where('name', $role)->sole()->id]);
+    $viewer = $role === 'moderator'
+        ? User::factory()->moderator()->create()
+        : User::factory()->create(['role_id' => Role::where('name', $role)->sole()->id]);
     $this->eligibility->visibleTo[$viewer->id] = [];
     $this->actingAs($viewer)->get(route('directory.index'))->assertForbidden();
     $this->actingAs($viewer)->get(route('directory.show', 1))->assertForbidden();
-})->with(['user', 'wali']);
+})->with(['guardian', 'moderator']);
 
 test('sanctioned candidates are signed out instead of getting directory data', function (string $sanction) {
     $viewer = User::factory()->candidate()->create($sanction === 'blocked'
@@ -384,7 +387,7 @@ test('the detail route scopes by publication and uses the approved identity for 
 
 test('sanctioned, legacy-role and committed targets are absent from list and detail', function () {
     $suspended = User::factory()->candidate()->create(['suspended_until' => now()->addDay()]);
-    $legacy = User::factory()->create();
+    $legacy = User::factory()->create(['role_id' => Role::create(['name' => 'user'])->id]);
     $committed = User::factory()->candidate()->create();
     $eligible = User::factory()->candidate()->create(['suspended_until' => now()->subDay()]);
     $eligiblePublication = directoryFixturePublication($eligible);
@@ -439,6 +442,7 @@ test('directory uses the existing commitment predicate and protects direct profi
         $this->get(route('directory.show', $publication->id))->assertRedirect(route('directory.index'));
         $this->get(route('directory.index', ['q' => 'Bandung']), [
             'X-Inertia' => 'true',
+            'X-Inertia-Version' => Inertia::getVersion(),
             'X-Inertia-Partial-Component' => 'directory/index',
             'X-Inertia-Partial-Data' => 'auth',
         ])->assertOk()->assertJsonPath('props.directory.state', 'locked')

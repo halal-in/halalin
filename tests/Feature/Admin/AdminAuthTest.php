@@ -40,7 +40,7 @@ test('demo credentials are not exposed in production', function () {
 });
 
 test('a moderator logs in with the account from the users table', function () {
-    $mod = makeModerator('reviewer_kyc', ['dashboard', 'kyc_view'], ['email' => 'hasan@zawjan.id']);
+    $mod = makeModerator(['email' => 'hasan@zawjan.id']);
 
     attemptAdminLogin('hasan@zawjan.id')->assertRedirect(route('admin.dashboard'));
 
@@ -143,8 +143,7 @@ test('too many failed logins show a form error instead of a raw 429 page', funct
 });
 
 test('the moderator identity, permissions and badges are shared with admin pages', function () {
-    makeModerator('reviewer_kyc', ['dashboard', 'kyc_view'], ['name' => 'Hasan Basri']);
-    Role::where('name', 'reviewer_kyc')->update(['label' => 'Tim Reviewer KYC & Dokumen']);
+    makeModerator(['name' => 'Hasan Basri']);
     $this->actingAs(User::where('name', 'Hasan Basri')->first(), 'admin');
 
     $this->get(route('admin.dashboard'))
@@ -152,8 +151,8 @@ test('the moderator identity, permissions and badges are shared with admin pages
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/dashboard')
             ->where('admin.name', 'Hasan Basri')
-            ->where('admin.role', 'Tim Reviewer KYC & Dokumen')
-            ->where('admin.permissions', ['dashboard', 'kyc_view'])
+            ->where('admin.role', 'Moderator')
+            ->where('admin.permissions', array_keys(config('admin.permissions')))
             ->where('admin.badges.kyc', 0)
             ->where('admin.badges.reports', 0));
 });

@@ -2,8 +2,6 @@
 
 namespace App\Providers;
 
-use App\Domain\Cv\CvPublicationAuthority;
-use App\Domain\Cv\DefaultCvPublicationAuthority;
 use App\Domain\Directory\DirectoryEligibility;
 use App\Domain\Directory\ParticipantDirectoryEligibility;
 use Carbon\CarbonImmutable;
@@ -23,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(DirectoryEligibility::class, ParticipantDirectoryEligibility::class);
-        $this->app->bind(CvPublicationAuthority::class, DefaultCvPublicationAuthority::class);
+        // Leave CvPublicationAuthority unbound until authoritative KYC and verified gender are available.
     }
 
     /**

@@ -223,7 +223,8 @@ test('participant termination rolls back if the invitation cannot be cleared', f
 test('an accepted association grants no guardian portal access and termination preserves case records', function () {
     config(['pendamping.termination_enabled' => true]);
     $other = User::factory()->create();
-    $guardian = DB::table('guardians')->insertGetId(['user_id' => $other->id]);
+    $legacyGuardian = User::factory()->guardian()->create();
+    DB::table('guardians')->insert(['user_id' => $legacyGuardian->id, 'ward_user_id' => $this->participant->id]);
     $interest = DB::table('interests')->insertGetId([
         'sender_id' => $other->id,
         'receiver_id' => $this->participant->id,
@@ -233,12 +234,13 @@ test('an accepted association grants no guardian portal access and termination p
         'sender_guardian_approved_at' => now(),
         'receiver_guardian_approved_at' => now(),
     ]);
-    $room = DB::table('chat_rooms')->insertGetId(['interest_id' => $interest, 'guardian_id' => $guardian, 'status' => 'unlocked']);
-    DB::table('messages')->insert(['room_id' => $room, 'sender_id' => $other->id, 'content' => 'Existing case message']);
+    $room = DB::table('chat_rooms')->insertGetId(['interest_id' => $interest, 'status' => 'unlocked']);
+    DB::table('messages')->insert(['room_id' => $room, 'sender_id' => $other->id, 'sender_role' => 'candidate', 'content' => 'Existing case message']);
     $tables = ['guardians', 'interests', 'chat_rooms', 'messages'];
     $caseRows = fn () => array_map(fn (string $table) => DB::table($table)->get()->all(), $tables);
     $before = $caseRows();
 
+    $this->withoutVite();
     $this->actingAs($this->pendamping)->get(route('guardian.portal'))
         ->assertInertia(fn (Assert $page) => $page->where('interests', []));
     $this->getJson(route('pendamping.association.assignments'))->assertDontSee('Existing case message');

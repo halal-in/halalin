@@ -17,40 +17,17 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Moderator panel: roles, default permission matrix, demo moderators and demo data
+ * Moderator panel: demo moderators and demo data
  * (participants, KYC, ta'aruf, reports, audit log). Idempotent: safe to run again.
  * See docs/database/2026-12-06-migration-panel-moderator.md.
  */
 class AdminPanelSeeder extends Seeder
 {
-    private const ROLES = [
-        'super_admin' => [
-            'label' => 'Super Admin / Lead Moderator', 'tier' => 'TIER 01 • OTORITAS MUTLAK', 'scope' => 'Semua (100%)',
-            'description' => 'Konfigurasi sistem mendalam, hapus akun permanen, kelola hak akses RBAC, audit log forensik, dan pemulihan krisis privasi.',
-            'permissions' => [], // always all permissions
-        ],
-        'ustaz' => [
-            'label' => "Ustaz / Pendamping Ta'aruf", 'tier' => "TIER 02 • MEDIATOR SYAR'I", 'scope' => 'Interaksi & Konseling',
-            'description' => "Pendampingan chat ta'aruf 3-arah, fasilitasi jadwal nadhor & temu wali, nasihat syariah, serta pemberian teguran pelanggaran adab.",
-            'permissions' => ['dashboard', 'chat_companion', 'nadhor'],
-        ],
-        'reviewer_kyc' => [
-            'label' => 'Tim Reviewer KYC & Dokumen', 'tier' => 'TIER 03 • VALIDASI IDENTITAS', 'scope' => 'Berkas Identitas',
-            'description' => "Verifikasi keaslian KTP, persetujuan foto profil syar'i, validasi nomor kontak wali nasab. Dibatasi tanpa akses isi chat privat.",
-            'permissions' => ['dashboard', 'kyc_view', 'kyc_decide'],
-        ],
-        'tim_aduan' => [
-            'label' => 'Tim Penanganan Aduan', 'tier' => 'TIER 03 • DISIPLIN & KEPATUHAN', 'scope' => 'Tiket & Sanksi',
-            'description' => 'Investigasi tiket laporan pelecehan, telaah bukti screenshoot, penerapan sanksi pembekuan sementara hingga suspensi akun permanen.',
-            'permissions' => ['dashboard', 'reports', 'sanctions'],
-        ],
-    ];
-
     private const MODERATORS = [
-        ['sari@zawjan.id', 'Sari Hidayah', 'super_admin', 'akhwat'],
-        ['ridwan@zawjan.id', 'Ust. Ridwan M.A.', 'ustaz', 'ikhwan'],
-        ['hasan@zawjan.id', 'Hasan Basri', 'reviewer_kyc', 'ikhwan'],
-        ['lina@zawjan.id', 'Lina Fauziah', 'tim_aduan', 'akhwat'],
+        ['sari@zawjan.id', 'Sari Hidayah', 'akhwat'],
+        ['ridwan@zawjan.id', 'Ust. Ridwan M.A.', 'ikhwan'],
+        ['hasan@zawjan.id', 'Hasan Basri', 'ikhwan'],
+        ['lina@zawjan.id', 'Lina Fauziah', 'akhwat'],
     ];
 
     /**
@@ -119,7 +96,6 @@ class AdminPanelSeeder extends Seeder
 
     public function run(): void
     {
-        $this->seedRoles();
         $moderators = $this->seedModerators();
         $userRole = Role::firstOrCreate(['name' => 'candidate']);
         $this->seedParticipants($userRole, $moderators['hasan@zawjan.id']);
@@ -128,34 +104,22 @@ class AdminPanelSeeder extends Seeder
         $this->seedAuditLog($moderators);
     }
 
-    private function seedRoles(): void
-    {
-        foreach (self::ROLES as $name => $profile) {
-            $role = Role::updateOrCreate(['name' => $name], [
-                'label' => $profile['label'],
-                'tier' => $profile['tier'],
-                'description' => $profile['description'],
-                'scope' => $profile['scope'],
-                'is_moderator' => true,
-            ]);
-
-            // Only fill an empty matrix: never overwrite changes made in the panel.
-            if ($role->permissions()->doesntExist()) {
-                foreach ($profile['permissions'] as $permission) {
-                    $role->permissions()->create(['permission' => $permission]);
-                }
-            }
-        }
-    }
-
     /** @return array<string, User> */
     private function seedModerators(): array
     {
         $result = [];
 
-        foreach (self::MODERATORS as [$email, $name, $role, $gender]) {
-            $result[$email] = User::updateOrCreate(['email' => $email], [
-                'role_id' => Role::where('name', $role)->value('id'),
+        $role = Role::updateOrCreate(['name' => 'moderator'], [
+            'label' => 'Moderator',
+            'tier' => 'MODERATOR',
+            'scope' => 'Seluruh modul panel',
+            'description' => 'Meninjau KYC dan laporan, menangani sanksi, serta memantau aktivitas panel.',
+            'is_moderator' => true,
+        ]);
+
+        foreach (self::MODERATORS as [$email, $name, $gender]) {
+            $result[$email] = User::firstOrCreate(['email' => $email], [
+                'role_id' => $role->id,
                 'name' => $name,
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
@@ -165,6 +129,10 @@ class AdminPanelSeeder extends Seeder
                 'location' => 'Bandung',
                 'gender' => User::PANEL_GENDER[$gender],
             ]);
+
+            if (! $result[$email]->isModerator()) {
+                throw new \RuntimeException("Cannot seed moderator over existing account: {$email}");
+            }
         }
 
         return $result;

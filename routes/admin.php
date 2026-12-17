@@ -27,7 +27,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('laporan/{report}/eskalasi', [ReportController::class, 'escalate'])->middleware('admin.can:reports')->name('reports.escalate');
         Route::post('laporan/{report}/tutup', [ReportController::class, 'close'])->middleware('admin.can:sanctions')->name('reports.close');
         Route::get('hak-akses', [AccessController::class, 'index'])->middleware('admin.can:rbac')->name('access');
-        Route::put('hak-akses/matriks', [AccessController::class, 'updateMatrix'])->middleware('admin.can:rbac')->name('access.matrix');
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     });
 });

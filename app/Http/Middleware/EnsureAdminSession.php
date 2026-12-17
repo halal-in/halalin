@@ -27,7 +27,7 @@ class EnsureAdminSession
             return redirect()->route('admin.login');
         }
 
-        $user->loadMissing('role.permissions');
+        $user->loadMissing('role');
 
         // Role changed or account sanctioned since sign-in: end the panel session.
         if (! $user->isModerator() || $user->isSanctioned()) {
@@ -44,7 +44,7 @@ class EnsureAdminSession
             'role' => $user->role->label ?? $user->role->name,
             'permissions' => $user->adminPermissions(),
             'badges' => [
-                'kyc' => KycVerification::where('status', 'pending')->count(),
+                'kyc' => KycVerification::forPanel()->where('status', 'pending')->count(),
                 'reports' => UserReport::whereIn('status', UserReport::OPEN_STATUSES)->count(),
             ],
         ]);

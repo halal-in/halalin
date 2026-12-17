@@ -2,7 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\Guardian;
+use App\Actions\Taaruf\CaseAssignments;
+use App\Domain\Directory\ParticipantDirectoryEligibility;
 use App\Models\Interest;
 use App\Models\User;
 
@@ -28,13 +29,15 @@ class InterestPolicy
     public function approveStage4(User $user, Interest $interest): bool
     {
         return ($user->id === $interest->sender_id || $user->id === $interest->receiver_id)
+            && CaseAssignments::current($interest)
             && $interest->current_stage === 4
             && $interest->status === 'LANJUT';
     }
 
     public function pause(User $user, Interest $interest): bool
     {
-        if ($interest->status === Interest::STATUS_BERHENTI) {
+        if ($interest->status === Interest::STATUS_BERHENTI || ! CaseAssignments::current($interest)
+            || (CaseAssignments::bound($interest) && $interest->current_stage < 2)) {
             return false;
         }
 
@@ -86,9 +89,7 @@ class InterestPolicy
 
     public function create(User $user): bool
     {
-        return $user->role?->name === 'candidate'
-            && $user->is_verified
-            && ! $user->is_blocked;
+        return app(ParticipantDirectoryEligibility::class)->canView($user);
     }
 
     public function viewAsCandidate(User $user, Interest $interest): bool
@@ -112,6 +113,6 @@ class InterestPolicy
 
     private function isGuardianOfInterest(User $user, Interest $interest): bool
     {
-        return Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
+        return CaseAssignments::wards($interest, $user)->isNotEmpty();
     }
 }

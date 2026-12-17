@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Cv;
 
+use App\Actions\Cv\CvPublicationLifecycle;
 use App\Actions\Cv\CvVisibilityPreferences;
 use App\Domain\Cv\CvPublicationConflict;
+use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,6 +42,38 @@ class CvVisibilityController extends Controller
                 'errors' => ['visibility_conflict' => [$exception->getMessage()]],
             ], 409);
         }
+    }
+
+    public function publication(Request $request, CvVisibilityPreferences $visibility): JsonResponse
+    {
+        abort_unless(TestCvPublicationAuthority::enabled(), 404);
+        $owner = $request->user();
+        abort_unless($request->header('X-CV-Editor-Owner') === (string) $owner->id, 403);
+        $this->rejectQuery($request);
+
+        $data = Validator::make(['payload' => $request->json()->all()], [
+            'payload' => ['required', 'array:action,state_token,lock_version,profile'],
+            'payload.action' => ['required', 'in:publish,withdraw'],
+            'payload.state_token' => ['present', 'required_if:payload.action,withdraw', 'nullable', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
+            'payload.lock_version' => ['required_if:payload.action,publish', 'integer', 'min:1'],
+            'payload.profile' => ['required_if:payload.action,publish', 'array:displayName,city'],
+            'payload.profile.displayName' => ['required_if:payload.action,publish', 'string'],
+            'payload.profile.city' => ['required_if:payload.action,publish', 'string'],
+        ])->validate()['payload'];
+
+        // A global authority binding would also enable the unfinished directory.
+        $lifecycle = new CvPublicationLifecycle(new TestCvPublicationAuthority($data['profile'] ?? []));
+        try {
+            if ($data['action'] === 'publish') {
+                $lifecycle->publish($owner, $data['lock_version'], $data['state_token']);
+            } else {
+                $lifecycle->withdraw($owner, $data['state_token']);
+            }
+        } catch (CvPublicationConflict) {
+            return response()->json(['message' => 'Profil, draf, atau publikasi telah berubah.'], 409);
+        }
+
+        return response()->json($visibility->read($owner));
     }
 
     private function ensureEditorOwner(Request $request): void

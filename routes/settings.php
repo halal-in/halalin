@@ -18,6 +18,10 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('settings/profile/test-identity', [ProfileController::class, 'submitTestIdentity'])
+        ->middleware(EnsureAccountContext::class)
+        ->name('profile.test-identity');
+
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])
         ->middleware(EnsureAccountContext::class)
         ->name('profile.destroy');

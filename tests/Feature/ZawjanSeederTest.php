@@ -1,0 +1,66 @@
+<?php
+
+use App\Models\ChatRoom;
+use App\Models\Guardian;
+use App\Models\User;
+use Database\Seeders\AdminPanelSeeder;
+use Database\Seeders\ZawjanSeeder;
+use Inertia\Testing\AssertableInertia as Assert;
+
+test('seeded conversations preserve their participants, history and stage permissions', function () {
+    $this->withoutVite();
+    $this->seed();
+
+    $accounts = User::where('email', 'like', '%@halalin.test')->get()->keyBy('email');
+    $account = fn (string $key) => $accounts[$key.'@halalin.test'];
+    expect($accounts)->toHaveCount(8);
+
+    foreach ([
+        [2, 'zayd', 'khadijah', ['wali.zayd', 'wali.khadijah', 'wali.zayd']],
+        [3, 'umar', 'fathimah', ['wali.umar', 'umar', 'fathimah', 'umar', 'fathimah']],
+    ] as [$stage, $sender, $receiver, $authors]) {
+        $room = ChatRoom::whereHas('interest', fn ($query) => $query
+            ->where('sender_id', $account($sender)->id)
+            ->where('receiver_id', $account($receiver)->id))->sole();
+
+        expect($room->status)->toBe('unlocked')
+            ->and($room->interest->current_stage)->toBe($stage);
+
+        $messages = $room->messages()->oldest()->get();
+        expect($messages)->toHaveCount(count($authors));
+        foreach ($authors as $i => $author) {
+            expect($messages[$i]->sender_id)->toBe($account($author)->id)
+                ->and($messages[$i]->sender_role)->toBe($account($author)->role->name);
+        }
+
+        foreach ([$sender, $receiver] as $key) {
+            $candidate = $account($key);
+            $guardian = $account('wali.'.$key);
+            expect(Guardian::wardIdsFor($guardian->id)->all())->toBe([$candidate->id])
+                ->and($candidate->can('view', $room))->toBeTrue()
+                ->and($guardian->can('view', $room))->toBeTrue()
+                ->and($candidate->can('sendMessage', $room))->toBe($stage === 3)
+                ->and($guardian->can('sendMessage', $room))->toBe($stage === 2);
+        }
+
+        $outsider = $account($stage === 2 ? 'umar' : 'wali.zayd');
+        expect($outsider->can('view', $room))->toBeFalse()
+            ->and($outsider->can('sendMessage', $room))->toBeFalse();
+
+        $writer = $account($stage === 2 ? 'wali.'.$sender : $sender);
+        $this->actingAs($writer)->get(route('chat', $room))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('chat/page')
+                ->where('room.canSendMessage', true)->has('initialMessages', count($authors)));
+    }
+});
+
+test('scenario links survive existing account, interest and room IDs', function () {
+    $this->seed(AdminPanelSeeder::class);
+    $this->seed(ZawjanSeeder::class);
+
+    $umar = User::where('email', 'umar@halalin.test')->sole();
+    $room = ChatRoom::whereHas('interest', fn ($query) => $query->where('sender_id', $umar->id))->sole();
+
+    expect($room->messages()->count())->toBe(5)
+        ->and($room->messages()->where('sender_id', $umar->id)->count())->toBe(2);
+});

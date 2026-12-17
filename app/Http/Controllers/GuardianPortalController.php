@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Taaruf\ActivateTaaruf;
+use App\Actions\Taaruf\CaseAssignments;
 use App\Events\MessageSent;
 use App\Http\Requests\Guardian\AdvanceStageRequest;
 use App\Http\Requests\Guardian\ApproveInterestRequest;
@@ -10,7 +11,6 @@ use App\Http\Requests\Guardian\PauseInterestRequest;
 use App\Http\Requests\Guardian\StoreGuidanceRequest;
 use App\Http\Requests\Guardian\TerminateInterestRequest;
 use App\Models\ChatRoom;
-use App\Models\Guardian;
 use App\Models\Interest;
 use App\Models\Message;
 use Illuminate\Http\RedirectResponse;
@@ -26,27 +26,23 @@ class GuardianPortalController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $wardIds = Guardian::wardIdsFor($user->id);
+        $cases = Interest::forGuardian($user)->latest()->get();
+        $sides = $cases->mapWithKeys(fn (Interest $case) => [
+            $case->id => CaseAssignments::wards($case, $user)->first(),
+        ])->filter();
 
-        $interestsQuery = $wardIds->isNotEmpty()
-            ? Interest::with([
-                'sender',
-                'receiver',
-                'chatRoom.messages' => fn ($query) => $query
-                    ->with('sender:id,name')
-                    ->latest('id')
-                    ->limit(self::MAX_MESSAGES_PER_ROOM),
-            ])
-                ->where(function ($query) use ($wardIds) {
-                    $query->whereIn('sender_id', $wardIds)
-                        ->orWhereIn('receiver_id', $wardIds);
-                })
-                ->latest()
-                ->get()
-            : collect();
+        $cases = $cases->whereIn('id', $sides->keys());
+        $cases->load([
+            'sender',
+            'receiver',
+            'chatRoom.messages' => fn ($query) => $query
+                ->with('sender:id,name')
+                ->latest('id')
+                ->limit(self::MAX_MESSAGES_PER_ROOM),
+        ]);
 
-        $interests = $interestsQuery->map(function (Interest $item) use ($wardIds) {
-            $isSenderSide = $wardIds->contains($item->sender_id);
+        $interests = $cases->map(function (Interest $item) use ($sides) {
+            $isSenderSide = $sides[$item->id] === $item->sender_id;
             $ward = $isSenderSide ? $item->sender : $item->receiver;
             $counterpart = $isSenderSide ? $item->receiver : $item->sender;
             $stage = (int) $item->current_stage;
@@ -159,12 +155,14 @@ class GuardianPortalController extends Controller
         $interest->markExpiredIfNeeded();
 
         $user = $request->user();
-        $wardIds = Guardian::wardIdsFor($user->id);
 
-        $outcome = DB::transaction(function () use ($interest, $wardIds): array {
+        $outcome = DB::transaction(function () use ($interest, $user): array {
             $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
+            abort_unless($locked, 404);
+            $wardIds = CaseAssignments::wards($locked, $user);
+            abort_if($wardIds->isEmpty(), 403);
 
-            if ($locked === null || $locked->status === Interest::STATUS_BERHENTI) {
+            if ($locked->status === Interest::STATUS_BERHENTI) {
                 return ['type' => 'error', 'message' => 'Sesi ta’aruf sudah berakhir dan tidak dapat disetujui.', 'activate' => false];
             }
 
@@ -232,10 +230,11 @@ class GuardianPortalController extends Controller
 
     public function pause(PauseInterestRequest $request, Interest $interest): RedirectResponse
     {
-        $outcome = DB::transaction(function () use ($interest): array {
+        $outcome = DB::transaction(function () use ($interest, $request): array {
             $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
+            abort_unless($locked && $request->user()->can('pause', $locked), 403);
 
-            if ($locked === null || $locked->status === Interest::STATUS_BERHENTI) {
+            if ($locked->status === Interest::STATUS_BERHENTI) {
                 return ['type' => 'error', 'message' => 'Sesi ta’aruf sudah berakhir.'];
             }
 
@@ -263,16 +262,21 @@ class GuardianPortalController extends Controller
     {
         $validated = $request->validated();
 
-        $message = Message::create([
-            'room_id' => $chatRoom->id,
-            'sender_id' => $request->user()->id,
-            'sender_role' => 'guardian',
-            'content' => $validated['body'],
-            'is_encrypted' => (bool) ($validated['is_encrypted'] ?? false),
-            'iv' => $validated['iv'] ?? null,
-            'key_version' => (int) ($validated['key_version'] ?? 1),
-            'ciphertext_sha256' => $validated['ciphertext_sha256'] ?? null,
-        ]);
+        $message = DB::transaction(function () use ($chatRoom, $request, $validated) {
+            $case = Interest::lockForUpdate()->findOrFail($chatRoom->interest_id);
+            abort_unless($request->user()->can('sendGuidance', $case) && $chatRoom->refresh()->status === 'unlocked', 403);
+
+            return Message::create([
+                'room_id' => $chatRoom->id,
+                'sender_id' => $request->user()->id,
+                'sender_role' => 'guardian',
+                'content' => $validated['body'],
+                'is_encrypted' => (bool) ($validated['is_encrypted'] ?? false),
+                'iv' => $validated['iv'] ?? null,
+                'key_version' => (int) ($validated['key_version'] ?? 1),
+                'ciphertext_sha256' => $validated['ciphertext_sha256'] ?? null,
+            ]);
+        });
 
         broadcast(new MessageSent($message))->toOthers();
 
@@ -286,8 +290,9 @@ class GuardianPortalController extends Controller
 
         $terminated = DB::transaction(function () use ($interest, $user, $reason): bool {
             $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
+            abort_unless($locked && $user->can('terminate', $locked), 403);
 
-            if ($locked === null || $locked->status === Interest::STATUS_BERHENTI) {
+            if ($locked->status === Interest::STATUS_BERHENTI) {
                 return false;
             }
 
@@ -318,13 +323,15 @@ class GuardianPortalController extends Controller
     public function advanceStage(AdvanceStageRequest $request, Interest $interest): RedirectResponse
     {
         $user = $request->user();
-        $wardIds = Guardian::wardIdsFor($user->id);
 
         /** @var array{type: string, message: string, broadcastMessage: Message|null} $outcome */
-        $outcome = DB::transaction(function () use ($interest, $user, $wardIds): array {
+        $outcome = DB::transaction(function () use ($interest, $user): array {
             $locked = Interest::query()->whereKey($interest->getKey())->lockForUpdate()->first();
+            abort_unless($locked, 404);
+            $wardIds = CaseAssignments::wards($locked, $user);
+            abort_if($wardIds->isEmpty(), 403);
 
-            if ($locked === null || $locked->status !== Interest::STATUS_LANJUT) {
+            if ($locked->status !== Interest::STATUS_LANJUT) {
                 return [
                     'type' => 'error',
                     'message' => 'Tahap hanya dapat dinaikkan saat status ta’aruf aktif (LANJUT).',

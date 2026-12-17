@@ -4,6 +4,7 @@ namespace App\Actions\Cv;
 
 use App\Domain\Cv\CvAudience;
 use App\Domain\Cv\CvPublicationContentValidator;
+use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
 use App\Models\CvPublication;
 use App\Models\User;
@@ -91,7 +92,9 @@ final class CvVisibilityPreferences
     /** @return AudienceMap */
     private function maximums(): array
     {
-        $maximums = Config::get('taaruf_cv_visibility.maximum_visibility');
+        $maximums = TestCvPublicationAuthority::enabled()
+            ? TestCvPublicationAuthority::maximums()
+            : Config::get('taaruf_cv_visibility.maximum_visibility');
         abort_unless(is_array($maximums), 503, 'The CV visibility limits are unavailable.');
 
         try {
@@ -130,6 +133,7 @@ final class CvVisibilityPreferences
         }
 
         return [
+            'test_publication' => TestCvPublicationAuthority::enabled(),
             'state_token' => $publication?->stateToken(),
             'publication_version' => $publication->publication_version ?? 0,
             'status' => match (true) {

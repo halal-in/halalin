@@ -158,7 +158,8 @@ export type KycApplicant = {
     code: string;
     name: string;
     nik: string;
-    gender: Gender;
+    synthetic: boolean;
+    gender: Gender | null;
     age: number;
     city: string;
     submitted: string;

@@ -5,6 +5,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
@@ -20,7 +21,8 @@ test('the moderator panel migrations add the new columns', function () {
 });
 
 test('the moderator panel migrations roll back cleanly', function () {
-    Artisan::call('migrate:rollback', ['--step' => 7]);
+    $steps = DB::table('migrations')->where('migration', '>=', '2026_12_06_000001_add_moderation_columns_to_users_table')->count();
+    Artisan::call('migrate:rollback', ['--step' => $steps]);
 
     expect(Schema::hasColumn('users', 'suspended_until'))->toBeFalse()
         ->and(Schema::hasColumn('kyc_verifications', 'status'))->toBeFalse()
@@ -54,19 +56,23 @@ test('only blocked or currently suspended accounts count as sanctioned', functio
         ->and(participant(['suspended_until' => now()->subDay()])->isSanctioned())->toBeFalse();
 });
 
-test('moderator permissions come from role_permissions and super admin has all', function () {
-    $reviewer = Role::create(['name' => 'reviewer_kyc', 'is_moderator' => true]);
-    $reviewer->permissions()->create(['permission' => 'kyc_view']);
-    $super = Role::create(['name' => 'super_admin', 'is_moderator' => true]);
+test('legacy staff flags and grants cannot authorize panel access', function () {
+    $legacy = Role::create(['name' => 'super_admin', 'is_moderator' => true]);
+    $legacy->permissions()->create(['permission' => 'dashboard']);
+    $user = User::factory()->create(['role_id' => $legacy->id]);
 
-    $r = participant(['role_id' => $reviewer->id]);
-    $s = participant(['role_id' => $super->id]);
+    expect($user->isModerator())->toBeFalse()
+        ->and($user->hasAdminPermission('dashboard'))->toBeFalse()
+        ->and($user->adminPermissions())->toBe([]);
 
-    expect($r->isModerator())->toBeTrue()
-        ->and($r->hasAdminPermission('kyc_view'))->toBeTrue()
-        ->and($r->hasAdminPermission('reports'))->toBeFalse()
-        ->and($s->hasAdminPermission('rbac'))->toBeTrue()
-        ->and(participant()->isModerator())->toBeFalse();
+    $this->actingAs($user, 'admin')->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
+});
+
+test('moderators hold only configured panel permissions', function () {
+    $moderator = User::factory()->moderator()->create();
+
+    expect($moderator->adminPermissions())->toBe(array_keys(config('admin.permissions')))
+        ->and($moderator->hasAdminPermission('unknown'))->toBeFalse();
 });
 
 test('audit logs record the actor, action and subject', function () {

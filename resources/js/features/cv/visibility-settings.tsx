@@ -12,7 +12,8 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { audienceLabels, readVisibility, saveVisibility } from './visibility';
+import type { DraftPayload } from './draft';
+import { audienceLabels, changePublication, readVisibility, saveVisibility } from './visibility';
 import type {
     Audience,
     Preferences,
@@ -42,25 +43,17 @@ const recoveryMessages = {
         'Pilihan yang diizinkan mungkin telah berubah. Periksa pengaturan terbaru.',
 };
 
-export function VisibilitySettings({
-    owner,
-    disabled,
-}: {
+type VisibilityProps = {
     owner: number;
     disabled?: boolean;
-}) {
-    return (
-        <OwnerVisibilityDialog key={owner} owner={owner} disabled={disabled} />
-    );
+    draft?: DraftPayload;
+};
+
+export function VisibilitySettings(props: VisibilityProps) {
+    return <OwnerVisibilityDialog key={props.owner} {...props} />;
 }
 
-function OwnerVisibilityDialog({
-    owner,
-    disabled,
-}: {
-    owner: number;
-    disabled?: boolean;
-}) {
+function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
     const [open, setOpen] = useState(false);
     const [view, setView] = useState<VisibilityView>();
     const [edits, setEdits] = useState<Preferences>({});
@@ -238,8 +231,8 @@ function OwnerVisibilityDialog({
         setAttempt((current) => current + 1);
     }
 
-    async function save() {
-        if (!view || !dirty || busy.current || recovery || checking || problem)
+    async function save(action?: 'publish' | 'withdraw') {
+        if (!view || (action ? dirty : !dirty) || busy.current || recovery || checking || problem)
             return;
         busy.current = true;
         setSaving(true);
@@ -247,10 +240,22 @@ function OwnerVisibilityDialog({
         setSaved(false);
         setFieldErrors([]);
         try {
-            const response = await saveVisibility(owner, view, edits);
+            const response = action
+                ? await changePublication(owner, view, action, draft)
+                : await saveVisibility(owner, view, edits);
             if (response.status === 200) {
                 useView(await response.json());
-                setSaved(true);
+                if (action) {
+                    setNotice(action === 'publish' ? 'CV uji diterbitkan.' : 'Publikasi CV ditarik.');
+                } else {
+                    setSaved(true);
+                }
+            } else if (action && response.status === 422) {
+                setNotice('Lengkapi profil dan semua jawaban wajib, lalu simpan draf.');
+            } else if (action && response.status === 403) {
+                setNotice('Periksa akun dan persetujuan identitas uji di pengaturan profil.');
+            } else if (action && response.status === 409) {
+                setNotice('Profil, draf, atau preferensi berubah. Muat ulang halaman dan tinjau kembali.');
             } else if (response.status === 422) {
                 const body: { errors?: Record<string, string[]> } =
                     await response.json();
@@ -353,6 +358,33 @@ function OwnerVisibilityDialog({
                         {view && ready && (
                             <div className="space-y-4">
                                 <VisibilitySummary view={view} />
+                                {view.test_publication && !recovery && (
+                                    <div className="space-y-2 text-sm">
+                                        <p>
+                                            Publikasi uji memakai draf tersimpan. Nama dan kota masuk katalog uji.
+                                            Pendidikan dan pekerjaan mengikuti preferensi di bawah.
+                                            Informasi lainnya hanya untuk Anda.
+                                        </p>
+                                        {dirty ? (
+                                            <p>Simpan preferensi terlebih dahulu.</p>
+                                        ) : (
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {draft?.draft.lock_version && !view.restriction_only ? (
+                                                    <Button disabled={saving} onClick={() => void save('publish')}>
+                                                        {view.status === 'published' ? 'Terbitkan ulang CV uji' : 'Terbitkan CV uji'}
+                                                    </Button>
+                                                ) : !view.restriction_only && (
+                                                    <p>Buka editor dan simpan draf untuk menerbitkan CV.</p>
+                                                )}
+                                                {view.status === 'published' && (
+                                                    <Button variant="outline" disabled={saving} onClick={() => void save('withdraw')}>
+                                                        Tarik publikasi
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                                 {notice && (
                                     <div
                                         role={

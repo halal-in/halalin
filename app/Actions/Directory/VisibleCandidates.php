@@ -21,7 +21,7 @@ final class VisibleCandidates
 {
     private const PAGE_SIZE = 24;
 
-    private const COLUMNS = ['id', 'user_id', 'published_at', 'snapshot', 'visibility_restrictions'];
+    private const COLUMNS = ['id', 'user_id', 'published_at', 'publication_version', 'snapshot', 'visibility_restrictions'];
 
     public function __construct(
         private readonly CandidateDirectoryPolicy $policy,
@@ -30,7 +30,7 @@ final class VisibleCandidates
 
     /**
      * @param  Boundary|null  $after
-     * @return Locked|array{state: 'unavailable'}|array{state: 'available', candidates: list<CandidateCard>, next: Boundary|null}
+     * @return Locked|array{state: 'unavailable'|'setup'}|array{state: 'available', candidates: list<CandidateCard>, next: Boundary|null}
      */
     public function execute(User $viewer, string $keyword = '', string $education = '', ?array $after = null): array
     {
@@ -40,8 +40,8 @@ final class VisibleCandidates
 
         $scope = $this->policy->discoverablePublications($viewer);
 
-        if ($scope === null) {
-            return ['state' => 'unavailable'];
+        if (! isset($scope['query'])) {
+            return $scope ?? ['state' => 'unavailable'];
         }
 
         // A small fixture still exercises the same pagination path.
@@ -84,7 +84,7 @@ final class VisibleCandidates
         return ['state' => 'available', 'candidates' => $candidates, 'next' => null];
     }
 
-    /** @return Locked|array{state: 'visible', candidate: CandidateCard}|null */
+    /** @return Locked|array{state: 'visible', candidate: CandidateCard, ownerId: int, version: int}|null */
     public function show(User $viewer, string $publicationId): ?array
     {
         if ($locked = $this->locked($viewer)) {
@@ -92,16 +92,20 @@ final class VisibleCandidates
         }
 
         $scope = $this->policy->discoverablePublications($viewer);
-        $publication = $scope === null ? null : $scope['query']->whereKey($publicationId)->first(self::COLUMNS);
-        if ($scope === null || $publication === null) {
+        if (! isset($scope['query'])) {
+            return null;
+        }
+
+        $publication = $scope['query']->whereKey($publicationId)->first(self::COLUMNS);
+        if ($publication === null) {
             return null;
         }
 
         // The owner is resolved from the authorized publication, not the URL.
-        // Keep user_id server-side; pengajuan confirmation is not live yet.
+        // Only the projected card is sent to the browser.
         $candidate = $this->presenter->execute($publication, $scope['maximums'], $scope['eligibility']->catalogIdentity($viewer, $publication), detail: true);
 
-        return $candidate === null ? null : ['state' => 'visible', 'candidate' => $candidate];
+        return $candidate === null ? null : ['state' => 'visible', 'candidate' => $candidate, 'ownerId' => $publication->user_id, 'version' => $publication->publication_version];
     }
 
     /** @return Locked|null */

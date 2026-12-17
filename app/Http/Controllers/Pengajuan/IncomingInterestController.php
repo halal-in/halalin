@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pengajuan;
 
 use App\Actions\Taaruf\ActivateTaaruf;
+use App\Actions\Taaruf\CaseAssignments;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pengajuan\DeclineInterestRequest;
 use App\Models\Interest;
@@ -58,6 +59,7 @@ class IncomingInterestController extends Controller
                 $reject('Pengajuan ini tidak dapat diproses.');
             }
 
+            CaseAssignments::bindForAcceptance($locked, $parties[$locked->sender_id], $parties[$locked->receiver_id]);
             $locked->update(['receiver_approved_at' => now()]);
         });
 

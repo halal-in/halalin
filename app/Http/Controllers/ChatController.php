@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Taaruf\CaseAssignments;
 use App\Events\MessageSent;
 use App\Models\ChatRoom;
 use App\Models\Guardian;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -17,12 +19,10 @@ class ChatController extends Controller
         $wardIds = Guardian::wardIdsFor($user->id);
 
         if (! $room) {
-            $participantIds = $wardIds->concat([$user->id])->unique()->values();
-
-            $room = ChatRoom::whereHas('interest', function ($query) use ($participantIds) {
-                $query->whereIn('sender_id', $participantIds)
-                    ->orWhereIn('receiver_id', $participantIds);
-            })->latest()->first();
+            $room = ChatRoom::whereHas('interest', fn ($query) => $query
+                ->where('sender_id', $user->id)->orWhere('receiver_id', $user->id)
+                ->orWhere(fn ($cases) => $cases->forGuardian($user)))
+                ->latest()->first();
 
             if (! $room) {
                 return Inertia::render('chat/page', [
@@ -52,8 +52,10 @@ class ChatController extends Controller
         $partnerId = $partnerUser->id;
 
         // Ambil nama kedua wali untuk sidebar
-        $waliNames = Guardian::guardianNamesForWards([$interest->sender_id, $interest->receiver_id])
-            ->join(' & ') ?: 'Belum terhubung';
+        $names = CaseAssignments::bound($interest)
+            ? CaseAssignments::pair($interest)->pluck('pendamping.name')
+            : Guardian::guardianNamesForWards([$interest->sender_id, $interest->receiver_id]);
+        $waliNames = $names->join(' & ') ?: 'Belum terhubung';
 
         $messages = $room->messages->map(fn ($msg) => [
             'id' => $msg->id,
@@ -85,8 +87,6 @@ class ChatController extends Controller
 
     public function storeMessage(Request $request, ChatRoom $room)
     {
-        Gate::authorize('sendMessage', $room);
-
         $validated = $request->validate([
             'content' => ['required', 'string', 'max:8000'],
             'is_encrypted' => ['nullable', 'boolean'],
@@ -95,19 +95,22 @@ class ChatController extends Controller
             'ciphertext_sha256' => ['nullable', 'string', 'size:64'],
         ]);
 
-        $user = $request->user();
-        $interest = $room->interest;
-        $isGuardian = Guardian::isGuardianOfAny($user->id, [$interest->sender_id, $interest->receiver_id]);
+        $message = DB::transaction(function () use ($room, $request, $validated) {
+            $interest = $room->interest()->lockForUpdate()->firstOrFail();
+            $room->refresh()->setRelation('interest', $interest);
+            Gate::authorize('sendMessage', $room);
+            $user = $request->user();
 
-        $message = $room->messages()->create([
-            'sender_id' => $user->id,
-            'sender_role' => $isGuardian ? 'guardian' : 'candidate',
-            'content' => $validated['content'],
-            'is_encrypted' => (bool) ($validated['is_encrypted'] ?? false),
-            'iv' => $validated['iv'] ?? null,
-            'key_version' => (int) ($validated['key_version'] ?? 1),
-            'ciphertext_sha256' => $validated['ciphertext_sha256'] ?? null,
-        ]);
+            return $room->messages()->create([
+                'sender_id' => $user->id,
+                'sender_role' => CaseAssignments::wards($interest, $user)->isNotEmpty() ? 'guardian' : 'candidate',
+                'content' => $validated['content'],
+                'is_encrypted' => (bool) ($validated['is_encrypted'] ?? false),
+                'iv' => $validated['iv'] ?? null,
+                'key_version' => (int) ($validated['key_version'] ?? 1),
+                'ciphertext_sha256' => $validated['ciphertext_sha256'] ?? null,
+            ]);
+        });
 
         broadcast(new MessageSent($message))->toOthers();
 

@@ -456,6 +456,7 @@ function Editor({
                             )}
                             <VisibilitySettings
                                 owner={owner}
+                                draft={dirty || recovery || latest ? undefined : loaded}
                                 disabled={Boolean(pending)}
                             />
                         </div>

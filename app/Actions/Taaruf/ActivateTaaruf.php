@@ -32,6 +32,7 @@ class ActivateTaaruf
             if ($locked === null
                 || $locked->status !== Interest::STATUS_JEDA
                 || $locked->current_stage !== 1
+                || ! CaseAssignments::current($locked)
                 || ! $locked->isFourPartyApproved()) {
                 return false;
             }

@@ -8,25 +8,8 @@ uses(RefreshDatabase::class);
 
 beforeEach(fn () => $this->withoutVite());
 
-test('a moderator only opens the pages their role is granted', function () {
-    actingAsModerator('reviewer_kyc', ['dashboard', 'kyc_view', 'kyc_decide']);
-
-    $this->get(route('admin.dashboard'))->assertOk();
-    $this->get(route('admin.users'))->assertOk();
-    $this->get(route('admin.kyc'))->assertOk();
-    $this->get(route('admin.reports'))->assertForbidden();
-    $this->get(route('admin.access'))->assertForbidden();
-});
-
-test('a role without the dashboard permission cannot open the dashboard', function () {
-    actingAsModerator('tim_aduan', ['reports']);
-
-    $this->get(route('admin.dashboard'))->assertForbidden();
-    $this->get(route('admin.reports'))->assertOk();
-});
-
-test('super admin opens every page without matrix rows', function () {
-    actingAsModerator('super_admin', []);
+test('every moderator can open all panel pages without matrix rows', function () {
+    actingAsModerator();
 
     foreach (['admin.dashboard', 'admin.users', 'admin.kyc', 'admin.reports', 'admin.access'] as $route) {
         $this->get(route($route))->assertOk();

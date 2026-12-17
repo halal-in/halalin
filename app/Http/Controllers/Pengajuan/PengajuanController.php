@@ -31,7 +31,7 @@ class PengajuanController extends Controller
             'incoming' => $incoming->execute($user),
             'sent' => $sent->execute($user),
             'hasActiveProcess' => Interest::userHasActiveProcess($user->id),
-            'hasGuardian' => $user->guardian()->exists(),
+            'hasGuardian' => $user->guardian()->exists() || $user->pendampingAssociation()->exists(),
         ]);
     }
 

@@ -69,7 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:candidate')->prefix('pengajuan')->name('pengajuan.')->group(function () {
         Route::get('/', [PengajuanController::class, 'index'])->name('index');
-        Route::get('/konfirmasi/{user}', [SentInterestController::class, 'create'])->whereNumber('user')->name('create');
+        Route::get('/konfirmasi/{publication}', [SentInterestController::class, 'create'])->whereNumber('publication')->name('create');
         Route::get('/{interest}', [PengajuanController::class, 'show'])->whereNumber('interest')->name('show');
         Route::post('/', [SentInterestController::class, 'store'])->name('store');
         Route::post('/{interest}/accept', [IncomingInterestController::class, 'accept'])->whereNumber('interest')->name('accept');
