@@ -1,6 +1,8 @@
 <?php
 
+use App\Actions\Directory\VisibleCandidates;
 use App\Models\ChatRoom;
+use App\Models\CvPublication;
 use App\Models\Guardian;
 use App\Models\Role;
 use App\Models\User;
@@ -20,13 +22,33 @@ test('team directory fixtures use the three shared roles and a moderator reviewe
     expect(Role::orderBy('name')->pluck('name')->all())->toBe(['candidate', 'guardian', 'moderator']);
     $this->assertDatabaseCount('cv_publications', 3);
 
-    foreach (['ahmad@example.com', 'fatimah@example.com', 'umar@example.com'] as $email) {
+    $directory = app(VisibleCandidates::class);
+    foreach ([
+        'ahmad@example.com' => ['Fatimah Zahra'],
+        'fatimah@example.com' => ['Ahmad Fauzi', 'Umar Faruq'],
+        'umar@example.com' => ['Fatimah Zahra'],
+    ] as $email => $expectedNames) {
         $candidate = User::where('email', $email)->sole();
         $review = $candidate->kycVerifications()->sole();
 
         expect($candidate->accountRole())->toBe('candidate')
             ->and($review->status)->toBe('approved')
             ->and($review->reviewer->isModerator())->toBeTrue();
+
+        $draft = $candidate->cvDraft()->sole();
+        $publication = CvPublication::whereBelongsTo($candidate, 'user')->sole();
+        expect($publication->snapshot['answers'])->toEqual($draft->answers)
+            ->and($publication->snapshot['authorized_visibility']['maritalStatus'])->toBe('owner_only');
+
+        $page = $directory->execute($candidate, education: 'Sarjana');
+        expect($page['state'])->toBe('available')
+            ->and(array_column($page['candidates'], 'displayName'))->toEqualCanonicalizing($expectedNames);
+        foreach ($page['candidates'] as $card) {
+            $detail = $directory->show($candidate, (string) $card['id']);
+            expect(array_keys($card))->toEqualCanonicalizing(['id', 'displayName', 'city', 'education', 'occupation'])
+                ->and($detail['state'])->toBe('visible')
+                ->and($detail['candidate'])->toBe($card);
+        }
     }
 });
 

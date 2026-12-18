@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Domain\Cv\CvPublicationContentValidator;
+use App\Actions\Cv\CvPublicationLifecycle;
+use App\Domain\Cv\TestCvPublicationAuthority;
 use App\Domain\Directory\ParticipantDirectoryEligibility;
-use App\Models\CvPublication;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -18,15 +18,18 @@ class DirectoryCandidateSeeder extends Seeder
             return;
         }
 
+        DB::transaction(fn () => $this->seedCandidates());
+    }
+
+    private function seedCandidates(): void
+    {
         $reviewer = User::where('email', 'hasan@zawjan.id')->sole();
         $candidateRole = Role::where('name', 'candidate')->sole();
 
-        // Buat akun peserta yang sudah terverifikasi KYC dan siap tampil di direktori.
-        $maritalStatus = CvPublicationContentValidator::fields()['maritalStatus']['options'][0];
         $candidates = [
-            ['name' => 'Ahmad Fauzi', 'email' => 'ahmad@example.com', 'location' => 'Jakarta', 'gender' => 'male'],
-            ['name' => 'Fatimah Zahra', 'email' => 'fatimah@example.com', 'location' => 'Bandung', 'gender' => 'female'],
-            ['name' => 'Umar Faruq', 'email' => 'umar@example.com', 'location' => 'Surabaya', 'gender' => 'male'],
+            ['name' => 'Ahmad Fauzi', 'email' => 'ahmad@example.com', 'location' => 'Jakarta', 'occupation' => 'Arsitek', 'gender' => 'male'],
+            ['name' => 'Fatimah Zahra', 'email' => 'fatimah@example.com', 'location' => 'Bandung', 'occupation' => 'Guru', 'gender' => 'female'],
+            ['name' => 'Umar Faruq', 'email' => 'umar@example.com', 'location' => 'Surabaya', 'occupation' => 'Apoteker', 'gender' => 'male'],
         ];
 
         foreach ($candidates as $index => $data) {
@@ -43,40 +46,34 @@ class DirectoryCandidateSeeder extends Seeder
                 'is_blocked' => false,
             ]);
 
-            DB::table('kyc_verifications')->insert([
-                'user_id' => $user->id,
-                'NIK' => '320101010101000'.($index + 1),
-                'ktp_url' => 'kyc/ktp-dummy.jpg',
-                'selfie_photo_url' => 'kyc/selfie-dummy.jpg',
+            $user->kycVerifications()->create([
+                'NIK' => 'TEST'.bin2hex(random_bytes(6)),
+                'ktp_url' => 'synthetic',
+                'selfie_photo_url' => 'synthetic',
                 'status' => 'approved',
                 'reviewed_by' => $reviewer->id,
-                'reviewed_at' => now()->subMinute(),
+                'reviewed_at' => now(),
                 'test_gender' => $data['gender'],
-                'created_at' => now(),
-                'updated_at' => now(),
             ]);
 
-            CvPublication::create([
-                'user_id' => $user->id,
-                'publication_version' => 1,
-                'published_at' => now(),
-                'snapshot' => [
-                    'profile' => [
-                        'displayName' => $user->name,
-                        'city' => $user->location,
-                    ],
-                    'answers' => [
-                        'education' => 'S1',
-                        'maritalStatus' => $maritalStatus,
-                    ],
-                    'authorized_visibility' => [
-                        'displayName' => 'catalog',
-                        'city' => 'catalog',
-                        'education' => 'catalog',
-                        'maritalStatus' => 'catalog',
-                    ],
+            $draft = $user->cvDraft()->create([
+                'lock_version' => 1,
+                'answers' => [
+                    'maritalStatus' => 'Belum pernah menikah',
+                    'education' => 'Sarjana',
+                    'occupation' => $data['occupation'],
+                    'about' => 'Saya tinggal di '.$user->location.' dan senang membaca.',
+                    'readiness' => 'Saya siap membahas rencana pernikahan bersama keluarga.',
+                    'criteria' => 'Saya mencari pasangan yang terbuka dalam berkomunikasi.',
+                    'relocation' => 'Didiskusikan bersama',
                 ],
             ]);
+
+            $authority = new TestCvPublicationAuthority([
+                'displayName' => $user->name,
+                'city' => $user->location,
+            ]);
+            (new CvPublicationLifecycle($authority))->publish($user, $draft->lock_version, null);
         }
     }
 }
