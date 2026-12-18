@@ -852,7 +852,7 @@ function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus }: 
                                 key={item.label}
                                 className="rounded-lg border border-border/60 bg-muted/30 p-3.5"
                             >
-                                <p className="text-xs font-medium text-white/60">
+                                <p className="text-xs font-medium dark:text-white/60 text-black/80">
                                     {item.label}
                                 </p>
                                 <p className="mt-1 text-sm font-medium text-foreground">
