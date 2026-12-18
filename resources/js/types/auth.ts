@@ -5,6 +5,7 @@ export type User = {
     avatar?: string;
     email_verified_at: string | null;
     emailConfirmed?: boolean;
+    gender?: 'male' | 'female' | null;
     homeUrl?: string;
     is_verified?: boolean;
     is_blocked?: boolean;

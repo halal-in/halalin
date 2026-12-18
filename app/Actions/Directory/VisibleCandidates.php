@@ -29,11 +29,20 @@ final class VisibleCandidates
     ) {}
 
     /**
+     * @param  string|list<string>  $education
      * @param  Boundary|null  $after
+     * @param  string|list<string>  $maritalStatus
      * @return Locked|array{state: 'unavailable'|'setup'}|array{state: 'available', candidates: list<CandidateCard>, next: Boundary|null}
      */
-    public function execute(User $viewer, string $keyword = '', string $education = '', ?array $after = null): array
+    public function execute(User $viewer, string $keyword = '', string|array $education = [], ?array $after = null, string|array $maritalStatus = []): array
     {
+        $educations = is_array($education)
+            ? array_values(array_filter($education, static fn (string $v): bool => $v !== ''))
+            : ($education !== '' ? [$education] : []);
+        $maritalStatuses = is_array($maritalStatus)
+            ? array_values(array_filter($maritalStatus, static fn (string $v): bool => $v !== ''))
+            : ($maritalStatus !== '' ? [$maritalStatus] : []);
+
         if ($locked = $this->locked($viewer)) {
             return $locked;
         }
@@ -50,7 +59,7 @@ final class VisibleCandidates
             ->latest('published_at')
             ->latest('id')
             ->limit($pageSize + 1);
-        $this->filter($query, $scope['maximums'], $keyword, $education);
+        $this->filter($query, $scope['maximums'], $keyword, $educations, $maritalStatuses);
 
         $candidates = [];
         $lastVisible = null;
@@ -70,7 +79,10 @@ final class VisibleCandidates
                 $after = ['publishedAt' => (string) $publication->getRawOriginal('published_at'), 'id' => (int) $publication->getKey()];
                 $card = $this->presenter->execute($publication, $scope['maximums'], $scope['eligibility']->catalogIdentity($viewer, $publication));
 
-                if ($card === null || ! $this->matches($card, $keyword, $education)) {
+                $matchesMarital = $maritalStatuses === []
+                    || in_array(data_get($publication->snapshot, 'answers.maritalStatus'), $maritalStatuses, true);
+
+                if ($card === null || ! $matchesMarital || ! $this->matches($card, $keyword, $educations)) {
                     continue;
                 }
                 if (count($candidates) === $pageSize) {
@@ -134,12 +146,18 @@ final class VisibleCandidates
     /**
      * @param  Builder<CvPublication>  $query
      * @param  AudienceMap  $maximums
+     * @param  list<string>  $educations
+     * @param  list<string>  $maritalStatuses
      */
-    private function filter(Builder $query, array $maximums, string $keyword, string $education): void
+    private function filter(Builder $query, array $maximums, string $keyword, array $educations, array $maritalStatuses): void
     {
-        if ($education !== '') {
+        if ($educations !== []) {
             $this->policy->constrainCatalogField($query, $maximums, 'education');
-            $query->where('snapshot->answers->education', $education);
+            $query->whereIn('snapshot->answers->education', $educations);
+        }
+
+        if ($maritalStatuses !== []) {
+            $query->whereIn('snapshot->answers->maritalStatus', $maritalStatuses);
         }
 
         if ($keyword !== '') {
@@ -160,10 +178,13 @@ final class VisibleCandidates
         }
     }
 
-    /** @param CandidateCard $card */
-    private function matches(array $card, string $keyword, string $education): bool
+    /**
+     * @param  CandidateCard  $card
+     * @param  list<string>  $educations
+     */
+    private function matches(array $card, string $keyword, array $educations): bool
     {
-        return ($education === '' || ($card['education'] ?? null) === $education)
+        return ($educations === [] || in_array($card['education'] ?? null, $educations, true))
             && ($keyword === ''
                 || mb_stripos($card['city'] ?? '', $keyword) !== false
                 || mb_stripos($card['occupation'] ?? '', $keyword) !== false);

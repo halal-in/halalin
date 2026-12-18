@@ -342,16 +342,20 @@ test('search and education filters match only catalog-authorized projected value
         ['q' => 'dokter'],
         ['q' => 'Bandung', 'education' => 'Sarjana'],
         ['education' => 'Sarjana'],
+        ['education' => ['Sarjana', 'Magister']],
+        ['education' => ['Sarjana'], 'maritalStatus' => ['Belum pernah menikah']],
     ] as $filters) {
         $this->get(route('directory.index', $filters))->assertInertia(fn (Assert $page) => $page
             ->has('directory.candidates', 1)
             ->where('directory.candidates.0.id', $publication->id)->etc());
     }
-    foreach ([['q' => '%'], ['q' => '_'], ['q' => 'Surabaya', 'education' => 'Sarjana']] as $filters) {
+    foreach ([['q' => '%'], ['q' => '_'], ['q' => 'Surabaya', 'education' => 'Sarjana'], ['education' => ['Magister']], ['maritalStatus' => ['Cerai hidup']]] as $filters) {
         $this->get(route('directory.index', $filters))->assertInertia(fn (Assert $page) => $page
             ->where('directory.candidates', [])->where('directory.next', null)->etc());
     }
     $this->get(route('directory.index', ['education' => 'Unknown']))->assertUnprocessable();
+    $this->get(route('directory.index', ['education' => ['Sarjana', 'Unknown']]))->assertUnprocessable();
+    $this->get(route('directory.index', ['maritalStatus' => ['Unknown']]))->assertUnprocessable();
     $this->get(route('directory.index', ['q' => ['unexpected']]))->assertUnprocessable();
 });
 

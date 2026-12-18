@@ -9,7 +9,11 @@ export interface DirectoryCandidate {
     timeline?: string;
 }
 
-export type DirectoryFilters = { q: string; education: string };
+export type DirectoryFilters = {
+    q: string;
+    education: string[];
+    maritalStatus: string[];
+};
 
 export type DirectoryResult =
     | { state: 'setup' }
@@ -27,6 +31,7 @@ export type DirectoryResult =
           candidates: DirectoryCandidate[];
           filters: DirectoryFilters;
           educationOptions: string[];
+          maritalStatusOptions: string[];
           next: string | null;
           isFirstPage: boolean;
       };
