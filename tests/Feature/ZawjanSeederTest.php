@@ -3,6 +3,7 @@
 use App\Models\ChatRoom;
 use App\Models\Guardian;
 use App\Models\User;
+use App\Support\AccountProgress;
 use Database\Seeders\AdminPanelSeeder;
 use Database\Seeders\ZawjanSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -51,6 +52,20 @@ test('seeded conversations preserve their participants, history and stage permis
         $this->actingAs($writer)->get(route('chat', $room))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('chat/page')
                 ->where('room.canSendMessage', true)->has('initialMessages', count($authors)));
+    }
+});
+
+test('demo candidates and guardians have complete profiles with age-consistent birth dates', function () {
+    $this->seed();
+
+    $members = User::with('role')->whereHas('role', fn ($query) => $query
+        ->whereIn('name', ['candidate', 'guardian']))->get();
+
+    expect($members)->not->toBeEmpty();
+    foreach ($members as $member) {
+        expect($member->date_of_birth)->not->toBeNull()
+            ->and($member->age)->toBe((string) $member->getRawOriginal('age'))
+            ->and(AccountProgress::for($member)['profileComplete'])->toBeTrue();
     }
 });
 

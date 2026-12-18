@@ -24,6 +24,12 @@ class CvDraftController extends Controller
         }
 
         $this->ensureEditorOwner($request);
+
+        // Returning editors keep local answers and the original lock version.
+        if ($request->isMethod('HEAD') && $request->hasHeader('X-CV-Editor-Owner')) {
+            return response()->noContent();
+        }
+
         $user = $request->user();
         $draft = $user->cvDraft()->first();
 

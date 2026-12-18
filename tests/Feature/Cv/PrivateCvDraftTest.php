@@ -299,7 +299,12 @@ test('an open editor cannot read or write with a different account session', fun
     $staleEditor = ['X-CV-Editor-Owner' => (string) $previous->id];
     $payload = ['answers' => ['about' => 'Input from the prior session'], 'lock_version' => 1];
 
-    $this->actingAs($current)->getJson(route('cv.edit'), $staleEditor)->assertForbidden()
+    $this->actingAs($current)->json('HEAD', route('cv.edit'), [], $staleEditor)->assertForbidden();
+    $this->json('HEAD', route('cv.edit'), [], ['X-CV-Editor-Owner' => (string) $current->id])
+        ->assertNoContent()
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    $this->getJson(route('cv.edit'), $staleEditor)->assertForbidden()
         ->assertDontSee('Current owner only');
     $this->putJson(route('cv.update'), $payload, $staleEditor)->assertForbidden();
     $this->assertDatabaseMissing('cv_drafts', ['user_id' => $previous->id]);
