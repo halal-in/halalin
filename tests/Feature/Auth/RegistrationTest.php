@@ -383,3 +383,18 @@ test('registration saves valid gender selection and rejects invalid values', fun
         'gender' => 'female',
     ]);
 });
+
+test('auto verify email flag verifies new users immediately and redirects to onboarding', function () {
+    config()->set('team_testing.auto_verify_email', true);
+    Notification::fake();
+
+    $response = $this->post(route('register.store'), registrationPayload([
+        'email' => 'autoverify@example.test',
+    ]));
+
+    $user = User::where('email', 'autoverify@example.test')->firstOrFail();
+
+    $response->assertRedirect(route('onboarding', absolute: false));
+    expect($user->hasVerifiedEmail())->toBeTrue();
+    Notification::assertNotSentTo($user, VerifyEmail::class);
+});

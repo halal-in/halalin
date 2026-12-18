@@ -75,22 +75,12 @@ export default function Login({
                             </div>
 
                             <div className="grid gap-1.5">
-                                <div className="flex items-center">
-                                    <Label
-                                        htmlFor="password"
-                                        className="text-sm font-medium text-foreground"
-                                    >
-                                        Kata sandi
-                                    </Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm font-medium text-primary no-underline hover:underline"
-                                        >
-                                            Lupa kata sandi?
-                                        </TextLink>
-                                    )}
-                                </div>
+                                <Label
+                                    htmlFor="password"
+                                    className="text-sm font-medium text-foreground"
+                                >
+                                    Kata sandi
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     name="password"
@@ -103,18 +93,28 @@ export default function Login({
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    className="size-4 border-input bg-card focus-visible:border-primary focus-visible:ring-ring/30 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
-                                />
-                                <Label
-                                    htmlFor="remember"
-                                    className="cursor-pointer text-sm font-normal text-foreground"
-                                >
-                                    Ingat saya
-                                </Label>
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center space-x-3">
+                                    <Checkbox
+                                        id="remember"
+                                        name="remember"
+                                        className="size-4 border-input bg-card focus-visible:border-primary focus-visible:ring-ring/30 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
+                                    />
+                                    <Label
+                                        htmlFor="remember"
+                                        className="cursor-pointer text-sm font-normal text-foreground"
+                                    >
+                                        Ingat saya
+                                    </Label>
+                                </div>
+                                {canResetPassword && (
+                                    <TextLink
+                                        href={request()}
+                                        className="text-xs font-medium text-primary no-underline hover:underline"
+                                    >
+                                        Lupa kata sandi?
+                                    </TextLink>
+                                )}
                             </div>
 
                             <Button
