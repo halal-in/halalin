@@ -1,6 +1,5 @@
 import { Head, router, usePage } from "@inertiajs/react";
 import { Lock } from "lucide-react";
-import { OnboardingFallback } from "@/components/onboarding-fallback";
 import { IncomingTab } from "@/components/pengajuan/incoming/incoming-tab";
 import { SentTab } from "@/components/pengajuan/sent/sent-tab";
 import { GuardianWarningBanner } from "@/components/pengajuan/shared/guardian-warning-banner";
@@ -14,8 +13,8 @@ const triggerClass =
     "h-full rounded-xl text-muted-foreground data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-primary";
 
 export default function PengajuanIndex() {
-    const { tab, incoming, sent, hasActiveProcess, hasGuardian, auth } =
-        usePage<PengajuanIndexProps & { auth?: { user?: { email_verified_at?: string | null } } }>().props;
+    const { tab, incoming, sent, hasActiveProcess, hasGuardian } =
+        usePage<PengajuanIndexProps>().props;
 
     const handleTabChange = (value: string) => {
         router.get(
@@ -24,20 +23,6 @@ export default function PengajuanIndex() {
             { preserveScroll: true, preserveState: true },
         );
     };
-
-    if (!auth?.user?.email_verified_at) {
-        return (
-            <>
-                <Head title="Pengajuan ta’aruf" />
-                <div className="mx-auto w-full max-w-2xl py-8 text-foreground">
-                    <OnboardingFallback
-                        title="Lengkapi Data Verifikasi Anda"
-                        description="Lengkapi profil, verifikasi identitas, dan siapkan CV Anda sebelum mengirim atau menerima pengajuan."
-                    />
-                </div>
-            </>
-        );
-    }
 
     return (
         <>

@@ -1,5 +1,4 @@
 import { Head } from "@inertiajs/react";
-import { OnboardingFallback } from "@/components/onboarding-fallback";
 import { PageHeader } from "@/components/pengajuan/shared/page-header";
 import CandidateFourPartyCard from "@/components/taaruf/candidate-four-party-card";
 import DynamicActionPanel from "@/components/taaruf/dynamic-action-panel";
@@ -43,10 +42,11 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
             <>
                 <Head title="Status & Progres Taaruf" />
 
-                <div className="mx-auto max-w-2xl px-4 py-16 min-h-screen">
-                    <OnboardingFallback
-                        title="Lengkapi Data Verifikasi Anda"
-                        description="Lengkapi profil, verifikasi identitas, dan siapkan CV Anda untuk memulai proses ta'aruf."
+                <div className="mx-auto max-w-2xl px-4 py-16 text-center min-h-screen">
+                    <PageHeader
+                        eyebrow="Status Ta'aruf"
+                        title="Belum ada proses ta'aruf aktif"
+                        subtitle="Anda dapat memilih kandidat melalui Direktori untuk memulai ta'aruf."
                     />
                 </div>
             </>
