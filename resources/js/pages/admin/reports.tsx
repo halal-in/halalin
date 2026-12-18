@@ -1,11 +1,9 @@
 import { Head, router } from '@inertiajs/react';
 import {
     Ban,
-    BookOpenCheck,
     CircleCheck,
     CircleX,
     Clock,
-    Download,
     Flag,
     Gavel,
     History,
@@ -16,8 +14,6 @@ import {
     Paperclip,
     Search,
     ShieldAlert,
-    ShieldCheck,
-    SlidersHorizontal,
     TrendingUp,
     TriangleAlert,
     UserCog,
@@ -34,7 +30,6 @@ import {
     ImagePlaceholder,
     PageHeader,
 } from '@/components/admin/admin-ui';
-import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
 import {
     close as closeRoute,
@@ -230,36 +225,13 @@ export default function AdminReports({
             <Head title="Laporan Pengguna" />
 
             <PageHeader
-                eyebrow="Biro Pengawasan & Adab Syar'i"
-                eyebrowIcon={ShieldCheck}
-                title="Panel Penanganan Laporan"
-                description="Kelola tiket pengaduan pelanggaran adab ta'aruf, investigasi bukti chat, dan eksekusi sanksi berjenjang."
-                actions={
-                    <>
-                        <AdminButton
-                            icon={Download}
-                            onClick={() =>
-                                demoAction('Rekap bulanan belum tersedia')
-                            }
-                        >
-                            Unduh Rekap Bulanan
-                        </AdminButton>
-                        <AdminButton
-                            variant="primary"
-                            icon={BookOpenCheck}
-                            onClick={() =>
-                                demoAction('Panduan SOP belum tersedia')
-                            }
-                        >
-                            Panduan SOP Moderasi
-                        </AdminButton>
-                    </>
-                }
+                title="Laporan Pengguna"
+                description="Tinjau pengaduan pelanggaran, bukti obrolan, dan tindak lanjut sanksi."
             />
 
             {/* Stats */}
             <section
-                className="mt-5 grid grid-cols-4 gap-4"
+                className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
                 aria-label="Ringkasan laporan"
             >
                 {stats.map((stat) => {
@@ -306,7 +278,7 @@ export default function AdminReports({
                             ) : (
                                 <>
                                     <p className="mt-3 flex items-baseline gap-1.5">
-                                        <span className="font-display text-3xl font-semibold text-slate-900">
+                                        <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                                             {stat.key === 'open'
                                                 ? open.length
                                                 : stat.value}
@@ -348,8 +320,8 @@ export default function AdminReports({
             </section>
 
             {/* Tabs + search */}
-            <div className="mt-5 flex items-center gap-3">
-                <Card className="flex gap-1 p-1">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+                <Card className="flex flex-wrap gap-1 p-1">
                     {tabs.map(([key, label, count]) => (
                         <button
                             key={key}
@@ -380,7 +352,7 @@ export default function AdminReports({
                         </button>
                     ))}
                 </Card>
-                <label className="relative flex-1">
+                <label className="relative min-w-56 flex-1">
                     <span className="sr-only">Cari tiket</span>
                     <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-500" />
                     <input
@@ -391,17 +363,9 @@ export default function AdminReports({
                         className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-10 text-sm placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-mint focus:outline-none"
                     />
                 </label>
-                <button
-                    type="button"
-                    aria-label="Filter lanjutan"
-                    onClick={() => demoAction('Filter lanjutan belum tersedia')}
-                    className="grid size-11 cursor-pointer place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-porcelain"
-                >
-                    <SlidersHorizontal className="size-4" />
-                </button>
             </div>
 
-            <div className="mt-5 grid grid-cols-[400px_minmax(0,1fr)] items-start gap-5">
+            <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
                 {/* Ticket queue */}
                 <div>
                     <div className="mb-3 flex items-center justify-between">
@@ -553,8 +517,8 @@ export default function AdminReports({
                         />
                     </Card>
                 ) : (
-                    <Card className="p-6">
-                        <div className="flex items-start gap-4 border-b border-slate-100 pb-5">
+                    <Card className="min-w-0 p-6">
+                        <div className="flex flex-wrap items-start gap-4 border-b border-slate-100 pb-5">
                             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600">
                                 <ShieldAlert className="size-5" />
                             </span>
@@ -604,15 +568,15 @@ export default function AdminReports({
                         </div>
 
                         {/* Parties */}
-                        <div className="mt-5 grid grid-cols-2 gap-4">
-                            <div className="rounded-xl border border-slate-200 bg-porcelain p-4">
+                        <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-porcelain p-4">
                                 <div className="flex items-center gap-3">
                                     <AvatarPlaceholder
                                         initials={selected.reporter.initials}
                                         tone="mint"
                                     />
                                     <div className="min-w-0 flex-1">
-                                        <p className="flex items-center gap-2 font-semibold whitespace-nowrap text-slate-800">
+                                        <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-800">
                                             {selected.reporter.name}
                                             {selected.reporter.gender && (
                                                 <AdminBadge
@@ -648,24 +612,24 @@ export default function AdminReports({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
+                                <div className="mt-3 border-t border-slate-200/80 pt-3">
                                     <p className="text-xs font-semibold text-slate-600">
-                                        Kronologi Pengaduan:
+                                        Kronologi Pengaduan
                                     </p>
-                                    <p className="mt-1 text-[0.95rem] leading-relaxed text-slate-800">
+                                    <p className="mt-1 text-sm leading-relaxed text-slate-800">
                                         "{selected.chronology}"
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="rounded-xl border border-red-200 bg-red-50/40 p-4">
+                            <div className="min-w-0 rounded-xl border border-red-200/80 bg-red-50/30 p-4">
                                 <div className="flex items-center gap-3">
                                     <AvatarPlaceholder
                                         initials={selected.reported.initials}
                                         tone="red"
                                     />
                                     <div className="min-w-0 flex-1">
-                                        <p className="flex items-center gap-2 font-semibold whitespace-nowrap text-slate-800">
+                                        <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-800">
                                             {selected.reported.name}
                                             <AdminBadge
                                                 tone="sand"
@@ -693,7 +657,7 @@ export default function AdminReports({
                                         </p>
                                     </div>
                                 </div>
-                                <dl className="mt-4 space-y-2 rounded-lg border border-red-100 bg-white p-3">
+                                <dl className="mt-3 space-y-1.5 border-t border-red-200/60 pt-3">
                                     <PartyRow
                                         label="Verifikasi Identitas:"
                                         value={selected.reported.identity}
@@ -715,7 +679,7 @@ export default function AdminReports({
                                 </p>
                                 {flagged && (
                                     <AdminBadge tone="red" dot>
-                                        Sensor Algoritma Terdeteksi
+                                        Kata Terlarang Terdeteksi
                                     </AdminBadge>
                                 )}
                             </div>
@@ -800,16 +764,15 @@ export default function AdminReports({
                         {/* Sanctions */}
                         {isOpen ? (
                             <div className="mt-6 border-t border-slate-100 pt-5">
-                                <div className="flex items-start justify-between gap-4">
+                                <div className="flex flex-wrap items-baseline justify-between gap-2">
                                     <p className="text-xs font-semibold tracking-[0.08em] text-slate-700 uppercase">
-                                        Tentukan Sanksi Administratif Berjenjang
+                                        Pilih Sanksi
                                     </p>
                                     <p className="text-xs text-slate-500">
-                                        Pilih tingkatan hukuman sesuai bobot
-                                        pelanggaran
+                                        Sesuaikan dengan bobot pelanggaran
                                     </p>
                                 </div>
-                                <fieldset className="mt-3 grid grid-cols-3 gap-3">
+                                <fieldset className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
                                     <legend className="sr-only">
                                         Tingkat sanksi
                                     </legend>
@@ -908,15 +871,14 @@ export default function AdminReports({
 
                                 <label className="mt-5 block">
                                     <span className="text-sm font-semibold text-slate-800">
-                                        Catatan Penindakan Moderator / Rationale
-                                        Hukum
+                                        Alasan Penindakan
                                     </span>
                                     <textarea
                                         value={note}
                                         onChange={(e) =>
                                             setNote(e.target.value)
                                         }
-                                        placeholder="Tuliskan justifikasi syar'i dan administratif penindakan (misal: Terbukti berusaha memotong proses Ta'aruf resmi di luar pantauan wali/moderator)…"
+                                        placeholder="Tuliskan alasan penindakan atau pembatalan laporan…"
                                         className="mt-2 h-24 w-full resize-none rounded-xl border border-slate-200 bg-porcelain p-3 text-sm placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-mint focus:outline-none"
                                     />
                                 </label>
@@ -929,45 +891,52 @@ export default function AdminReports({
                                 )}
                                 {canSanction && !note.trim() && (
                                     <p className="mt-1 text-xs text-honor">
-                                        Catatan wajib diisi sebelum eksekusi
-                                        sanksi atau pembatalan laporan.
+                                        Alasan wajib diisi sebelum menutup
+                                        tiket.
                                     </p>
                                 )}
 
-                                <div className="mt-5 flex flex-wrap items-center gap-3">
-                                    <AdminButton
-                                        icon={CircleX}
-                                        disabled={
-                                            !canSanction || busy || !note.trim()
-                                        }
-                                        onClick={() =>
-                                            close(selected, 'dismiss')
-                                        }
-                                    >
-                                        Batalkan Laporan (Tidak Terbukti)
-                                    </AdminButton>
-                                    <AdminButton
-                                        variant="secondary"
-                                        icon={UserRoundPlus}
-                                        disabled={busy || selected.escalated}
-                                        onClick={() => escalate(selected)}
-                                    >
-                                        {selected.escalated
-                                            ? 'Sudah Dieskalasi'
-                                            : 'Eskalasi ke Dewan Syariah'}
-                                    </AdminButton>
+                                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <AdminButton
+                                            icon={CircleX}
+                                            disabled={
+                                                !canSanction ||
+                                                busy ||
+                                                !note.trim()
+                                            }
+                                            onClick={() =>
+                                                close(selected, 'dismiss')
+                                            }
+                                        >
+                                            Tolak Laporan
+                                        </AdminButton>
+                                        <AdminButton
+                                            variant="secondary"
+                                            icon={UserRoundPlus}
+                                            disabled={
+                                                busy || selected.escalated
+                                            }
+                                            onClick={() => escalate(selected)}
+                                        >
+                                            {selected.escalated
+                                                ? 'Sudah Dieskalasi'
+                                                : 'Eskalasi'}
+                                        </AdminButton>
+                                    </div>
                                     <AdminButton
                                         variant="danger"
                                         icon={Gavel}
                                         disabled={
-                                            !canSanction || busy || !note.trim()
+                                            !canSanction ||
+                                            busy ||
+                                            !note.trim()
                                         }
-                                        className="ml-auto"
                                         onClick={() =>
                                             close(selected, 'sanction')
                                         }
                                     >
-                                        Eksekusi Sanksi & Tutup Tiket
+                                        Terapkan Sanksi
                                     </AdminButton>
                                 </div>
                             </div>

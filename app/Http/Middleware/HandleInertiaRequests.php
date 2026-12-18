@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\NotificationController;
+use App\Support\AccountProgress;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -45,6 +47,7 @@ class HandleInertiaRequests extends Middleware
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
                     'emailConfirmed' => $request->user()->hasVerifiedEmail(),
+                    'homeUrl' => route(AccountProgress::homeRoute($request->user()), [], false),
                     'is_verified' => $request->user()->is_verified,
                     'is_blocked' => $request->user()->is_blocked,
 
@@ -55,7 +58,38 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'notifications' => fn () => $this->notifications($request),
             'publicFontLinks' => Inertia::always(fn () => $this->publicFontLinks($request)),
+        ];
+    }
+
+    /** @return array{unreadCount: int, items: list<array<string, mixed>>}|null */
+    private function notifications(Request $request): ?array
+    {
+        $user = $request->user();
+        if (! $user) {
+            return null;
+        }
+
+        $items = $user->unreadNotifications()
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(fn ($n) => [
+                'id' => $n->id,
+                'category' => $n->data['category'] ?? 'system',
+                'action' => $n->data['action'] ?? '',
+                'title' => $n->data['title'] ?? 'Notifikasi',
+                'body' => $n->data['body'] ?? '',
+                'url' => NotificationController::normalizeUrl($n->data['url'] ?? null),
+                'read' => false,
+                'createdAt' => $n->created_at?->locale('id')->diffForHumans() ?? '',
+            ])
+            ->all();
+
+        return [
+            'unreadCount' => $user->unreadNotifications()->count(),
+            'items' => $items,
         ];
     }
 

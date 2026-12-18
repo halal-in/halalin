@@ -47,8 +47,60 @@ class EnsureAdminSession
                 'kyc' => KycVerification::forPanel()->where('status', 'pending')->count(),
                 'reports' => UserReport::whereIn('status', UserReport::OPEN_STATUSES)->count(),
             ],
+            'notifications' => $this->pendingNotifications(),
         ]);
 
         return $next($request);
+    }
+
+    /** @return list<array{id: string, type: string, title: string, body: string, url: string, createdAt: string}> */
+    private function pendingNotifications(): array
+    {
+        $kycItems = KycVerification::forPanel()
+            ->where('status', 'pending')
+            ->with('user:id,name')
+            ->latest('created_at')
+            ->limit(6)
+            ->get()
+            ->map(fn (KycVerification $kyc) => [
+                'id' => "kyc-{$kyc->id}",
+                'type' => 'kyc',
+                'title' => 'Pengajuan KYC Baru',
+                'body' => ($kyc->user?->name ?? 'Pengguna').' menunggu verifikasi identitas.',
+                'url' => route('admin.kyc', [], false),
+                'createdAt' => $kyc->created_at?->locale('id')->diffForHumans() ?? '',
+                '_ts' => $kyc->created_at?->getTimestamp() ?? 0,
+            ]);
+
+        $reportItems = UserReport::query()
+            ->whereIn('status', UserReport::OPEN_STATUSES)
+            ->with('reported:id,name')
+            ->latest('created_at')
+            ->limit(6)
+            ->get()
+            ->map(fn (UserReport $report) => [
+                'id' => "report-{$report->id}",
+                'type' => 'report',
+                'title' => "Laporan #REP-{$report->id} ({$report->category})",
+                'body' => 'Terlapor: '.($report->reported?->name ?? 'Pengguna'),
+                'url' => route('admin.reports', [], false),
+                'createdAt' => $report->created_at?->locale('id')->diffForHumans() ?? '',
+                '_ts' => $report->created_at?->getTimestamp() ?? 0,
+            ]);
+
+        return $kycItems
+            ->concat($reportItems)
+            ->sortByDesc('_ts')
+            ->take(10)
+            ->map(fn (array $item) => [
+                'id' => $item['id'],
+                'type' => $item['type'],
+                'title' => $item['title'],
+                'body' => $item['body'],
+                'url' => $item['url'],
+                'createdAt' => $item['createdAt'],
+            ])
+            ->values()
+            ->all();
     }
 }

@@ -5,12 +5,12 @@ namespace App\Http\Responses;
 use App\Domain\Directory\DirectoryEligibility;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
 use App\Models\User;
+use App\Support\AccountProgress;
 use App\Support\PendampingInvitationEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
-use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -30,13 +30,7 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponse
             return redirect()->to($intended);
         }
 
-        if (! $user->isParticipant()) {
-            return redirect()->to(Fortify::redirects('login'));
-        }
-
-        return redirect()->route(app(DirectoryEligibility::class)->canView($user)
-            ? 'directory.index'
-            : 'onboarding');
+        return redirect()->route(AccountProgress::homeRoute($user));
     }
 
     /** Filter browser destinations only. Resource authorization stays on the destination route. */
@@ -75,7 +69,7 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponse
                 && PendampingInvitationEligibility::permits($user, $user->accountRole()),
             $route->named('brandykeun.kyc.show', 'brandykeun.privacy.index', 'brandykeun.safety.index',
                 'brandykeun.reports.create', 'chat') => in_array($user->accountRole(), ['candidate', 'guardian'], true),
-            default => $route->named('dashboard', 'security.edit', 'appearance.edit'),
+            default => $route->named('security.edit', 'appearance.edit'),
         };
     }
 }

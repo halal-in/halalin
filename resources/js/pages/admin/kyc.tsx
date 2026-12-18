@@ -1,12 +1,10 @@
 import { Head } from '@inertiajs/react';
 import {
-    CalendarDays,
     ChevronLeft,
     ChevronRight,
     CircleCheck,
     CircleX,
     ClipboardCheck,
-    Download,
     FileUp,
     Gavel,
     History,
@@ -30,7 +28,6 @@ import {
     ImagePlaceholder,
     PageHeader,
 } from '@/components/admin/admin-ui';
-import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
 import { decide as decideRoute, note as noteRoute } from '@/routes/admin/kyc';
 import type { KycApplicant, KycProps } from '@/types';
@@ -189,36 +186,15 @@ export default function AdminKyc({
             <Head title="Verifikasi KYC" />
 
             <PageHeader
-                eyebrow="Modul Kepatuhan & Adab Ta'aruf"
-                eyebrowIcon={ShieldCheck}
-                title="Persetujuan & Verifikasi KYC"
-                description="Review dokumen identitas KTP dan foto selfie syar'i untuk verifikasi akun ta'aruf resmi."
+                title="Verifikasi KYC"
+                description="Tinjau dokumen KTP dan swafoto pendaftar untuk aktivasi akun."
                 actions={
-                    <>
-                        <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-porcelain px-3 py-2 text-sm text-slate-600">
-                            <span className="size-2 rounded-full bg-brand-deep" />
-                            Sesi Aktif:{' '}
-                            <strong className="font-semibold text-slate-800">
-                                {shift}
-                            </strong>
-                        </span>
-                        <AdminButton
-                            icon={CalendarDays}
-                            onClick={() =>
-                                demoAction('Filter tanggal belum tersedia')
-                            }
-                        >
-                            Filter Tanggal
-                        </AdminButton>
-                        <AdminButton
-                            icon={Download}
-                            onClick={() =>
-                                demoAction('Ekspor log belum tersedia')
-                            }
-                        >
-                            Export Log
-                        </AdminButton>
-                    </>
+                    <span className="text-sm text-slate-500">
+                        Sesi:{' '}
+                        <strong className="font-semibold text-slate-800">
+                            {shift}
+                        </strong>
+                    </span>
                 }
             />
 
@@ -283,18 +259,15 @@ export default function AdminKyc({
                 </label>
             </div>
 
-            <div className="mt-5 grid grid-cols-[320px_minmax(0,1fr)] items-start gap-5">
+            <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
                 {/* Queue */}
-                <div>
-                    <div className="mb-3 flex items-center gap-2">
+                <div className="min-w-0">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-display text-lg font-semibold whitespace-nowrap text-brand-deep">
                             {tab === 'approved'
                                 ? 'Riwayat Disetujui'
                                 : 'Antrean Masuk'}
                         </h2>
-                        <AdminBadge tone="mint" className="rounded-md">
-                            Live Sync
-                        </AdminBadge>
                         <AdminBadge tone="mint" className="rounded-md">
                             {list.length} Siap Diperiksa
                         </AdminBadge>
@@ -395,16 +368,15 @@ export default function AdminKyc({
                     )}
 
                     {list.length > 0 && (
-                        <Card className="mt-3 flex items-center justify-between px-4 py-3">
-                            <p className="text-sm text-slate-600">
-                                Menampilkan {firstIndex + 1}–
-                                {firstIndex + pageItems.length} dari{' '}
-                                {list.length} antrean
+                        <div className="mt-3 flex flex-col gap-2 border-t border-slate-200/80 pt-3">
+                            <p className="text-center text-xs font-medium text-slate-500 tabular-nums">
+                                {firstIndex + 1}–{firstIndex + pageItems.length}{' '}
+                                dari {list.length} antrean
                             </p>
                             {pageCount > 1 && (
                                 <nav
                                     aria-label="Halaman antrean"
-                                    className="flex items-center gap-1"
+                                    className="flex flex-wrap items-center justify-center gap-1"
                                 >
                                     <button
                                         type="button"
@@ -449,7 +421,7 @@ export default function AdminKyc({
                                     </button>
                                 </nav>
                             )}
-                        </Card>
+                        </div>
                     )}
                 </div>
 
@@ -463,9 +435,9 @@ export default function AdminKyc({
                         />
                     </Card>
                 ) : (
-                    <div className="space-y-5">
+                    <div className="min-w-0 space-y-5">
                         {/* Applicant header */}
-                        <Card className="flex items-start gap-5 p-5">
+                        <Card className="flex flex-wrap items-start gap-5 p-5">
                             <AvatarPlaceholder
                                 size="xl"
                                 tone={
@@ -476,7 +448,7 @@ export default function AdminKyc({
                                 className="rounded-xl"
                             />
                             <div className="min-w-0 flex-1">
-                                <h2 className="font-display text-3xl font-semibold text-brand-deep">
+                                <h2 className="font-display text-2xl font-semibold text-brand-deep sm:text-3xl">
                                     {selected.name}
                                 </h2>
                                 <AdminBadge
@@ -487,12 +459,12 @@ export default function AdminKyc({
                                     {selected.synthetic ? 'Identitas uji' : 'Pemohon'}{' '}
                                     {selected.gender ?? 'Belum tercatat'}
                                 </AdminBadge>
-                                <p className="mt-2 text-sm text-slate-600">
+                                <p className="mt-2 text-sm break-all text-slate-600">
                                     {selected.synthetic ? 'Uji' : 'NIK'}: {selected.nik} • {selected.email} •{' '}
                                     {selected.phone}
                                 </p>
                             </div>
-                            <div className="w-52 shrink-0 rounded-xl border border-slate-200 bg-porcelain px-4 py-3">
+                            <div className="w-full shrink-0 rounded-xl border border-slate-200 bg-porcelain px-4 py-3 sm:w-56">
                                 <p className="text-[0.7rem] font-semibold tracking-[0.08em] text-slate-600 uppercase">
                                     Status Hubungan Wali
                                 </p>
@@ -523,7 +495,7 @@ export default function AdminKyc({
                             </Card>
                         ) : (
                         <>
-                        <div className="grid grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                             <Card className="p-5">
                                 <div className="flex items-center justify-between gap-3">
                                     <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-brand-deep">
@@ -562,10 +534,10 @@ export default function AdminKyc({
                                         className="mt-4 h-44"
                                     />
                                 )}
-                                <dl className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-porcelain p-4">
+                                <dl className="mt-4 space-y-2 border-t border-slate-100 pt-3">
                                     <Row
-                                        label="NIK Ekstraksi Dukcapil"
-                                        value={`${selected.nik} (${selected.ktp.nikMatch ? 'Match' : 'Tidak Cocok'})`}
+                                        label="NIK pada KTP"
+                                        value={`${selected.nik} (${selected.ktp.nikMatch ? 'Cocok' : 'Tidak Cocok'})`}
                                         strong
                                     />
                                     <Row
@@ -612,9 +584,9 @@ export default function AdminKyc({
                                         className="mt-4 h-44"
                                     />
                                 )}
-                                <dl className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-porcelain p-4">
+                                <dl className="mt-4 space-y-2 border-t border-slate-100 pt-3">
                                     <Row
-                                        label="Biometrik Wajah vs KTP"
+                                        label="Kemiripan Wajah vs KTP"
                                         value={
                                             selected.selfie.similarity === null
                                                 ? 'Belum dinilai'
@@ -717,8 +689,7 @@ export default function AdminKyc({
                             <div className="flex items-center justify-between gap-3">
                                 <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-brand-deep">
                                     <ClipboardCheck className="size-5" />
-                                    Checklist Kepatuhan & Syarat Syar'i
-                                    Moderator
+                                    Checklist Verifikasi
                                 </h3>
                                 <AdminBadge
                                     tone={allPassed ? 'mint' : 'amber'}
@@ -728,7 +699,7 @@ export default function AdminKyc({
                                     Kriteria Terpenuhi
                                 </AdminBadge>
                             </div>
-                            <div className="mt-4 grid grid-cols-2 gap-3">
+                            <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
                                 {selected.checklist.map((item) => (
                                     <label
                                         key={item.key}
@@ -773,45 +744,49 @@ export default function AdminKyc({
 
                         {/* Decision */}
                         {inQueue ? (
-                            <Card className="flex items-center gap-6 p-5">
-                                <Gavel className="size-6 shrink-0 text-slate-600" />
-                                <p className="flex-1 text-sm text-slate-600">
-                                    Keputusan Moderator akan diteruskan via
-                                    Notifikasi WhatsApp & Email resmi pengguna.
-                                    {!canDecide && (
-                                        <span className="mt-1 block font-medium text-honor">
-                                            Peran Anda hanya dapat melihat
-                                            berkas, tidak dapat memutuskan.
-                                        </span>
-                                    )}
-                                    {canDecide && !allPassed && (
-                                        <span className="mt-1 block font-medium text-honor">
-                                            Centang keempat kriteria untuk dapat
-                                            menyetujui berkas.
-                                        </span>
-                                    )}
-                                </p>
-                                <div className="flex flex-col items-end gap-2">
-                                    <AdminButton
-                                        variant="danger-soft"
-                                        icon={CircleX}
-                                        disabled={!canDecide || busy}
-                                        onClick={() =>
-                                            decide(selected, 'reject')
-                                        }
-                                    >
-                                        Tolak Verifikasi
-                                    </AdminButton>
-                                    <AdminButton
-                                        variant="sand"
-                                        icon={FileUp}
-                                        disabled={!canDecide || busy}
-                                        onClick={() =>
-                                            decide(selected, 'reupload')
-                                        }
-                                    >
-                                        Minta Unggah Ulang Dokumen
-                                    </AdminButton>
+                            <Card className="p-5">
+                                <div className="flex items-start gap-3">
+                                    <Gavel className="mt-0.5 size-5 shrink-0 text-slate-500" />
+                                    <p className="text-sm text-slate-600">
+                                        Keputusan akan dikirim ke pengguna melalui
+                                        notifikasi resmi.
+                                        {!canDecide && (
+                                            <span className="mt-1 block font-medium text-honor">
+                                                Peran Anda hanya dapat melihat
+                                                berkas, tidak dapat memutuskan.
+                                            </span>
+                                        )}
+                                        {canDecide && !allPassed && (
+                                            <span className="mt-1 block font-medium text-honor">
+                                                Centang keempat kriteria sebelum
+                                                menyetujui.
+                                            </span>
+                                        )}
+                                    </p>
+                                </div>
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-4">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <AdminButton
+                                            variant="danger-soft"
+                                            icon={CircleX}
+                                            disabled={!canDecide || busy}
+                                            onClick={() =>
+                                                decide(selected, 'reject')
+                                            }
+                                        >
+                                            Tolak
+                                        </AdminButton>
+                                        <AdminButton
+                                            variant="sand"
+                                            icon={FileUp}
+                                            disabled={!canDecide || busy}
+                                            onClick={() =>
+                                                decide(selected, 'reupload')
+                                            }
+                                        >
+                                            Minta Unggah Ulang
+                                        </AdminButton>
+                                    </div>
                                     <AdminButton
                                         variant="primary"
                                         icon={CircleCheck}
@@ -822,7 +797,7 @@ export default function AdminKyc({
                                             decide(selected, 'approve')
                                         }
                                     >
-                                        Setujui & Terbitkan Badge KYC
+                                        Setujui KYC
                                     </AdminButton>
                                 </div>
                             </Card>
@@ -837,7 +812,7 @@ export default function AdminKyc({
                         )}
 
                         {/* Audit + notes */}
-                        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5">
+                        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                             <Card className="p-5">
                                 <div className="flex items-center justify-between">
                                     <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-brand-deep">

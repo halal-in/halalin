@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { progressSteps, suggestedNextStep } from '@/features/onboarding/progress';
 import type { AccountProgress, Step } from '@/features/onboarding/progress';
-import { dashboard } from '@/routes';
+import { index as directory } from '@/routes/directory';
+import { portal as guardianPortal } from '@/routes/guardian';
 import { edit as editProfile } from '@/routes/profile';
 import type { Auth } from '@/types';
 
@@ -131,8 +132,8 @@ export default function Onboarding({
                       : next.action.href,
           }
         : {
-              label: 'Buka dasbor',
-              href: dashboard.url(),
+              label: candidate ? 'Buka Direktori' : 'Buka Portal Pendamping',
+              href: candidate ? directory.url() : guardianPortal.url(),
           };
 
     return (
@@ -147,8 +148,8 @@ export default function Onboarding({
                         <p className="mt-4 max-w-md text-base leading-7 text-[#deece1]">
                             {next?.detail ??
                                 (candidate
-                                    ? 'Tinjau kembali CV, undangan, dan status pendampingan Anda di dasbor.'
-                                    : 'Pantau undangan dan penugasan pendampingan Anda dari dasbor.')}
+                                    ? 'Persiapan utama Anda sudah lengkap. Silakan buka direktori calon.'
+                                    : 'Persiapan utama Anda sudah lengkap. Pantau peserta dampingan di portal pendamping.')}
                         </p>
                         <a
                             href={action.href}

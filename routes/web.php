@@ -4,6 +4,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Directory\CandidateDirectoryController;
 use App\Http\Controllers\GuardianPortalController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PendampingAssociationController;
 use App\Http\Controllers\PendampingInvitationController;
 use App\Http\Controllers\PendampingInvitationRedemptionController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Pengajuan\PengajuanController;
 use App\Http\Controllers\Pengajuan\SentInterestController;
 use App\Http\Controllers\RegistrationPolicyController;
 use App\Http\Controllers\TaarufStatusController;
+use App\Http\Middleware\EnsureAccountContext;
 use App\Support\RegistrationPolicies;
 use Illuminate\Support\Facades\Route;
 
@@ -21,10 +23,15 @@ Route::get('kebijakan/'.RegistrationPolicies::PLACEHOLDER_VERSION.'/{document}',
     ->name('registration.policy');
 Route::get('onboarding', [HomeController::class, 'onboarding'])->middleware('auth')->name('onboarding');
 Route::get('pendamping/invitation/redeem', [PendampingInvitationRedemptionController::class, 'entry'])->name('pendamping.invitation.entry');
+Route::middleware('auth')->group(function () {
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+});
+
 Route::middleware('auth')->name('pendamping.association.')->controller(PendampingAssociationController::class)->group(function () {
     Route::get('pendamping/association', 'show')->name('show');
     Route::get('pendamping/assignments', 'assignments')->name('assignments');
-    Route::delete('pendamping/associations/{assignment}', 'destroy')->middleware(\App\Http\Middleware\EnsureAccountContext::class)
+    Route::delete('pendamping/associations/{assignment}', 'destroy')->middleware(EnsureAccountContext::class)
         ->where('assignment', '[1-9][0-9]*')->name('destroy');
 });
 

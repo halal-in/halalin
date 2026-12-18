@@ -1,9 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
-    ArrowRight,
-    ChevronRight,
     CircleCheck,
-    Download,
     Gauge,
     KeyRound,
     MapPinCheck,
@@ -16,12 +13,12 @@ import {
     Table2,
     Timer,
     UserCog,
-    UserRoundPlus,
     UsersRound,
 } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { AdminBadge } from '@/components/admin/admin-badge';
-import { AdminButton, Card, PageHeader } from '@/components/admin/admin-ui';
-import { demoAction } from '@/lib/admin-demo';
+import { Card, PageHeader } from '@/components/admin/admin-ui';
 import { cn } from '@/lib/utils';
 import type { AccessProps, AccessRole } from '@/types';
 
@@ -76,40 +73,28 @@ export default function AdminAccess({
     auditTrail,
     streamId,
 }: AccessProps) {
+    const [refreshing, setRefreshing] = useState(false);
+
+    const refreshLogs = () => {
+        setRefreshing(true);
+        router.reload({
+            only: ['auditTrail'],
+            onSuccess: () => toast.success('Audit log diperbarui'),
+            onFinish: () => setRefreshing(false),
+        });
+    };
+
     return (
         <>
             <Head title="Hak Akses & Keamanan" />
 
             <PageHeader
-                eyebrow="Modul Tata Kelola Otoritas"
-                title="Hak Akses (RBAC) & Keamanan Rute"
-                description="Lihat izin moderator, pengaturan keamanan dan riwayat audit."
-                actions={
-                    <>
-                        <AdminButton
-                            variant="secondary"
-                            icon={Download}
-                            onClick={() =>
-                                demoAction('Ekspor audit log belum tersedia')
-                            }
-                        >
-                            Audit Log Ekspor
-                        </AdminButton>
-                        <AdminButton
-                            variant="secondary"
-                            icon={UserRoundPlus}
-                            onClick={() =>
-                                demoAction('Undangan moderator belum tersedia')
-                            }
-                        >
-                            Undang Moderator
-                        </AdminButton>
-                    </>
-                }
+                title="Hak Akses & Keamanan"
+                description="Ringkasan izin moderator, parameter keamanan, dan log audit."
             />
 
             {/* Security status */}
-            <section className="mt-5 flex items-center gap-4 rounded-2xl border border-brand/20 bg-mint/50 px-6 py-4">
+            <section className="mt-5 flex flex-wrap items-center gap-4 rounded-2xl border border-brand/20 bg-mint/50 px-6 py-4">
                 <span className="grid size-10 place-items-center rounded-lg bg-brand-deep text-white">
                     <ShieldCheck className="size-5" />
                 </span>
@@ -145,7 +130,7 @@ export default function AdminAccess({
                     {roles.length} Peran Terdaftar
                 </p>
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-4">
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {roles.map((role) => {
                     const tone = roleTones[role.tone];
                     const Icon = ShieldCheck;
@@ -153,14 +138,8 @@ export default function AdminAccess({
                     return (
                         <Card
                             key={role.key}
-                            className="relative flex flex-col overflow-hidden p-5"
+                            className="flex flex-col p-5"
                         >
-                            <span
-                                className={cn(
-                                    'absolute inset-x-0 top-0 h-1',
-                                    tone.bar,
-                                )}
-                            />
                             <div className="flex items-center justify-between">
                                 <span
                                     className={cn(
@@ -193,21 +172,10 @@ export default function AdminAccess({
                             <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">
                                 {role.description}
                             </p>
-                            <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                            <div className="mt-4 border-t border-slate-100 pt-3">
                                 <p className="text-xs text-slate-600">
                                     Cakupan Modul: {role.scope}
                                 </p>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        demoAction(
-                                            `Detail role ${role.name} belum tersedia`,
-                                        )
-                                    }
-                                    className="inline-flex shrink-0 cursor-pointer items-center text-sm font-medium text-slate-800 hover:text-brand-deep"
-                                >
-                                    Detail <ChevronRight className="size-4" />
-                                </button>
                             </div>
                         </Card>
                     );
@@ -228,7 +196,8 @@ export default function AdminAccess({
                     </div>
                 </div>
 
-                <table className="w-full text-left">
+                <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left">
                     <thead className="border-y border-slate-200 bg-porcelain text-xs font-semibold tracking-[0.06em] text-slate-700 uppercase">
                         <tr>
                             <th scope="col" className="w-[44%] px-6 py-4">
@@ -289,28 +258,24 @@ export default function AdminAccess({
                         ))}
                     </tbody>
                 </table>
+                </div>
             </Card>
 
-            <div className="mt-6 grid grid-cols-2 gap-6">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* API security */}
-                <Card className="flex flex-col p-6">
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                            <span className="grid size-10 place-items-center rounded-lg bg-mint text-brand-deep">
-                                <Router className="size-5" />
-                            </span>
-                            <div>
-                                <h2 className="font-display text-xl font-semibold text-brand-deep">
-                                    Konfigurasi Keamanan Rute API
-                                </h2>
-                                <p className="text-sm text-slate-600">
-                                    Gatekeeper Engine V2.4 Parameter
-                                </p>
-                            </div>
+                <Card className="flex min-w-0 flex-col p-6">
+                    <div className="flex items-start gap-3">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-mint text-brand-deep">
+                            <Router className="size-5" />
+                        </span>
+                        <div>
+                            <h2 className="font-display text-xl font-semibold text-brand-deep">
+                                Konfigurasi Keamanan Rute API
+                            </h2>
+                            <p className="text-sm text-slate-600">
+                                Parameter aktif middleware &amp; sesi panel admin
+                            </p>
                         </div>
-                        <AdminBadge tone="mint" className="px-3 py-1">
-                            Optimal
-                        </AdminBadge>
                     </div>
 
                     <ul className="mt-5 space-y-3">
@@ -354,48 +319,27 @@ export default function AdminAccess({
                         })}
                     </ul>
 
-                    <div className="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                    <div className="mt-auto border-t border-slate-100 pt-4">
                         <p className="text-sm text-slate-600">
-                            Divalidasi oleh Core Firewall Engine
+                            Konfigurasi keamanan aktif pada rute panel moderator
                         </p>
-                        <AdminButton
-                            variant="primary"
-                            onClick={() =>
-                                demoAction(
-                                    'Parameter middleware belum dapat diubah',
-                                )
-                            }
-                        >
-                            Sesuaikan Parameter Middleware
-                        </AdminButton>
                     </div>
                 </Card>
 
                 {/* Audit trail */}
-                <Card className="flex flex-col p-6">
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                            <span className="grid size-10 place-items-center rounded-lg bg-slate-100 text-slate-700">
-                                <ScrollText className="size-5" />
-                            </span>
-                            <div>
-                                <h2 className="font-display text-xl font-semibold text-brand-deep">
-                                    Audit Trail Aktivitas Admin Terkini
-                                </h2>
-                                <p className="text-sm text-slate-600">
-                                    Rekaman Forensik Keamanan Terverifikasi
-                                </p>
-                            </div>
+                <Card className="flex min-w-0 flex-col p-6">
+                    <div className="flex items-start gap-3">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-700">
+                            <ScrollText className="size-5" />
+                        </span>
+                        <div>
+                            <h2 className="font-display text-xl font-semibold text-brand-deep">
+                                Audit Trail Aktivitas Admin Terkini
+                            </h2>
+                            <p className="text-sm text-slate-600">
+                                Catatan aktivitas terbaru dari tabel audit log
+                            </p>
                         </div>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                demoAction('Halaman log lengkap belum tersedia')
-                            }
-                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm font-medium text-slate-800 hover:text-brand-deep"
-                        >
-                            Lihat Semua Log <ArrowRight className="size-4" />
-                        </button>
                     </div>
 
                     <ol className="mt-5 space-y-3">
@@ -436,9 +380,7 @@ export default function AdminAccess({
                                                             : 'font-semibold text-slate-900',
                                                     )}
                                                 >
-                                                    {entry.tone === 'red'
-                                                        ? entry.target
-                                                        : entry.target}
+                                                    {entry.target}
                                                 </strong>
                                             )}
                                         </p>
@@ -455,15 +397,17 @@ export default function AdminAccess({
                         </p>
                         <button
                             type="button"
-                            onClick={() =>
-                                demoAction(
-                                    'Log sudah terbaru',
-                                    'Tidak ada aktivitas baru sejak halaman dibuka.',
-                                )
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-slate-800 hover:text-brand-deep"
+                            disabled={refreshing}
+                            onClick={refreshLogs}
+                            className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-slate-800 hover:text-brand-deep disabled:opacity-50"
                         >
-                            <RefreshCw className="size-4" /> Refresh Log
+                            <RefreshCw
+                                className={cn(
+                                    'size-4',
+                                    refreshing && 'animate-spin',
+                                )}
+                            />{' '}
+                            Refresh Log
                         </button>
                     </div>
                 </Card>

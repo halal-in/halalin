@@ -19,7 +19,9 @@ import {
     suggestedNextStep,
 } from "@/features/onboarding/progress";
 import type { AccountProgress } from "@/features/onboarding/progress";
-import { dashboard, onboarding } from "@/routes";
+import { onboarding } from "@/routes";
+import { index as directory } from "@/routes/directory";
+import { portal as guardianPortal } from "@/routes/guardian";
 import { edit as editCv } from "@/routes/cv";
 import { notice } from "@/routes/verification";
 import type { Auth } from "@/types";
@@ -302,7 +304,16 @@ function PostSaveNextStepCard({
                               ? "Buka CV Saya"
                               : next.action.label,
                   }
-                : { href: dashboard.url(), label: "Buka dasbor" };
+                : {
+                      href:
+                          progress.role === "guardian"
+                              ? guardianPortal.url()
+                              : directory.url(),
+                      label:
+                          progress.role === "guardian"
+                              ? "Buka Portal Pendamping"
+                              : "Buka Direktori",
+                  };
 
         return (
             <section
@@ -347,14 +358,6 @@ function PostSaveNextStepCard({
                             className="inline-flex min-h-9 items-center px-2 text-xs font-semibold text-primary underline-offset-4 hover:underline"
                         >
                             Buka CV Saya
-                        </a>
-                    )}
-                    {next?.action && next.id !== "profile" && (
-                        <a
-                            href={dashboard.url()}
-                            className="inline-flex min-h-9 items-center px-2 text-xs font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                        >
-                            Dasbor
                         </a>
                     )}
                 </div>

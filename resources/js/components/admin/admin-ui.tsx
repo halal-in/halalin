@@ -28,8 +28,6 @@ export function Card({
 }
 
 export function PageHeader({
-    eyebrow,
-    eyebrowIcon: EyebrowIcon,
     title,
     badge,
     description,
@@ -39,24 +37,14 @@ export function PageHeader({
     eyebrowIcon?: ComponentType<LucideProps>;
     title: string;
     badge?: string;
-    description: string;
+    description?: string;
     actions?: ReactNode;
 }) {
     return (
-        <Card className="flex items-start justify-between gap-8 px-7 py-6">
-            <div className="max-w-2xl min-w-0">
-                {eyebrow && (
-                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-[0.1em] text-brand uppercase">
-                        {EyebrowIcon ? (
-                            <EyebrowIcon className="size-4" strokeWidth={2} />
-                        ) : (
-                            <span className="size-1.5 rounded-full bg-brand-deep" />
-                        )}
-                        {eyebrow}
-                    </p>
-                )}
-                <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="font-display text-[2rem] leading-tight font-semibold text-brand-deep">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-5">
+            <div className="max-w-2xl min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="font-display text-2xl leading-tight font-semibold text-brand-deep sm:text-[1.75rem]">
                         {title}
                     </h2>
                     {badge && (
@@ -65,16 +53,16 @@ export function PageHeader({
                         </span>
                     )}
                 </div>
-                <p className="mt-2 text-[0.95rem] leading-relaxed text-slate-600">
-                    {description}
-                </p>
+                {description && (
+                    <p className="mt-1 text-sm text-slate-600">{description}</p>
+                )}
             </div>
             {actions && (
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
                     {actions}
                 </div>
             )}
-        </Card>
+        </div>
     );
 }
 

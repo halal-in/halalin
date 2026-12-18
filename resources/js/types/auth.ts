@@ -5,6 +5,7 @@ export type User = {
     avatar?: string;
     email_verified_at: string | null;
     emailConfirmed?: boolean;
+    homeUrl?: string;
     is_verified?: boolean;
     is_blocked?: boolean;
     role?: {
@@ -28,4 +29,20 @@ export type TwoFactorSetupData = {
 
 export type TwoFactorSecretKey = {
     secretKey: string;
+};
+
+export type UserNotificationItem = {
+    id: string;
+    category: string;
+    action: string;
+    title: string;
+    body: string;
+    url: string | null;
+    read: boolean;
+    createdAt: string;
+};
+
+export type SharedNotifications = {
+    unreadCount: number;
+    items: UserNotificationItem[];
 };

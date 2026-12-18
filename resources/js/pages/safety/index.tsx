@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/hooks/use-auth';
 
 type Urgency = 'kritis' | 'tinggi' | 'sedang' | 'rendah';
 
@@ -143,6 +144,7 @@ export default function SafetyIndex({
     reports,
     flash,
 }: SafetyIndexProps) {
+    const { user } = useAuth();
     const [blockDialogOpen, setBlockDialogOpen] = useState(false);
     const [blockReason, setBlockReason] = useState('');
     const [busy, setBusy] = useState(false);
@@ -208,7 +210,7 @@ export default function SafetyIndex({
 
             <div className="mx-auto w-full max-w-4xl space-y-5 text-foreground">
                 <ZawjanPageHeader
-                    backHref="/dashboard"
+                    backHref={user?.homeUrl ?? '/'}
                     backLabel="Dasbor"
                     title="Keamanan"
                     description="Anda dapat melapor, memblokir, atau mengakhiri ta'aruf kapan saja tanpa izin pihak lain."

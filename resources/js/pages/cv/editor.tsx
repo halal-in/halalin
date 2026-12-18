@@ -23,16 +23,16 @@ import {
     SectionProgress,
 } from "@/features/cv/questionnaire";
 import { VisibilitySettings } from "@/features/cv/visibility-settings";
-import { dashboard } from "@/routes";
+import { onboarding } from "@/routes";
 import { edit as editProfile } from "@/routes/profile";
 import type { Auth } from "@/types";
 
 export default function CvEditorPage() {
-    const owner = usePage<{ auth: Auth }>().props.auth.user.id;
-    return <PrivateEditor key={owner} owner={owner} />;
+    const { user } = usePage<{ auth: Auth }>().props.auth;
+    return <PrivateEditor key={user.id} owner={user.id} backHref={user.homeUrl ?? onboarding.url()} />;
 }
 
-function PrivateEditor({ owner }: { owner: number }) {
+function PrivateEditor({ owner, backHref }: { owner: number; backHref: string }) {
     const [initial, setInitial] = useState<DraftPayload>();
     const [denied, setDenied] = useState(false);
     const [checking, setChecking] = useState(true);
@@ -132,8 +132,8 @@ function PrivateEditor({ owner }: { owner: number }) {
                 <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-8">
                     <BrandLogo className="h-7 sm:h-8" />
                     <Button asChild variant="ghost" className="min-h-10">
-                        <a href={dashboard.url()}>
-                            <ArrowLeft aria-hidden /> Kembali ke dasbor
+                        <a href={backHref}>
+                            <ArrowLeft aria-hidden /> Kembali
                         </a>
                     </Button>
                 </div>

@@ -1,7 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Home, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { dashboard, home } from '@/routes';
+import { useAuth } from '@/hooks/use-auth';
+import { home } from '@/routes';
 
 interface ForbiddenPageProps {
     status: number;
@@ -16,6 +17,8 @@ export default function ForbiddenPage({
     isGuardianPortal,
     currentRole,
 }: ForbiddenPageProps) {
+    const { user } = useAuth();
+    const backUrl = user?.homeUrl ?? home().url;
     const title = isGuardianPortal
         ? 'Portal Wali hanya untuk peran Guardian'
         : 'Akses halaman dibatasi';
@@ -68,11 +71,11 @@ export default function ForbiddenPage({
 
                     <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
                         <Link
-                            href={dashboard().url}
+                            href={backUrl}
                             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#125B44] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] sm:w-auto"
                         >
                             <ArrowLeft className="h-4 w-4" />
-                            <span>Kembali ke Dasbor</span>
+                            <span>Kembali</span>
                         </Link>
 
                         <Link

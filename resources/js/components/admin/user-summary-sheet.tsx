@@ -1,16 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import { Ban, Gavel, IdCard, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
-import {
-    ChevronRight,
-    Contact,
-    Gavel,
-    IdCard,
-    MessagesSquare,
-    KeyRound,
-    X,
-} from 'lucide-react';
 import { AdminButton, SectionLabel } from '@/components/admin/admin-ui';
-import { demoAction } from '@/lib/admin-demo';
 import type { ManagedUser } from '@/types';
 
 type Props = {
@@ -19,15 +10,11 @@ type Props = {
     canSanction: boolean;
     onWarn: (user: ManagedUser, reason: string) => void;
     onSuspend: (user: ManagedUser, reason: string, days: number) => void;
+    onBan: (user: ManagedUser, reason: string) => void;
+    onRestore: (user: ManagedUser, reason: string) => void;
 };
 
 const suspendDays = [3, 7, 14, 30];
-
-const quickActions = [
-    { label: "Lihat Log Chat Ta'aruf yang Didampingi", icon: MessagesSquare },
-    { label: 'Verifikasi Riwayat Telepon Wali', icon: Contact },
-    { label: 'Kirim Tautan Reset Kredensial', icon: KeyRound },
-];
 
 function Field({ label, value }: { label: string; value: string }) {
     return (
@@ -47,10 +34,12 @@ export function UserSummarySheet({
     canSanction,
     onWarn,
     onSuspend,
+    onBan,
+    onRestore,
 }: Props) {
+    const isBanned = user?.account.status === 'banned';
     const sanctioned =
-        user?.account.status === 'suspended' ||
-        user?.account.status === 'banned';
+        user?.account.status === 'suspended' || isBanned;
     const [days, setDays] = useState(7);
     // Mounted with key={user.id} by the page, so the reason resets per user.
     const [reason, setReason] = useState('');
@@ -60,7 +49,7 @@ export function UserSummarySheet({
         <Dialog.Root open={user !== null} onOpenChange={onOpenChange}>
             <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-brand-deep/30 backdrop-blur-[1px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-                <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-[440px] flex-col bg-white font-jakarta text-ink shadow-2xl data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right">
+                <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col bg-white font-jakarta text-ink shadow-2xl data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right">
                     {user && (
                         <>
                             <header className="flex items-start gap-3 border-b border-slate-200 bg-porcelain px-6 py-5">
@@ -117,33 +106,6 @@ export function UserSummarySheet({
                                     </p>
                                 </section>
 
-                                <section>
-                                    <SectionLabel>
-                                        Tindakan Cepat Moderator
-                                    </SectionLabel>
-                                    <ul className="mt-2 space-y-2">
-                                        {quickActions.map(
-                                            ({ label, icon: Icon }) => (
-                                                <li key={label}>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            demoAction(label)
-                                                        }
-                                                        className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-porcelain px-4 py-3 text-left text-[0.95rem] text-slate-800 hover:border-slate-300 hover:bg-white"
-                                                    >
-                                                        <Icon className="size-5 text-brand-deep" />
-                                                        <span className="flex-1">
-                                                            {label}
-                                                        </span>
-                                                        <ChevronRight className="size-4 text-slate-500" />
-                                                    </button>
-                                                </li>
-                                            ),
-                                        )}
-                                    </ul>
-                                </section>
-
                                 <section className="rounded-xl border border-red-200 bg-red-50/60 p-4">
                                     <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-red-700">
                                         <Gavel className="size-5" />
@@ -191,7 +153,7 @@ export function UserSummarySheet({
                                             ))}
                                         </select>
                                     </label>
-                                    <div className="mt-3 grid grid-cols-2 gap-3">
+                                    <div className="mt-3 grid grid-cols-2 gap-2.5">
                                         <AdminButton
                                             disabled={
                                                 !canSanction || !hasReason
@@ -224,23 +186,48 @@ export function UserSummarySheet({
                                                 : 'Tangguhkan Akun'}
                                         </AdminButton>
                                     </div>
+                                    <div className="mt-2.5 grid grid-cols-1 gap-2">
+                                        {!isBanned && (
+                                            <AdminButton
+                                                variant="danger"
+                                                icon={Ban}
+                                                disabled={
+                                                    !canSanction || !hasReason
+                                                }
+                                                onClick={() => {
+                                                    onBan(user, reason.trim());
+                                                    setReason('');
+                                                }}
+                                            >
+                                                Blokir Permanen
+                                            </AdminButton>
+                                        )}
+                                        {sanctioned && (
+                                            <AdminButton
+                                                variant="primary"
+                                                icon={RotateCcw}
+                                                disabled={
+                                                    !canSanction || !hasReason
+                                                }
+                                                onClick={() => {
+                                                    onRestore(
+                                                        user,
+                                                        reason.trim(),
+                                                    );
+                                                    setReason('');
+                                                }}
+                                            >
+                                                Pulihkan Akun
+                                            </AdminButton>
+                                        )}
+                                    </div>
                                 </section>
                             </div>
 
-                            <footer className="flex items-center justify-between border-t border-slate-200 bg-porcelain px-6 py-4">
+                            <footer className="flex items-center justify-end border-t border-slate-200 bg-porcelain px-6 py-4">
                                 <Dialog.Close asChild>
                                     <AdminButton>Tutup</AdminButton>
                                 </Dialog.Close>
-                                <AdminButton
-                                    variant="primary"
-                                    onClick={() =>
-                                        demoAction(
-                                            'Lembar audit penuh belum tersedia',
-                                        )
-                                    }
-                                >
-                                    Buka Lembar Audit Penuh
-                                </AdminButton>
                             </footer>
                         </>
                     )}
