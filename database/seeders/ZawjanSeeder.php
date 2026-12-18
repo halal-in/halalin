@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -61,6 +62,7 @@ class ZawjanSeeder extends Seeder
                 'phone_number' => $phone,
                 'is_verified' => true,
                 'age' => (string) $age,
+                'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow($age)->toDateString(),
                 'location' => $city,
                 'is_blocked' => false,
                 'created_at' => $now,

@@ -150,6 +150,7 @@ class AdminPanelSeeder extends Seeder
                 'phone_number' => '0812'.str_pad((string) (1000 + $i), 8, '0', STR_PAD_LEFT),
                 'is_verified' => ! $pending,
                 'age' => (string) $age,
+                'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow($age)->toDateString(),
                 'location' => $city,
                 'gender' => User::PANEL_GENDER[$gender],
                 'is_blocked' => $state === 'banned',
@@ -203,6 +204,7 @@ class AdminPanelSeeder extends Seeder
             'phone_number' => '081300000001',
             'is_verified' => true,
             'age' => '52',
+            'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow(52)->toDateString(),
             'location' => 'Bandung',
         ]);
         // Upstream schema: a guardian row links the wali to one ward (the first pair's akhwat).
