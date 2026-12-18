@@ -1,87 +1,54 @@
 import { Head, Link, usePage } from "@inertiajs/react";
-import {
-    CheckCircle2,
-    Eye,
-    FileLock2,
-    HeartHandshake,
-    MinusCircle,
-    ShieldCheck,
-    UserCheck,
-} from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dashboard, home, login, register } from "@/routes";
 
 type Props = {
-    canRegister?: boolean;
+    canRegister: boolean;
+    documents: { title: string; url: string; status: string }[];
 };
 
 const PROCESS_STEPS = [
     {
-        title: "Verifikasi & Biodata",
-        body: "Peserta berusia 19 tahun ke atas melengkapi biodata CV ta'aruf dan menyelesaikan verifikasi identitas sebelum membuka katalog.",
-        icon: ShieldCheck,
+        title: "Siapkan profil Anda",
+        body: "Konfirmasi email, lengkapi CV ta’aruf, lalu ajukan verifikasi identitas. Draf CV tetap pribadi sampai Anda menerbitkannya.",
     },
     {
-        title: "Undang Pendamping",
-        body: "Setiap peserta menominasikan pendamping dewasa (18+) yang terverifikasi secara mandiri sebelum perkenalan dimulai.",
-        icon: UserCheck,
+        title: "Undang pendamping",
+        body: "Pilih orang dewasa yang Anda percaya. Pendamping perlu memiliki akun sendiri dan menjalani verifikasi.",
     },
     {
-        title: "Pengajuan Eksklusif",
-        body: "Satu pengajuan aktif pada satu waktu. Perkenalan berlanjut setelah kedua peserta menerima dan kedua pendamping menyetujui.",
-        icon: HeartHandshake,
+        title: "Ajukan perkenalan",
+        body: "Fokus pada satu pengajuan aktif. Jika kedua peserta setuju, masing-masing pendamping akan dimintai persetujuan.",
     },
     {
-        title: "Ruang Terawasi",
-        body: "Komunikasi berlangsung di ruang empat anggota bersama kedua pendamping, dengan kontrol izin foto dan opsi berhenti kapan saja.",
-        icon: Eye,
+        title: "Mulai percakapan berempat",
+        body: "Setelah semua setuju, Anda dan calon pasangan dapat berbincang bersama kedua pendamping.",
     },
-] as const;
-
-const PRIVACY_ITEMS = [
-    {
-        title: "Foto Terlindungi Secara Default",
-        body: "Foto kandidat tidak terbuka otomatis. Pemilik foto memberikan izin kepada penerima tertentu dengan konfirmasi pendamping, dan dapat mencabut akses tampilan berikutnya.",
-        icon: FileLock2,
-    },
-    {
-        title: "Satu Perkenalan dalam Satu Waktu",
-        body: "Tidak ada mekanisme geser tanpa arah atau obrolan paralel. Fokus diberikan pada satu pengajuan ta’aruf yang saling disetujui.",
-        icon: Eye,
-    },
-    {
-        title: "Kontrol Keselamatan Sepihak",
-        body: "Peserta dapat menghentikan ta’aruf, memblokir, atau mengajukan laporan kapan saja tanpa memerlukan persetujuan pihak lawan maupun pendamping.",
-        icon: ShieldCheck,
-    },
-] as const;
-
-const VERIFICATION_CHECKS = [
-    "Konfirmasi kepemilikan alamat email akun",
-    "Pemeriksaan identitas dan batas usia minimal (19+ peserta, 18+ pendamping)",
-    "Persetujuan eksplisit tujuan ta'aruf, ketentuan layanan, dan kebijakan privasi",
-] as const;
-
-const VERIFICATION_LIMITS = [
-    "Status perkawinan atau catatan sipil (merupakan pernyataan mandiri pengguna)",
-    "Hubungan darah atau keabsahan status wali nikah secara hukum",
-    "Kesungguhan niat, kecocokan pribadi, atau jaminan hasil pernikahan",
-] as const;
+];
 
 const FAQ_ITEMS = [
     {
-        q: "Siapa yang dapat mendaftar di Zawjan?",
-        a: "Peserta ta’aruf dapat mendaftar mulai usia 19 tahun, sedangkan pendamping dapat mendaftar atau diundang mulai usia 18 tahun. Setiap akun hanya memiliki satu peran.",
+        q: "Siapa yang dapat mendaftar?",
+        a: "Usia minimum peserta ta’aruf adalah 19 tahun. Pendamping harus berusia minimal 18 tahun. Setiap akun hanya memiliki satu peran.",
     },
     {
-        q: "Apa perbedaan konfirmasi email dan verifikasi identitas?",
-        a: "Konfirmasi email memastikan alamat email aktif milik pengguna. Verifikasi identitas memeriksa kecocokan identitas dan usia sebelum peserta dapat melihat katalog atau mengajukan ta’aruf.",
+        q: "Apa yang diperiksa saat verifikasi?",
+        a: "Konfirmasi email memeriksa akses ke alamat email Anda. Verifikasi identitas memeriksa identitas dan usia. Saat mendaftar, Anda juga perlu membaca dan menyetujui ketentuan sesuai peran Anda.",
     },
     {
-        q: "Apakah Zawjan melangsungkan akad nikah atau layanan KUA?",
-        a: "Tidak. Zawjan memfasilitasi proses perkenalan awal (ta’aruf) secara terstruktur, dan bukan layanan KUA maupun penyelenggara akad nikah.",
+        q: "Apakah verifikasi menjamin status perkawinan?",
+        a: "Tidak. Status perkawinan berasal dari keterangan pengguna. Zawjan tidak memeriksa catatan sipil dan tidak dapat menjamin niat, kecocokan, atau hasil perkenalan.",
     },
-] as const;
+    {
+        q: "Apakah pendamping otomatis menjadi wali nikah?",
+        a: "Tidak. Pendamping membantu menilai pengajuan dan mendampingi percakapan. Penunjukan ini tidak membuktikan hubungan darah maupun kewenangan sebagai wali nikah.",
+    },
+    {
+        q: "Apakah Zawjan melayani akad nikah?",
+        a: "Zawjan membantu proses perkenalan menuju pernikahan. Zawjan tidak melangsungkan akad nikah dan bukan layanan KUA.",
+    },
+];
 
 function ZawjanWordmark({ className }: { className?: string }) {
     return (
@@ -135,7 +102,7 @@ function SectionNav({ className }: { className: string }) {
     );
 }
 
-export default function Welcome({ canRegister = true }: Props) {
+export default function Welcome({ canRegister, documents = [] }: Props) {
     const { auth } = usePage().props;
     const isAuthenticated = Boolean(auth.user);
 
@@ -190,18 +157,13 @@ export default function Welcome({ canRegister = true }: Props) {
                     <section className="bg-linear-to-b from-secondary/70 to-background">
                         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
                             <div>
-                                <p className="text-sm font-semibold tracking-wide text-primary uppercase">
-                                    Ta&apos;aruf terarah · 19+
-                                </p>
-                                <h1 className="mt-3 font-serif text-4xl leading-[1.12] font-semibold text-heading md:text-5xl lg:text-6xl">
+                                <h1 className="font-serif text-4xl leading-[1.12] font-semibold text-balance text-heading md:text-5xl lg:text-6xl">
                                     Saling mengenal, dengan tenang.
                                 </h1>
-                                <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                                    Zawjan membantu Muslim dewasa Indonesia
-                                    berusia 19 tahun ke atas membangun
-                                    perkenalan menuju pernikahan melalui biodata
-                                    terstruktur, privasi bertahap, dan
-                                    pendampingan keluarga yang jelas.
+                                <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+                                    Persiapkan ta’aruf menuju pernikahan bersama
+                                    pendamping yang Anda percaya. Anda menentukan
+                                    kapan dan dengan siapa foto dibagikan.
                                 </p>
                                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                                     {isAuthenticated ? (
@@ -230,232 +192,106 @@ export default function Welcome({ canRegister = true }: Props) {
                                 </div>
                             </div>
 
-                            <aside
-                                aria-label="Ringkasan prinsip Zawjan"
-                                className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-7"
-                            >
-                                <p className="text-xs font-semibold tracking-wide text-primary uppercase">
-                                    Hangat · Terjaga · Terarah
-                                </p>
-                                <h2 className="mt-2 font-serif text-2xl font-semibold text-heading">
-                                    Dirancang untuk kejelasan, bukan
-                                    ketergesaan.
-                                </h2>
-                                <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
-                                    <li className="flex items-start gap-2.5">
-                                        <CheckCircle2
-                                            className="mt-0.5 size-4 shrink-0 text-primary"
-                                            aria-hidden="true"
-                                        />
-                                        <span>
-                                            Ruang perkenalan melibatkan empat
-                                            anggota: kedua peserta dan
-                                            masing-masing pendamping.
-                                        </span>
-                                    </li>
-                                    <li className="flex items-start gap-2.5">
-                                        <CheckCircle2
-                                            className="mt-0.5 size-4 shrink-0 text-primary"
-                                            aria-hidden="true"
-                                        />
-                                        <span>
-                                            Satu pengajuan eksklusif pada satu
-                                            waktu hingga disepakati atau
-                                            diakhiri.
-                                        </span>
-                                    </li>
-                                    <li className="flex items-start gap-2.5">
-                                        <CheckCircle2
-                                            className="mt-0.5 size-4 shrink-0 text-primary"
-                                            aria-hidden="true"
-                                        />
-                                        <span>
-                                            Foto bersifat privat secara default
-                                            dan hanya dibuka atas izin pemilik
-                                            serta konfirmasi pendamping.
-                                        </span>
-                                    </li>
-                                </ul>
-                            </aside>
+                            <img
+                                src="/zawjan-journey.svg"
+                                alt=""
+                                width={480}
+                                height={245}
+                                className="mx-auto w-full max-w-lg rounded-b-3xl"
+                            />
                         </div>
                     </section>
 
-                    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-                        <h2
-                            id="proses"
-                            tabIndex={-1}
-                            className="font-serif text-3xl font-semibold text-heading md:text-4xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
-                        >
-                            Empat tahap perkenalan yang terjaga
-                        </h2>
-                        <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-                            Setiap langkah dirancang agar niat, persetujuan, dan
-                            batas privasi tetap jelas sejak awal.
-                        </p>
-
-                        <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                            {PROCESS_STEPS.map((step, index) => {
-                                const Icon = step.icon;
-                                return (
-                                    <li
-                                        key={step.title}
-                                        className="rounded-2xl border border-border bg-card p-5 shadow-xs"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <span className="flex size-10 items-center justify-center rounded-full bg-secondary text-primary">
-                                                <Icon
-                                                    className="size-5"
-                                                    aria-hidden="true"
-                                                />
-                                            </span>
-                                            <span className="text-sm font-semibold text-muted-foreground">
-                                                Tahap {index + 1}
-                                            </span>
-                                        </div>
-                                        <h3 className="mt-4 text-lg font-semibold text-foreground">
-                                            {step.title}
-                                        </h3>
-                                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    <section className="mx-auto grid max-w-6xl items-start gap-8 px-4 py-14 sm:px-6 md:grid-cols-[2fr_3fr] md:gap-14 md:py-20 lg:px-8">
+                        <div>
+                            <h2
+                                id="proses"
+                                tabIndex={-1}
+                                className="font-serif text-3xl font-semibold text-balance text-heading focus-visible:outline-2 focus-visible:outline-offset-4 md:text-4xl"
+                            >
+                                Empat langkah menuju perkenalan
+                            </h2>
+                            <img
+                                src="/zawjan-tea.svg"
+                                width={400}
+                                height={250}
+                                loading="lazy"
+                                alt=""
+                                className="mx-auto mt-6 w-60 max-w-full md:mt-10 md:w-full"
+                            />
+                        </div>
+                        <ol className="divide-y border-y">
+                            {PROCESS_STEPS.map((step, index) => (
+                                <li key={step.title} className="flex gap-5 py-5 sm:gap-7">
+                                    <span aria-hidden="true" className="font-serif text-3xl text-primary">
+                                        0{index + 1}
+                                    </span>
+                                    <div>
+                                        <h3 className="font-semibold">{step.title}</h3>
+                                        <p className="mt-1 text-sm leading-6 text-muted-foreground sm:text-base">
                                             {step.body}
                                         </p>
-                                    </li>
-                                );
-                            })}
+                                    </div>
+                                </li>
+                            ))}
                         </ol>
                     </section>
 
-                    <section className="bg-feature py-14 text-white md:py-20">
-                        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                            <h2
-                                id="privasi"
-                                tabIndex={-1}
-                                className="font-serif text-3xl font-semibold text-white md:text-4xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
-                            >
-                                Privasi yang dibuka secara bertahap
-                            </h2>
-
-                            <ul className="mt-8 grid gap-4 md:grid-cols-3">
-                                {PRIVACY_ITEMS.map((item) => {
-                                    const Icon = item.icon;
-                                    return (
-                                        <li
-                                            key={item.title}
-                                            className="rounded-2xl border border-white/15 bg-white/5 p-5"
-                                        >
-                                            <Icon
-                                                className="size-6 text-mint"
-                                                aria-hidden="true"
-                                            />
-                                            <h3 className="mt-3 text-lg font-semibold text-white">
-                                                {item.title}
-                                            </h3>
-                                            <p className="mt-2 text-sm leading-relaxed text-white/80">
-                                                {item.body}
-                                            </p>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-
-                            <p className="mt-6 max-w-3xl text-sm text-white/75">
-                                Pencabutan akses menghentikan penayangan foto di
-                                aplikasi ke depan, namun sistem tidak dapat
-                                menjamin penghapusan salinan yang sudah dilihat
-                                atau disimpan sebelumnya.
-                            </p>
-                        </div>
-                    </section>
-
-                    <section className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-2 lg:px-8">
-                        <div>
-                            <h2 className="font-serif text-3xl font-semibold text-heading">
-                                Cakupan pemeriksaan akun
-                            </h2>
-                            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                                <div className="rounded-2xl border border-border bg-card p-5">
-                                    <p className="font-semibold text-primary">
-                                        Yang diperiksa
-                                    </p>
-                                    <ul className="mt-3 space-y-2.5 text-sm text-foreground">
-                                        {VERIFICATION_CHECKS.map((item) => (
-                                            <li
-                                                key={item}
-                                                className="flex gap-2"
-                                            >
-                                                <CheckCircle2
-                                                    className="mt-0.5 size-4 shrink-0 text-primary"
-                                                    aria-hidden="true"
-                                                />
-                                                <span>{item}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-
-                                <div className="rounded-2xl border border-border bg-card p-5">
-                                    <p className="font-semibold text-muted-foreground">
-                                        Yang tidak dibuktikan
-                                    </p>
-                                    <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
-                                        {VERIFICATION_LIMITS.map((item) => (
-                                            <li
-                                                key={item}
-                                                className="flex gap-2"
-                                            >
-                                                <MinusCircle
-                                                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                                                    aria-hidden="true"
-                                                />
-                                                <span>{item}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
+                    <section className="bg-feature text-white">
+                        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 md:grid-cols-[3fr_2fr] md:gap-12 md:py-20 lg:px-8">
+                            <div>
+                                <h2
+                                    id="privasi"
+                                    tabIndex={-1}
+                                    className="font-serif text-3xl font-semibold text-balance focus-visible:outline-2 focus-visible:outline-offset-4 md:text-4xl"
+                                >
+                                    Anda yang menentukan siapa yang boleh melihat foto
+                                </h2>
+                                <p className="mt-5 leading-7 text-white/90">
+                                    Foto Anda tetap pribadi sampai Anda memberi izin
+                                    kepada penerima tertentu dan pendamping mengonfirmasinya.
+                                </p>
+                                <p className="mt-4 leading-7 text-white/90">
+                                    Anda bisa mencabut akses untuk mencegah penayangan
+                                    berikutnya. Salinan yang sudah disimpan penerima
+                                    tidak dapat ditarik kembali.
+                                </p>
+                                <p className="mt-6 border-t border-white/25 pt-5 text-sm leading-6 text-mint">
+                                    Merasa tidak nyaman? Anda dapat menghentikan
+                                    perkenalan, memblokir pengguna, atau membuat
+                                    laporan tanpa menunggu persetujuan pihak lain.
+                                </p>
                             </div>
-                        </div>
-
-                        <div className="rounded-2xl bg-secondary p-6 md:p-8">
-                            <h2 className="font-serif text-3xl font-semibold text-heading">
-                                Peran Pendamping Ta&apos;aruf
-                            </h2>
-                            <p className="mt-4 text-base leading-relaxed text-foreground">
-                                Kedua calon peserta wajib memiliki akun
-                                Pendamping Ta&apos;aruf masing-masing yang
-                                terverifikasi secara mandiri (minimal 18 tahun).
-                                Setelah kedua peserta saling menerima pengajuan,
-                                kedua pendamping harus menyetujui perkenalan
-                                tersebut sebelum percakapan dibuka.
-                            </p>
-                            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                                Penunjukan pendamping oleh peserta bersifat
-                                kepercayaan pribadi dan tidak membuktikan
-                                hubungan darah maupun status wali nikah secara
-                                hukum.
-                            </p>
+                            <img
+                                src="/zawjan-private.svg"
+                                width={400}
+                                height={320}
+                                loading="lazy"
+                                alt=""
+                                className="mx-auto w-56 max-w-full md:w-full"
+                            />
                         </div>
                     </section>
 
-                    <section className="mx-auto max-w-3xl px-4 pb-14 sm:px-6 md:pb-20 lg:px-8">
+                    <section className="mx-auto grid max-w-6xl items-start gap-7 px-4 py-14 sm:px-6 md:grid-cols-[2fr_3fr] md:gap-14 md:py-20 lg:px-8">
                         <h2
                             id="faq"
                             tabIndex={-1}
-                            className="font-serif text-3xl font-semibold text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                            className="font-serif text-3xl font-semibold text-balance text-heading focus-visible:outline-2 focus-visible:outline-offset-4 md:text-4xl"
                         >
                             Pertanyaan yang sering diajukan
                         </h2>
-                        <div className="mt-6 divide-y divide-border rounded-2xl border border-border bg-card">
+                        <div className="divide-y border-y">
                             {FAQ_ITEMS.map((item) => (
-                                <details key={item.q} className="group p-4">
-                                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none">
-                                        <span>{item.q}</span>
-                                        <span
-                                            className="text-lg text-primary transition-transform group-open:rotate-45"
+                                <details key={item.q} className="group">
+                                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                                        {item.q}
+                                        <Plus
                                             aria-hidden="true"
-                                        >
-                                            +
-                                        </span>
+                                            className="size-5 shrink-0 text-primary group-open:rotate-45 motion-safe:transition-transform"
+                                        />
                                     </summary>
-                                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                                    <p className="pb-5 leading-7 text-muted-foreground">
                                         {item.a}
                                     </p>
                                 </details>
@@ -463,84 +299,71 @@ export default function Welcome({ canRegister = true }: Props) {
                         </div>
                     </section>
 
-                    <section className="bg-background py-14">
-                        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-                            <h2 className="font-serif text-3xl font-semibold text-heading">
-                                Siap memulai dengan tenang?
+                    <section className="bg-secondary">
+                        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+                            <h2 className="font-serif text-3xl font-semibold text-balance text-heading">
+                                {isAuthenticated
+                                    ? "Lanjutkan langkah Anda"
+                                    : canRegister
+                                      ? "Siap memulai ta’aruf atau mendampingi?"
+                                      : "Sudah punya akun Zawjan?"}
                             </h2>
-                            <p className="mt-3 text-base text-muted-foreground">
-                                Buat akun untuk mengisi biodata atau masuk jika
-                                Anda sudah terdaftar.
-                            </p>
-                            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-                                {isAuthenticated ? (
-                                    <Link
-                                        href={dashboard()}
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-                                    >
-                                        Buka Dasbor
-                                    </Link>
-                                ) : (
-                                    <>
-                                        {canRegister && (
-                                            <Link
-                                                href={register()}
-                                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-                                            >
-                                                Buat Akun
-                                            </Link>
-                                        )}
-                                        <Link
-                                            href={login()}
-                                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-input bg-card px-6 text-base font-semibold text-heading transition-colors hover:border-primary hover:bg-secondary/50 focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
-                                        >
-                                            Masuk
-                                        </Link>
-                                    </>
-                                )}
-                            </div>
+                            <Link
+                                href={isAuthenticated ? dashboard() : canRegister ? register() : login()}
+                                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                            >
+                                {isAuthenticated ? "Buka dasbor" : canRegister ? "Buat akun" : "Masuk"}
+                                <ArrowRight className="size-5" aria-hidden="true" />
+                            </Link>
                         </div>
                     </section>
                 </main>
 
-                <footer className="border-t border-border bg-card py-8">
-                    <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
-                        <div>
-                            <p className="font-semibold text-heading">
-                                Zawjan · Ta&apos;aruf dengan niat yang terjaga
-                            </p>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                Zawjan tidak melangsungkan akad nikah dan bukan
-                                layanan KUA.
+                <footer className="border-t bg-card">
+                    <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-10 gap-y-8 px-4 py-12 text-sm text-muted-foreground sm:px-6 lg:px-8">
+                        <div className="w-full md:max-w-xs">
+                            <Link
+                                href={home()}
+                                className="inline-flex rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+                            >
+                                <ZawjanWordmark />
+                            </Link>
+                            <p className="mt-3 max-w-xs leading-6">
+                                Ta’aruf dengan niat yang terjaga. Zawjan tidak
+                                melangsungkan akad nikah dan bukan layanan KUA.
                             </p>
                         </div>
-                        <div className="flex items-center gap-4">
-                            {isAuthenticated ? (
-                                <Link
-                                    href={dashboard()}
-                                    className="font-semibold text-primary hover:underline"
+                        <nav aria-label="Jelajahi Zawjan" className="grid content-start gap-2.5">
+                            <p className="font-semibold text-heading">Jelajahi Zawjan</p>
+                            {sectionLinks.map(({ href, label }) => (
+                                <a
+                                    key={href}
+                                    href={href}
+                                    className="w-fit rounded-sm py-0.5 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 >
-                                    Dasbor
-                                </Link>
-                            ) : (
-                                <>
-                                    <Link
-                                        href={login()}
-                                        className="font-semibold text-primary hover:underline"
+                                    {label}
+                                </a>
+                            ))}
+                        </nav>
+                        {documents.length > 0 && (
+                            <nav aria-label="Dokumen pendaftaran" className="grid content-start gap-2.5">
+                                <p className="font-semibold text-heading">
+                                    {documents.some((doc) => doc.status !== "approved")
+                                        ? "Dokumen sementara · Uji coba"
+                                        : "Dokumen pendaftaran"}
+                                </p>
+                                {documents.map(({ title, url }) => (
+                                    <a
+                                        key={title}
+                                        href={url}
+                                        rel="noreferrer"
+                                        className="w-fit rounded-sm py-0.5 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
-                                        Masuk
-                                    </Link>
-                                    {canRegister && (
-                                        <Link
-                                            href={register()}
-                                            className="font-semibold text-primary hover:underline"
-                                        >
-                                            Daftar
-                                        </Link>
-                                    )}
-                                </>
-                            )}
-                        </div>
+                                        {title}
+                                    </a>
+                                ))}
+                            </nav>
+                        )}
                     </div>
                 </footer>
             </div>

@@ -53,14 +53,21 @@ test('registration screen can be rendered', function () {
 
 test('welcome offers registration only with the feature and current policies', function () {
     $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('welcome')->where('canRegister', true));
+        ->component('welcome')
+        ->where('canRegister', true)
+        ->has('documents', 3)
+        ->where('documents.0.title', 'Ketentuan Layanan')
+        ->where('documents.0.url', 'https://example.test/terms')
+        ->where('documents.0.status', 'draft'));
 
     $features = config('fortify.features');
     config(['fortify.features' => array_values(array_diff($features, [Features::registration()]))]);
     $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canRegister', false));
 
     config(['fortify.features' => $features, 'registration.policies.privacy_policy' => null]);
-    $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canRegister', false));
+    $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('canRegister', false)
+        ->where('documents', []));
 });
 
 test('new users can register', function () {

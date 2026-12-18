@@ -18,8 +18,19 @@ class HomeController extends Controller
 {
     public function welcome(Request $request): Response|HttpResponse
     {
+        $policies = RegistrationPolicies::available() ? RegistrationPolicies::current() : [];
+        $documents = [];
+        foreach ($policies as $identifier => $policy) {
+            $documents[] = [
+                'title' => RegistrationPolicies::DOCUMENTS[$identifier],
+                'url' => $policy['url'],
+                'status' => $policy['status'],
+            ];
+        }
+
         $props = [
-            'canRegister' => Features::enabled(Features::registration()) && RegistrationPolicies::available(),
+            'canRegister' => Features::enabled(Features::registration()) && $policies !== [],
+            'documents' => $documents,
         ];
 
         if ($request->user() !== null) {
