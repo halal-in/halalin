@@ -46,6 +46,16 @@ export function accessDenied(status: number) {
     return [401, 403, 404, 419].includes(status);
 }
 
+export async function checkDraftAccess(owner: number, signal: AbortSignal) {
+    const response = await fetch(edit.url(), {
+        ...cvReadOptions(owner, signal),
+        method: 'HEAD',
+    });
+    if (response.status !== 204) {
+        throw new DraftReadError(response.status);
+    }
+}
+
 export async function readDraft(
     owner: number,
     signal?: AbortSignal,

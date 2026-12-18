@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
     accessDenied,
+    checkDraftAccess,
     changedAnswers,
     DraftReadError,
     mergeConcurrentAnswers,
@@ -37,6 +38,15 @@ function PrivateEditor({ owner }: { owner: number }) {
     const [loadFailed, setLoadFailed] = useState(false);
     const [loadAttempt, setLoadAttempt] = useState(0);
     const content = useRef<HTMLDivElement>(null);
+    const previousFocus = useRef<HTMLElement | null>(null);
+
+    useEffect(() => {
+        if (checking || loadFailed || denied) return;
+        if (document.activeElement === document.body) {
+            previousFocus.current?.focus({ preventScroll: true });
+        }
+        previousFocus.current = null;
+    }, [checking, loadFailed, denied]);
 
     useEffect(() => {
         let request: AbortController | undefined;
@@ -50,10 +60,12 @@ function PrivateEditor({ owner }: { owner: number }) {
             setLoadFailed(false);
 
             try {
-                const payload = await readDraft(owner, current.signal);
-                if (current.signal.aborted) return;
-                setInitial((loaded) => loaded ?? payload);
-                if (content.current) content.current.hidden = false;
+                if (content.current) {
+                    await checkDraftAccess(owner, current.signal);
+                } else {
+                    const payload = await readDraft(owner, current.signal);
+                    if (!current.signal.aborted) setInitial(payload);
+                }
             } catch (error) {
                 if (current.signal.aborted) return;
                 if (
@@ -73,15 +85,22 @@ function PrivateEditor({ owner }: { owner: number }) {
         function onVisibilityChange() {
             if (document.hidden) {
                 wasHidden = true;
+                hidePrivateContent();
             } else if (wasHidden) {
                 wasHidden = false;
-                if (content.current) content.current.hidden = true;
                 void checkAccess();
             }
         }
 
         function hidePrivateContent() {
-            if (content.current) content.current.hidden = true;
+            request?.abort();
+            const active = document.activeElement;
+            if (active instanceof HTMLElement && content.current?.contains(active)) {
+                previousFocus.current = active;
+            }
+            // Conceal synchronously, including before a history snapshot.
+            if (content.current) content.current.inert = true;
+            setChecking(true);
         }
 
         function reloadRestoredPage(event: PageTransitionEvent) {
@@ -89,7 +108,7 @@ function PrivateEditor({ owner }: { owner: number }) {
         }
 
         if (denied) return;
-        void checkAccess();
+        if (!wasHidden) void checkAccess();
         document.addEventListener("visibilitychange", onVisibilityChange);
         window.addEventListener("pagehide", hidePrivateContent);
         window.addEventListener("pageshow", reloadRestoredPage);
@@ -131,7 +150,7 @@ function PrivateEditor({ owner }: { owner: number }) {
                         meski sebagian jawaban masih kosong.
                     </p>
                 </div>
-                {checking && (
+                {checking && !initial && !denied && (
                     <p role="status" className="text-sm">
                         Memuat draf…
                     </p>
@@ -159,15 +178,28 @@ function PrivateEditor({ owner }: { owner: number }) {
                     </div>
                 )}
                 {initial && !denied && (
-                    <div ref={content} hidden={checking || loadFailed}>
-                        <Editor
-                            owner={owner}
-                            initial={initial}
-                            onDenied={() => {
-                                setInitial(undefined);
-                                setDenied(true);
-                            }}
-                        />
+                    <div>
+                        {checking && (
+                            <p role="status" className="fixed inset-x-0 top-1/2 z-10 text-center text-sm text-muted-foreground">
+                                Memeriksa akses draf…
+                            </p>
+                        )}
+                        <div
+                            ref={content}
+                            inert={checking || loadFailed}
+                            hidden={loadFailed}
+                            className="inert:invisible"
+                        >
+                            <Editor
+                                owner={owner}
+                                checking={checking || loadFailed}
+                                initial={initial}
+                                onDenied={() => {
+                                    setInitial(undefined);
+                                    setDenied(true);
+                                }}
+                            />
+                        </div>
                     </div>
                 )}
             </main>
@@ -181,10 +213,12 @@ const AUTO_SAVE_DELAY_MS = 1200;
 
 function Editor({
     owner,
+    checking,
     initial,
     onDenied,
 }: {
     owner: number;
+    checking: boolean;
     initial: DraftPayload;
     onDenied: () => void;
 }) {
@@ -395,6 +429,7 @@ function Editor({
     useEffect(() => {
         cancelAutoSave();
         if (
+            checking ||
             !dirty ||
             preview ||
             pending ||
@@ -413,6 +448,7 @@ function Editor({
     }, [
         answers,
         autoSavePaused,
+        checking,
         dirty,
         hasInvalidEditedAnswer,
         latest,
