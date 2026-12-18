@@ -8,7 +8,7 @@ import type { SharedAdmin } from '@/types';
 const pageTitles: Record<string, string> = {
     'admin/dashboard': 'Dashboard',
     'admin/users': 'Manajemen Pengguna',
-    'admin/kyc': 'Verifikasi KYC',
+    'admin/kyc': 'Verifikasi Identitas',
     'admin/reports': 'Laporan Pengguna',
     'admin/access': 'Hak Akses & Keamanan',
 };

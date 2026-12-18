@@ -183,10 +183,10 @@ export default function AdminKyc({
 
     return (
         <>
-            <Head title="Verifikasi KYC" />
+            <Head title="Verifikasi Identitas" />
 
             <PageHeader
-                title="Verifikasi KYC"
+                title="Verifikasi Identitas"
                 description="Tinjau dokumen KTP dan swafoto pendaftar untuk aktivasi akun."
                 actions={
                     <span className="text-sm text-slate-500">
