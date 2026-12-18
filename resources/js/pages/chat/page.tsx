@@ -12,6 +12,7 @@ import {
     ensureUserKeyPair,
 } from "@/lib/e2ee";
 import { ChatPageProps, Message } from "@/types/chat";
+import { PageHeader } from "@/components/pengajuan/shared/page-header";
 
 export default function ChatPage() {
     const { room, partnerName, waliNames, initialMessages, auth } =
@@ -23,6 +24,18 @@ export default function ChatPage() {
 
     const roomId = room?.id ?? 0;
     const userId = auth.user.id;
+
+    if (!room) {
+        return (
+            <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+                <PageHeader
+                    eyebrow="Obrolan"
+                    title="Belum ada ruang obrolan"
+                    subtitle="Ruang obrolan akan tersedia setelah Anda memiliki proses ta&apos;aruf yang aktif."
+                />
+            </div>
+        );
+    }
 
     // Inisialisasi kunci perangkat & kunci ruang E2EE saat komponen dimuat
     useEffect(() => {

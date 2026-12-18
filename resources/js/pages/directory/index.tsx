@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { CandidateCard } from '@/components/directory/candidate-card';
+import { OnboardingFallback } from '@/components/onboarding-fallback';
 import { InfoCard } from '@/components/pengajuan/shared/info-card';
 import { PageHeader } from '@/components/pengajuan/shared/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -16,9 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { edit as editCv } from '@/routes/cv';
 import { index } from '@/routes/directory';
-import { edit as editProfile } from '@/routes/profile';
 import { show as showInterest } from '@/routes/pengajuan';
 import { index as taarufStatus } from '@/routes/taaruf';
 import type { DirectoryFilters, DirectoryResult } from '@/types/directory';
@@ -266,23 +265,10 @@ export default function DirectoryIndex({
                                 </AlertDescription>
                             </Alert>
                         ) : directory.state === 'setup' ? (
-                            <Alert>
-                                <LockKeyhole aria-hidden="true" />
-                                <AlertTitle>Siapkan akses direktori uji</AlertTitle>
-                                <AlertDescription>
-                                    Lengkapi profil dan ajukan verifikasi identitas uji.
-                                    Setelah moderator menyetujui, terbitkan CV melalui
-                                    menu Atur visibilitas CV.
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                        <Button asChild variant="outline">
-                                            <Link href={editProfile()}>Buka profil</Link>
-                                        </Button>
-                                        <Button asChild>
-                                            <Link href={editCv()}>Buka editor CV</Link>
-                                        </Button>
-                                    </div>
-                                </AlertDescription>
-                            </Alert>
+                            <OnboardingFallback
+                                title="Lengkapi Data Verifikasi Anda"
+                                description="Lengkapi profil, verifikasi identitas, dan terbitkan CV Anda untuk melihat direktori kandidat."
+                            />
                         ) : !available ? (
                             <Alert className="bg-black text-white gap-3 pb-4 flex flex-col items-start">
                                 <div className="flex gap-2 items-center">
