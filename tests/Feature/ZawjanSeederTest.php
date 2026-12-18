@@ -109,6 +109,7 @@ test('demo candidates and guardians have complete profiles with age-consistent b
     foreach ($members as $member) {
         expect($member->date_of_birth)->not->toBeNull()
             ->and($member->age)->toBe((string) $member->getRawOriginal('age'))
+            ->and($member->gender)->toBeIn(['male', 'female'])
             ->and(AccountProgress::for($member)['profileComplete'])->toBeTrue();
     }
 });

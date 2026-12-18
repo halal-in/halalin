@@ -43,6 +43,7 @@ class DirectoryCandidateSeeder extends Seeder
                 'age' => 24 + $index,
                 'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow(24 + $index)->toDateString(),
                 'location' => $data['location'],
+                'gender' => $data['gender'],
                 'is_blocked' => false,
             ]);
 
