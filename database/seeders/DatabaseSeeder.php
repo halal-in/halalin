@@ -16,8 +16,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             ZawjanSeeder::class,
-            AdminPanelSeeder::class,
-            DirectoryCandidateSeeder::class,
+            ModeratorSeeder::class,
+            ModerationSeeder::class,
+            DirectorySeeder::class,
+            TaarufStageSeeder::class,
+            OnboardingSeeder::class,
         ]);
     }
 }

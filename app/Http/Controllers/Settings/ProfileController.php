@@ -52,6 +52,7 @@ class ProfileController extends Controller
             'testIdentity' => $user->testIdentityStatus(),
             'cvAnswers' => $user->cvDraft?->answers ?? [],
             'kycStatus' => $user->kycVerifications()->latest('id')->value('status'),
+            'hasPhoto' => $user->userPhotos()->whereNull('replaced_at')->exists(),
             'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
         ]);

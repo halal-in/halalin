@@ -6,6 +6,7 @@ use App\Actions\Taaruf\CaseAssignments;
 use App\Events\MessageSent;
 use App\Models\ChatRoom;
 use App\Models\Guardian;
+use App\Support\AccountProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +28,7 @@ class ChatController extends Controller
             if (! $room) {
                 return Inertia::render('chat/page', [
                     'room' => null,
+                    'onboarding' => AccountProgress::onboardingPrompt($user),
                     'initialMessages' => [],
                     'partnerName' => '-',
                     'waliNames' => '-',

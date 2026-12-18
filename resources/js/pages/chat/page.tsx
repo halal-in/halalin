@@ -12,6 +12,8 @@ import {
     ensureRoomKey,
     ensureUserKeyPair,
 } from '@/lib/e2ee';
+import { OnboardingFallback } from '@/components/onboarding-fallback';
+import { Button } from '@/components/ui/button';
 import { ChatPageProps, ChatRoomData, Message } from '@/types/chat';
 
 interface ActiveChatRoomProps {
@@ -272,7 +274,7 @@ function ActiveChatRoom({
 }
 
 export default function ChatPage() {
-    const { room, partnerName, waliNames, initialMessages, auth } =
+    const { room, partnerName, waliNames, initialMessages, auth, onboarding } =
         usePage<ChatPageProps>().props;
 
     if (!room) {
@@ -288,6 +290,20 @@ export default function ChatPage() {
                     Ruang obrolan akan terbuka otomatis setelah pengajuan
                     ta&rsquo;aruf disetujui oleh kedua calon dan wali.
                 </p>
+                <div className="mt-5 w-full max-w-md text-left">
+                    {onboarding ? (
+                        <OnboardingFallback
+                            prompt={onboarding}
+                            purpose="untuk memulai. Obrolan terbuka setelah pengajuan disetujui."
+                        />
+                    ) : (
+                        <div className="text-center">
+                            <Button asChild>
+                                <Link href="/pengajuan">Lihat Pengajuan</Link>
+                            </Button>
+                        </div>
+                    )}
+                </div>
             </div>
         );
     }

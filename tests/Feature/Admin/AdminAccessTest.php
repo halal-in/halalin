@@ -1,16 +1,19 @@
 <?php
 
-use Database\Seeders\AdminPanelSeeder;
+use Database\Seeders\ModerationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/helpers.php';
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => Storage::fake('local'));
+
 beforeEach(function () {
     $this->withoutVite();
-    $this->seed(AdminPanelSeeder::class);
+    $this->seed(ModerationSeeder::class);
 });
 
 test('the panel shows one read-only moderator role and keeps the audit trail', function () {

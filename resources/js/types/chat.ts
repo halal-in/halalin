@@ -1,3 +1,4 @@
+import type { OnboardingPrompt } from '@/components/onboarding-fallback';
 export interface Message {
     id: number;
     sender: 'me' | 'partner';
@@ -23,6 +24,7 @@ export interface ChatRoomData {
 }
 
 export interface ChatPageProps {
+    onboarding?: OnboardingPrompt | null;
     [key: string]: unknown;
     room: ChatRoomData | null;
     partnerName: string;

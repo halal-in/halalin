@@ -1,10 +1,15 @@
-import { Head } from "@inertiajs/react";
+import { Head, Link } from "@inertiajs/react";
+import { OnboardingFallback } from "@/components/onboarding-fallback";
+import type { OnboardingPrompt } from "@/components/onboarding-fallback";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/pengajuan/shared/page-header";
 import CandidateFourPartyCard from "@/components/taaruf/candidate-four-party-card";
 import DynamicActionPanel from "@/components/taaruf/dynamic-action-panel";
 import StageStepper from "@/components/taaruf/stage-stepper";
 
 interface TaarufStatusProps {
+    onboarding?: OnboardingPrompt | null;
+    isGuardian?: boolean;
     interest: {
         id: number;
         current_stage: number;
@@ -36,7 +41,11 @@ interface TaarufStatusProps {
     } | null;
 }
 
-export default function TaarufStatus({ interest }: TaarufStatusProps) {
+export default function TaarufStatus({
+    interest,
+    onboarding,
+    isGuardian,
+}: TaarufStatusProps) {
     if (!interest) {
         return (
             <>
@@ -46,8 +55,36 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
                     <PageHeader
                         eyebrow="Status Ta'aruf"
                         title="Belum ada proses ta'aruf aktif"
-                        subtitle="Anda dapat memilih kandidat melalui Direktori untuk memulai ta'aruf."
+                        subtitle={
+                            isGuardian
+                                ? "Proses ta'aruf yang Anda dampingi dipantau melalui Portal Wali."
+                                : "Anda dapat memilih kandidat melalui Direktori untuk memulai ta'aruf."
+                        }
                     />
+                    <div className="mt-6 text-left">
+                        {onboarding ? (
+                            <OnboardingFallback
+                                prompt={onboarding}
+                                purpose="sebelum memulai proses ta’aruf."
+                            />
+                        ) : (
+                            <div className="text-center">
+                                <Button asChild>
+                                    <Link
+                                        href={
+                                            isGuardian
+                                                ? "/guardian/portal"
+                                                : "/directory"
+                                        }
+                                    >
+                                        {isGuardian
+                                            ? "Buka Portal Wali"
+                                            : "Buka Direktori"}
+                                    </Link>
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </>
         );

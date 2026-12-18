@@ -90,7 +90,12 @@ final class CandidateDirectoryController extends Controller
             $result['isFirstPage'] = $after === null;
         }
 
-        return $this->render($request, $viewer, 'directory/index', 'directory', $result);
+        // A separate prop keeps the directory result itself unchanged.
+        $extra = $result['state'] === 'setup'
+            ? ['onboarding' => Inertia::always(AccountProgress::onboardingPrompt($viewer))]
+            : [];
+
+        return $this->render($request, $viewer, 'directory/index', 'directory', $result, $extra);
     }
 
     public function show(Request $request, VisibleCandidates $candidates, string $publication): Response
@@ -107,7 +112,11 @@ final class CandidateDirectoryController extends Controller
         return $this->render($request, $viewer, 'directory/show', 'candidate', $result['candidate']);
     }
 
-    private function render(Request $request, User $viewer, string $page, string $prop, array $data): Response
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $extra
+     */
+    private function render(Request $request, User $viewer, string $page, string $prop, array $data, array $extra = []): Response
     {
         return PrivateInertiaPage::render($request, $page, [
             'auth' => Inertia::always(['user' => [
@@ -120,6 +129,7 @@ final class CandidateDirectoryController extends Controller
             ]]),
             // Never let a partial reload retain a stale, formerly authorized result.
             $prop => Inertia::always($data),
+            ...$extra,
         ]);
     }
 }

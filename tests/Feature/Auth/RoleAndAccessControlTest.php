@@ -9,9 +9,12 @@ use Database\Seeders\ZawjanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Storage::fake('local'));
 
 test('IT-AUTH-009: middleware EnsureUserHasRole meneruskan request bila peran user sesuai', function () {
     // Simulate a database with different IDs from a fresh installation.

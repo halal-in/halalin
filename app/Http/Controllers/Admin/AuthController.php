@@ -27,7 +27,7 @@ class AuthController extends Controller
         }
 
         return Inertia::render('admin/login', [
-            // Seeder demo account hint (AdminPanelSeeder); never sent in production.
+            // Seeder demo account hint (ModeratorSeeder); never sent in production.
             'demoCredentials' => app()->isProduction() ? null : [
                 'email' => 'sari@zawjan.id',
                 'password' => 'password',

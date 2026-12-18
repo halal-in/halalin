@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Domain\Directory\DirectoryEligibility;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
 use App\Models\CvPublication;
+use App\Models\KycVerification;
 use App\Models\User;
 
 class AccountProgress
@@ -56,6 +57,46 @@ class AccountProgress
                 ? ($owner->pendampingAssociation()->first()?->eligibilityStatus() ?? 'none')
                 : 'unavailable',
         ];
+    }
+
+    /**
+     * The first unfinished onboarding step, for pages that are still empty.
+     *
+     * @return array{step: 'profile'|'kyc'|'kyc_pending'|'kyc_rejected'|'cv', url: string}|null
+     */
+    public static function onboardingPrompt(User $owner): ?array
+    {
+        $role = $owner->accountRole();
+        if ($role !== 'candidate' && $role !== 'guardian') {
+            return null;
+        }
+
+        $profileComplete = collect($owner->requiredOnboardingProfileFields())
+            ->every(fn (string $field): bool => filled($owner->getAttribute($field)));
+        if (! $profileComplete) {
+            return ['step' => 'profile', 'url' => route('profile.edit', absolute: false)];
+        }
+        if ($role === 'guardian') {
+            return null;
+        }
+
+        $review = KycVerification::query()->where('user_id', $owner->id)->latest('id')->first();
+        if (! $review?->isFinallyApproved()) {
+            $step = match ($review?->status) {
+                null => 'kyc',
+                'rejected', 'reupload' => 'kyc_rejected',
+                default => 'kyc_pending',
+            };
+            // Test identities are submitted from the profile page.
+            $url = $owner->testIdentityStatus() === null ? 'brandykeun.kyc.show' : 'profile.edit';
+
+            return ['step' => $step, 'url' => route($url, absolute: false)];
+        }
+
+        $published = CvPublication::query()->whereBelongsTo($owner, 'user')
+            ->whereNotNull('published_at')->whereNull('withdrawn_at')->exists();
+
+        return $published ? null : ['step' => 'cv', 'url' => route('cv.edit', absolute: false)];
     }
 
     public static function isOnboardingComplete(User $owner): bool

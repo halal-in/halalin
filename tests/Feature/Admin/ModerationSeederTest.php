@@ -6,19 +6,22 @@ use App\Models\KycVerification;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserReport;
-use Database\Seeders\AdminPanelSeeder;
+use Database\Seeders\ModerationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => Storage::fake('local'));
+
 test('the seeder creates one moderator role', function () {
-    $this->seed(AdminPanelSeeder::class);
+    $this->seed(ModerationSeeder::class);
 
     expect(Role::where('is_moderator', true)->pluck('name')->all())->toBe(['moderator']);
 });
 
 test('the seeder creates demo moderators that can sign in', function () {
-    $this->seed(AdminPanelSeeder::class);
+    $this->seed(ModerationSeeder::class);
 
     foreach (['sari@zawjan.id', 'ridwan@zawjan.id', 'hasan@zawjan.id', 'lina@zawjan.id'] as $email) {
         expect(User::where('email', $email)->first()?->adminPermissions())->toBe(array_keys(config('admin.permissions')));
@@ -29,7 +32,7 @@ test('the seeder creates demo moderators that can sign in', function () {
 });
 
 test('the seeder fills every panel with data', function () {
-    $this->seed(AdminPanelSeeder::class);
+    $this->seed(ModerationSeeder::class);
 
     expect(User::participants()->count())->toBeGreaterThanOrEqual(30)
         ->and(KycVerification::where('status', 'pending')->count())->toBe(12)
@@ -40,10 +43,10 @@ test('the seeder fills every panel with data', function () {
 });
 
 test('running the seeder twice does not duplicate data', function () {
-    $this->seed(AdminPanelSeeder::class);
+    $this->seed(ModerationSeeder::class);
     $counts = [User::count(), KycVerification::count(), UserReport::count(), Interest::count(), Role::count()];
 
-    $this->seed(AdminPanelSeeder::class);
+    $this->seed(ModerationSeeder::class);
 
     expect([User::count(), KycVerification::count(), UserReport::count(), Interest::count(), Role::count()])->toBe($counts);
 });
@@ -51,6 +54,6 @@ test('running the seeder twice does not duplicate data', function () {
 test('the seeder never promotes an existing participant by email', function () {
     $user = User::factory()->participant()->create(['email' => 'sari@zawjan.id']);
 
-    expect(fn () => $this->seed(AdminPanelSeeder::class))->toThrow(RuntimeException::class, 'Cannot seed moderator');
+    expect(fn () => $this->seed(ModerationSeeder::class))->toThrow(RuntimeException::class, 'Cannot seed moderator');
     expect($user->fresh()->isModerator())->toBeFalse();
 });

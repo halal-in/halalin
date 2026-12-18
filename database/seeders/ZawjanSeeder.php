@@ -3,12 +3,25 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Concerns\SeedsDemoData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class ZawjanSeeder extends Seeder
 {
+    use SeedsDemoData;
+
+    /** [education, occupation] per candidate; guardians are 'Wiraswasta'. */
+    private const CANDIDATES = [
+        'zayd' => ['Sarjana', 'Software Engineer'],
+        'khadijah' => ['Sarjana', 'Guru'],
+        'umar' => ['Diploma', 'Pengusaha'],
+        'fathimah' => ['Magister', 'Desainer'],
+        'bilal' => ['SMA/sederajat', 'Teknisi'],
+        'aisyah' => ['Lainnya: Pondok pesantren', 'Pengajar'],
+    ];
+
     // Keep the login aliases used by the authentication suite.
     private const ACCOUNTS = [
         'zayd' => ['candidate', 'Akh Zayd', 'male', '081200000002', 26, 'Jakarta Selatan'],
@@ -27,6 +40,9 @@ class ZawjanSeeder extends Seeder
 
     public function run(): void
     {
+        // Approvals need a real reviewer to count as final.
+        $this->call(ModeratorSeeder::class);
+
         DB::transaction(function () {
             $users = $this->seedAccounts();
 
@@ -69,29 +85,23 @@ class ZawjanSeeder extends Seeder
                 'age' => (string) $age,
                 'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow($age)->toDateString(),
                 'location' => $city,
-                'gender' => $gender,
                 'is_blocked' => false,
+                'warning_count' => 0,
+                'occupation' => self::CANDIDATES[$key][1] ?? 'Wiraswasta',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
             $users[$key] = $id;
 
-            DB::table('kyc_verifications')->insert([
-                'user_id' => $id,
-                'NIK' => '3204'.$phone,
-                'ktp_url' => "https://placehold.co/600x400?text=KTP+User+{$id}",
-                'selfie_photo_url' => "https://placehold.co/400x400?text=Selfie+User+{$id}",
-                'status' => 'approved',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            $user = User::findOrFail($id);
+            $this->identity($user);
+            $this->photo($user);
+            $this->consents($user);
 
-            DB::table('user_photos')->insert([
-                'user_id' => $id,
-                'photo_url' => "https://placehold.co/400x500?text=Profile+User+{$id}",
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            if (isset(self::CANDIDATES[$key])) {
+                [$education, $occupation] = self::CANDIDATES[$key];
+                $this->cv($user, $this->answers($occupation, $city, $education));
+            }
         }
 
         return $users;
@@ -123,8 +133,9 @@ class ZawjanSeeder extends Seeder
             'receiver_approved_at' => $started,
             'sender_guardian_approved_at' => $started->addDay(),
             'receiver_guardian_approved_at' => $started->addDay(),
-            'serious_proposed_at' => null,
-            'end_reason' => '',
+            'stage' => $stage === 2 ? 'biodata' : 'tanya_jawab',
+            'message' => 'Bismillah, saya ingin mengenal lebih lanjut dengan pendampingan wali.',
+            'response_expires_at' => $started->addDays((int) config('taaruf.response_deadline_days')),
             'created_at' => $started,
             'updated_at' => $now,
         ]);
@@ -144,6 +155,7 @@ class ZawjanSeeder extends Seeder
                 'sender_id' => $users[$author],
                 'sender_role' => self::ACCOUNTS[$author][0],
                 'content' => $content,
+                'is_encrypted' => false,
                 'created_at' => $sentAt,
                 'updated_at' => $sentAt,
             ]);

@@ -6,28 +6,26 @@ use App\Models\AuditLog;
 use App\Models\ChatRoom;
 use App\Models\Guardian;
 use App\Models\Interest;
-use App\Models\KycVerification;
 use App\Models\Message;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserReport;
+use Database\Seeders\Concerns\SeedsDemoData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Moderator panel: demo moderators and demo data
- * (participants, KYC, ta'aruf, reports, audit log). Idempotent: safe to run again.
- * See docs/database/2026-12-06-migration-panel-moderator.md.
+ * Moderator panel demo data: participants, KYC queue, ta'aruf, reports, audit
+ * log. Safe to run again. Moderators come from ModeratorSeeder.
  */
-class AdminPanelSeeder extends Seeder
+class ModerationSeeder extends Seeder
 {
-    private const MODERATORS = [
-        ['sari@zawjan.id', 'Sari Hidayah', 'akhwat'],
-        ['ridwan@zawjan.id', 'Ust. Ridwan M.A.', 'ikhwan'],
-        ['hasan@zawjan.id', 'Hasan Basri', 'ikhwan'],
-        ['lina@zawjan.id', 'Lina Fauziah', 'akhwat'],
+    use SeedsDemoData;
+
+    private const OCCUPATIONS = [
+        'Guru', 'Perawat', 'Akuntan', 'Arsitek', 'Apoteker', 'Desainer', 'Pengusaha', 'Dosen', 'Teknisi', 'Penulis',
     ];
 
     /**
@@ -96,46 +94,18 @@ class AdminPanelSeeder extends Seeder
 
     public function run(): void
     {
-        $moderators = $this->seedModerators();
+        $this->call(ModeratorSeeder::class);
+
+        $moderators = [];
+        foreach (['sari', 'ridwan', 'hasan', 'lina'] as $name) {
+            $moderators["{$name}@zawjan.id"] = $this->moderator("{$name}@zawjan.id");
+        }
+
         $userRole = Role::firstOrCreate(['name' => 'candidate']);
         $this->seedParticipants($userRole, $moderators['hasan@zawjan.id']);
         $rooms = $this->seedInterests();
         $this->seedReports($rooms, $moderators['lina@zawjan.id']);
         $this->seedAuditLog($moderators);
-    }
-
-    /** @return array<string, User> */
-    private function seedModerators(): array
-    {
-        $result = [];
-
-        $role = Role::updateOrCreate(['name' => 'moderator'], [
-            'label' => 'Moderator',
-            'tier' => 'MODERATOR',
-            'scope' => 'Seluruh modul panel',
-            'description' => 'Meninjau KYC dan laporan, menangani sanksi, serta memantau aktivitas panel.',
-            'is_moderator' => true,
-        ]);
-
-        foreach (self::MODERATORS as [$email, $name, $gender]) {
-            $result[$email] = User::firstOrCreate(['email' => $email], [
-                'role_id' => $role->id,
-                'name' => $name,
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-                'phone_number' => '0811'.str_pad((string) (count($result) + 1), 8, '0', STR_PAD_LEFT),
-                'is_verified' => true,
-                'age' => '35',
-                'location' => 'Bandung',
-                'gender' => User::PANEL_GENDER[$gender],
-            ]);
-
-            if (! $result[$email]->isModerator()) {
-                throw new \RuntimeException("Cannot seed moderator over existing account: {$email}");
-            }
-        }
-
-        return $result;
     }
 
     private function seedParticipants(Role $userRole, User $reviewer): void
@@ -153,6 +123,7 @@ class AdminPanelSeeder extends Seeder
                 'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow($age)->toDateString(),
                 'location' => $city,
                 'gender' => User::PANEL_GENDER[$gender],
+                'occupation' => self::OCCUPATIONS[$i % count(self::OCCUPATIONS)],
                 'is_blocked' => $state === 'banned',
                 'suspended_until' => $state === 'suspended' ? now()->addDays(7) : null,
                 'warning_count' => match ($state) {
@@ -173,19 +144,16 @@ class AdminPanelSeeder extends Seeder
                 default => 'approved',
             };
 
-            $kyc = KycVerification::firstOrCreate(['user_id' => $user->id], [
-                'NIK' => '32'.str_pad((string) (73010000000000 + $i * 7919), 14, '0', STR_PAD_LEFT),
-                'ktp_url' => "kyc/ktp/{$user->id}.jpg",
-                'selfie_photo_url' => "kyc/selfie/{$user->id}.jpg",
-                'status' => $kycStatus,
+            $kyc = $this->identity($user, $kycStatus, [
                 'is_priority' => $state === 'pending-priority',
                 'ocr_score' => 88 + ($i % 11),
                 'liveness_score' => 90 + ($i % 10),
                 'face_match_score' => 86 + ($i % 13),
                 'reviewed_by' => $kycStatus === 'pending' ? null : $reviewer->id,
                 'reviewed_at' => $kycStatus === 'pending' ? null : $user->created_at->copy()->addHours(6),
-                'review_note' => $state === 'reupload' ? 'Foto KTP buram, diminta unggah ulang dokumen.' : null,
             ]);
+            $this->photo($user);
+            $this->consents($user);
 
             if ($kyc->wasRecentlyCreated) {
                 $kyc->forceFill(['created_at' => $user->created_at, 'updated_at' => $user->created_at])->save();
@@ -208,6 +176,9 @@ class AdminPanelSeeder extends Seeder
             'location' => 'Bandung',
             'gender' => 'male',
         ]);
+        $wali->forceFill(['occupation' => 'Wiraswasta'])->save();
+        $this->identity($wali);
+        $this->consents($wali);
         // Upstream schema: a guardian row links the wali to one ward (the first pair's akhwat).
         Guardian::firstOrCreate(['user_id' => $wali->id, 'ward_user_id' => $this->people[self::INTERESTS[0][1]]->id]);
 
@@ -223,6 +194,9 @@ class AdminPanelSeeder extends Seeder
                 [
                     'status' => 'LANJUT',
                     'stage' => $stage,
+                    'current_stage' => ['biodata' => 1, 'tanya_jawab' => 3, 'nadhor' => 3, 'khitbah' => 4, 'akad' => 4][$stage],
+                    'message' => 'Bismillah, saya ingin mengenal lebih lanjut dengan pendampingan wali.',
+                    'response_expires_at' => $approved->copy()->addDays((int) config('taaruf.response_deadline_days')),
                     'akad_at' => $akad ? now()->startOfMonth()->addDays($i % 5) : null,
                     'sender_approved_at' => $approved,
                     'receiver_approved_at' => $approved,
@@ -234,7 +208,7 @@ class AdminPanelSeeder extends Seeder
             if ($stage !== 'biodata') {
                 $rooms["{$senderName}|{$receiverName}"] = ChatRoom::firstOrCreate(
                     ['interest_id' => $interest->id],
-                    ['status' => 'unlocked'],
+                    ['status' => 'unlocked', 'expires_at' => now()->addDays(14)],
                 );
             }
         }
@@ -249,7 +223,7 @@ class AdminPanelSeeder extends Seeder
             [
                 'reporter' => 'Salma Khairunnisa', 'reported' => 'Hendra Gunawan', 'room' => 'Hendra Gunawan|Salma Khairunnisa',
                 'reason' => 'Akun terlapor berkali-kali meminta ID Telegram dan nomor WhatsApp pribadi sebelum tahap Nadhor dan tanpa izin moderator pendamping.',
-                'category' => 'Kontak Pribadi', 'urgency' => 'kritis', 'status' => 'open', 'minutesAgo' => 25, 'evidence' => true,
+                'category' => 'Kontak Pribadi', 'urgency' => 'kritis', 'status' => 'open', 'minutesAgo' => 25,
                 'messages' => [
                     ['Hendra Gunawan', 'Ukhti boleh minta nomor WA-nya biar lebih leluasa ngobrolnya tanpa lewat grup ini?'],
                     ['Hendra Gunawan', 'Kirim aja ke kosong delapan satu dua sembilan sembilan tiga tiga empat lima...'],
@@ -258,36 +232,36 @@ class AdminPanelSeeder extends Seeder
             [
                 'reporter' => 'Aisyah Rahmah', 'reported' => 'Fikri Maulidan', 'room' => null,
                 'reason' => 'Terlapor meminta transfer dana dengan alasan biaya perjalanan untuk Nadhor.',
-                'category' => 'Penipuan Finansial', 'urgency' => 'kritis', 'status' => 'open', 'minutesAgo' => 50, 'evidence' => false,
+                'category' => 'Penipuan Finansial', 'urgency' => 'kritis', 'status' => 'open', 'minutesAgo' => 50,
             ],
             [
                 'reporter' => 'Nadia Putri', 'reported' => 'Rian Aditya', 'room' => 'Rian Aditya|Nadia Putri',
                 'reason' => "Candaan bernada menggoda di luar batas adab ta'aruf.",
-                'category' => 'Adab Berbicara', 'urgency' => 'tinggi', 'status' => 'open', 'minutesAgo' => 60, 'evidence' => false,
+                'category' => 'Adab Berbicara', 'urgency' => 'tinggi', 'status' => 'open', 'minutesAgo' => 60,
                 'messages' => [['Rian Aditya', 'Ukhti makin manis aja kalau lagi serius jawab pertanyaan, hehe.']],
             ],
             [
                 'reporter' => 'Hana Zulaikha', 'reported' => 'Rizal Hidayat', 'room' => 'Rizal Hidayat|Hana Zulaikha',
                 'reason' => 'Terlapor menggunakan kata-kata merendahkan saat sesi tanya jawab bersama pendamping.',
-                'category' => 'Adab Berbicara', 'urgency' => 'sedang', 'status' => 'investigation', 'minutesAgo' => 120, 'evidence' => false,
+                'category' => 'Adab Berbicara', 'urgency' => 'sedang', 'status' => 'investigation', 'minutesAgo' => 120,
                 'messages' => [['Rizal Hidayat', 'Pertanyaan antum nggak penting, buang waktu saja.']],
             ],
             [
                 'reporter' => 'Intan Permatasari', 'reported' => 'Yusuf Baihaqi', 'room' => null,
                 'reason' => "Foto profil terdeteksi tidak memenuhi kriteria (pose dan latar tidak sesuai panduan foto syar'i).",
-                'category' => 'Foto Avatar', 'urgency' => 'rendah', 'status' => 'investigation', 'minutesAgo' => 240, 'evidence' => true,
+                'category' => 'Foto Avatar', 'urgency' => 'rendah', 'status' => 'investigation', 'minutesAgo' => 240,
             ],
             // Already handled (history)
             [
                 'reporter' => 'Zahra Amalia', 'reported' => 'Maryam Luthfiah', 'room' => null,
                 'reason' => "Bercanda berlebihan di ruang ta'aruf sebelumnya.",
-                'category' => 'Adab Berbicara', 'urgency' => 'sedang', 'status' => 'resolved', 'minutesAgo' => 4000, 'evidence' => false,
+                'category' => 'Adab Berbicara', 'urgency' => 'sedang', 'status' => 'resolved', 'minutesAgo' => 4000,
                 'sanction' => 'warning', 'note' => 'Teguran tingkat 1: bercanda berlebihan di ruang ta\'aruf.',
             ],
             [
                 'reporter' => 'Ummu Kultsum', 'reported' => 'Galih Prasetyo', 'room' => null,
                 'reason' => 'Dugaan akun ganda.',
-                'category' => 'Akun Palsu', 'urgency' => 'rendah', 'status' => 'dismissed', 'minutesAgo' => 6000, 'evidence' => false,
+                'category' => 'Akun Palsu', 'urgency' => 'rendah', 'status' => 'dismissed', 'minutesAgo' => 6000,
                 'note' => 'Tidak terbukti: akun terverifikasi KYC dan wali.',
             ],
         ];
@@ -303,7 +277,17 @@ class AdminPanelSeeder extends Seeder
                     'urgency' => $t['urgency'],
                     'status' => $t['status'],
                     'chat_room_id' => $room?->id,
-                    'evidence_url' => $t['evidence'] ? 'reports/evidence/'.Str::slug($t['category']).'.png' : null,
+                    'evidence_url' => $this->placeholderFile('reports/evidence/'.Str::slug($t['category']).'.png'),
+                    'other_reason' => $t['category'],
+                    'evidence_messages' => array_map(
+                        fn (array $line): array => [
+                            'sender_id' => $this->people[$line[0]]->id,
+                            'sender_name' => $line[0],
+                            'sent_at' => now()->subMinutes($t['minutesAgo'] + 10)->format('H:i'),
+                            'plaintext' => $line[1],
+                        ],
+                        $t['messages'] ?? [],
+                    ),
                     'sanction' => $t['sanction'] ?? null,
                     'resolution_note' => $t['note'] ?? null,
                     'handled_by' => $closed ? $handler->id : null,
@@ -320,6 +304,7 @@ class AdminPanelSeeder extends Seeder
                 if ($room) {
                     $message = Message::firstOrCreate(
                         ['room_id' => $room->id, 'sender_id' => $this->people[$author]->id, 'content' => $content],
+                        ['sender_role' => 'candidate', 'is_encrypted' => false],
                     );
 
                     if ($message->wasRecentlyCreated) {

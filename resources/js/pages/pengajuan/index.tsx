@@ -1,10 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Inbox,
-    Lock,
-    ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, Inbox, Lock, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { GuardianInbox } from '@/components/pengajuan/guardian/guardian-inbox';
 import { GuardianTab } from '@/components/pengajuan/guardian/guardian-tab';
@@ -16,6 +11,7 @@ import { PageHeader } from '@/components/pengajuan/shared/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { index as directoryIndex } from '@/routes/directory';
 import { index } from '@/routes/pengajuan';
+import { OnboardingFallback } from '@/components/onboarding-fallback';
 import type { PengajuanIndexProps } from '@/types/pengajuan';
 
 const triggerClass =
@@ -35,6 +31,7 @@ export default function PengajuanIndex() {
         incomingGuardianInvitations,
         guardianCapacity,
         accountContext,
+        onboarding,
     } = usePage<PengajuanIndexProps>().props;
 
     const [invitingGuardian, setInvitingGuardian] = useState(
@@ -45,6 +42,14 @@ export default function PengajuanIndex() {
         return (
             <>
                 <Head title="Undangan pendampingan" />
+                {onboarding && incomingGuardianInvitations.length === 0 && (
+                    <div className="mx-auto mb-4 w-full max-w-6xl">
+                        <OnboardingFallback
+                            prompt={onboarding}
+                            purpose="untuk menerima undangan pendampingan."
+                        />
+                    </div>
+                )}
                 <GuardianInbox
                     invitations={incomingGuardianInvitations}
                     capacity={guardianCapacity}
@@ -63,6 +68,15 @@ export default function PengajuanIndex() {
             { preserveScroll: true, preserveState: true },
         );
     };
+
+    // Only while there is nothing of the member's own to show.
+    const blocked =
+        onboarding && incoming.length === 0 && sent.length === 0 ? (
+            <OnboardingFallback
+                prompt={onboarding}
+                purpose="untuk mengirim dan menerima pengajuan."
+            />
+        ) : null;
 
     const showWarningBanner = !(tab === 'wali' && invitingGuardian);
 
@@ -97,10 +111,7 @@ export default function PengajuanIndex() {
                         className="gap-5 lg:col-span-8"
                     >
                         <TabsList className="h-auto w-fit flex-wrap justify-start gap-1 rounded-2xl border border-border/60 bg-muted p-1">
-                            <TabsTrigger
-                                value="masuk"
-                                className={triggerClass}
-                            >
+                            <TabsTrigger value="masuk" className={triggerClass}>
                                 <Inbox className="h-4 w-4" />
                                 <span>Ta’aruf masuk · {incoming.length}</span>
                             </TabsTrigger>
@@ -118,10 +129,10 @@ export default function PengajuanIndex() {
                         </TabsList>
 
                         <TabsContent value="masuk">
-                            <IncomingTab interests={incoming} />
+                            {blocked ?? <IncomingTab interests={incoming} />}
                         </TabsContent>
                         <TabsContent value="terkirim">
-                            <SentTab interests={sent} />
+                            {blocked ?? <SentTab interests={sent} />}
                         </TabsContent>
                         <TabsContent value="wali">
                             <GuardianTab

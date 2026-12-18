@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Taaruf\CaseAssignments;
 use App\Models\ChatRoom;
 use App\Models\Interest;
+use App\Support\AccountProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,8 @@ class TaarufStatusController extends Controller
 
         return Inertia::render('taaruf/status', [
             'interest' => $interest ? $this->formatInterest($interest, $user->id) : null,
+            'onboarding' => $interest ? null : AccountProgress::onboardingPrompt($user),
+            'isGuardian' => $user->accountRole() === 'guardian',
         ]);
     }
 

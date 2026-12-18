@@ -12,6 +12,7 @@ use App\Models\GuardianInvitation;
 use App\Models\Interest;
 use App\Models\PendampingAssociation;
 use App\Models\User;
+use App\Support\AccountProgress;
 use App\Support\PendampingInvitationEligibility;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
@@ -52,6 +53,7 @@ class PengajuanController extends Controller
 
             return Inertia::render('pengajuan/index', [
                 'role' => 'guardian',
+                'onboarding' => AccountProgress::onboardingPrompt($user),
                 'tab' => 'masuk',
                 'incoming' => [],
                 'sent' => [],
@@ -138,6 +140,7 @@ class PengajuanController extends Controller
 
         return Inertia::render('pengajuan/index', [
             'role' => 'candidate',
+            'onboarding' => AccountProgress::onboardingPrompt($user),
             'tab' => $tab,
             'incoming' => $incoming->execute($user),
             'sent' => $sent->execute($user),

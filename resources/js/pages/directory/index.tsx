@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { CandidateCard } from '@/components/directory/candidate-card';
 import { OnboardingFallback } from '@/components/onboarding-fallback';
+import type { OnboardingPrompt } from '@/components/onboarding-fallback';
 import { InfoCard } from '@/components/pengajuan/shared/info-card';
 import { PageHeader } from '@/components/pengajuan/shared/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -42,8 +43,10 @@ const processLabel = {
 
 export default function DirectoryIndex({
     directory,
+    onboarding,
 }: {
     directory: DirectoryResult;
+    onboarding?: OnboardingPrompt | null;
 }) {
     const [visitState, setVisitState] = useState<'idle' | 'loading' | 'error'>(
         'idle',
@@ -183,7 +186,10 @@ export default function DirectoryIndex({
                                 </CardContent>
                             </Card>
                         </section>
-                        <aside className="space-y-3" aria-label="Privasi ta’aruf">
+                        <aside
+                            className="space-y-3"
+                            aria-label="Privasi ta’aruf"
+                        >
                             <InfoCard
                                 icon={LockKeyhole}
                                 title="Anda memiliki proses ta’aruf"
@@ -211,9 +217,11 @@ export default function DirectoryIndex({
                                     />
                                     <p className="text-muted-foreground">
                                         <span className="font-semibold text-foreground">
-                                            Satu pengajuan aktif, satu niat terjaga.
+                                            Satu pengajuan aktif, satu niat
+                                            terjaga.
                                         </span>{' '}
-                                        Foto tetap terlindungi; hanya biodata katalog yang diizinkan yang ditampilkan.
+                                        Foto tetap terlindungi; hanya biodata
+                                        katalog yang diizinkan yang ditampilkan.
                                     </p>
                                 </div>
 
@@ -306,7 +314,8 @@ export default function DirectoryIndex({
                                                         {options.length > 0 && (
                                                             <div>
                                                                 <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                                                    Pendidikan Terakhir
+                                                                    Pendidikan
+                                                                    Terakhir
                                                                 </p>
                                                                 <div className="flex flex-wrap gap-1.5">
                                                                     {options.map(
@@ -373,7 +382,8 @@ export default function DirectoryIndex({
                                                             0 && (
                                                             <div className="border-t border-border pt-3.5">
                                                                 <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                                                    Status Perkawinan
+                                                                    Status
+                                                                    Perkawinan
                                                                 </p>
                                                                 <div className="flex flex-wrap gap-1.5">
                                                                     {maritalOptions.map(
@@ -538,8 +548,8 @@ export default function DirectoryIndex({
                             </Alert>
                         ) : directory.state === 'setup' ? (
                             <OnboardingFallback
-                                title="Lengkapi Data Verifikasi Anda"
-                                description="Lengkapi profil, verifikasi identitas, dan terbitkan CV Anda untuk melihat direktori kandidat."
+                                prompt={onboarding}
+                                purpose="untuk melihat kandidat."
                             />
                         ) : !available ? (
                             <Card className="rounded-2xl border-border bg-card shadow-none">

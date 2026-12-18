@@ -1,3 +1,4 @@
+import type { OnboardingPrompt } from '@/components/onboarding-fallback';
 export type PengajuanTab = 'masuk' | 'terkirim' | 'wali';
 export type ViewerRole = 'sender' | 'receiver';
 export type PengajuanMode = 'incoming' | 'sent' | 'ended';
@@ -83,6 +84,7 @@ export interface GuardianCapacity {
 }
 
 export interface PengajuanIndexProps {
+    onboarding?: OnboardingPrompt | null;
     [key: string]: unknown;
     role: 'candidate' | 'guardian';
     tab: PengajuanTab;

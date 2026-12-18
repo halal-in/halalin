@@ -1,6 +1,6 @@
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, CheckCircle2, FileText, Pencil, Save, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, FileText, Pencil, Save, ShieldCheck, Image as ImageIcon } from "lucide-react";
 import { useState } from "react";
 import type { ChangeEvent, ComponentProps, FormEvent } from "react";
 import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
@@ -54,6 +54,7 @@ type Props = {
     testIdentity: string | null;
     cvAnswers?: Record<string, string>;
     kycStatus?: string | null;
+    hasPhoto?: boolean;
 };
 
 const fieldLabels: Record<ProfileFieldName, string> = {
@@ -423,7 +424,7 @@ export default function Profile(props: Props) {
     );
 }
 
-function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus }: Props) {
+function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus, hasPhoto }: Props) {
     const page = usePage<{ auth: Auth }>();
     const { auth } = page.props;
     const accountContext = useAccountContext();
@@ -767,6 +768,36 @@ function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus }: 
                             </Button>
                         </form>
                     )}
+                </section>
+            )}
+            {profile && (
+                <section className="space-y-4 rounded-xl border border-border bg-card p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="font-serif text-lg font-semibold text-foreground">
+                                Privasi &amp; Foto
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                Foto Anda tersembunyi sampai Anda memberi izin.
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                Status saat ini:{" "}
+                                <span className="font-medium text-foreground">
+                                    {hasPhoto
+                                        ? "Foto privat tersimpan"
+                                        : "Belum ada foto"}
+                                </span>
+                            </p>
+                        </div>
+                        <Link
+                            href="/privasi"
+                            className="inline-flex items-center gap-2 rounded-lg bg-[#125B44] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0e4735]"
+                        >
+                            <ImageIcon className="h-4 w-4" />
+                            Kelola Privasi &amp; Foto
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </div>
                 </section>
             )}
             {profile && (

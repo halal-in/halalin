@@ -6,9 +6,10 @@ use App\Models\Interest;
 use App\Models\Message;
 use App\Models\Role;
 use App\Models\User;
-use Database\Seeders\GuardianPortalSeeder;
+use Database\Seeders\TaarufStageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -439,17 +440,18 @@ test('terminate records end_type, ended_by, ended_at, end_reason and blocks chat
         ->and($room->fresh()->status)->toBe('blocked');
 });
 
-test('GuardianPortalSeeder seeds valid guardian role account that can access guardian portal', function () {
-    $this->seed(GuardianPortalSeeder::class);
+test('TaarufStageSeeder seeds a valid guardian role account that can access guardian portal', function () {
+    Storage::fake('local');
+    $this->seed(TaarufStageSeeder::class);
 
-    $wali = User::query()->where('email', 'wali.ahmad@zawjan.test')->first();
-    $binaan = User::query()->where('email', 'aisyah@zawjan.test')->first();
+    $wali = User::query()->where('email', 'wali.putri@zawjan.test')->first();
+    $binaan = User::query()->where('email', 'putri@zawjan.test')->first();
 
     expect($wali)->not->toBeNull()
         ->and($wali->role?->name)->toBe('guardian')
         ->and($binaan)->not->toBeNull()
         ->and(Guardian::query()->where('user_id', $wali->id)->where('ward_user_id', $binaan->id)->exists())->toBeTrue()
-        ->and(ChatRoom::query()->count())->toBe(1);
+        ->and(ChatRoom::query()->count())->toBe(2);
 
     $this->actingAs($wali)
         ->get('/guardian/portal')

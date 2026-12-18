@@ -3,19 +3,22 @@
 use App\Models\AuditLog;
 use App\Models\Interest;
 use App\Models\User;
-use Database\Seeders\AdminPanelSeeder;
+use Database\Seeders\ModerationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/helpers.php';
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => Storage::fake('local'));
+
 beforeEach(fn () => $this->withoutVite());
 
 function seededDashboard()
 {
-    test()->seed(AdminPanelSeeder::class);
+    test()->seed(ModerationSeeder::class);
     test()->actingAs(User::where('email', 'sari@zawjan.id')->first(), 'admin');
 
     return test()->get(route('admin.dashboard'));
