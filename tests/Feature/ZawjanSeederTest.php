@@ -2,11 +2,33 @@
 
 use App\Models\ChatRoom;
 use App\Models\Guardian;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\AccountProgress;
 use Database\Seeders\AdminPanelSeeder;
 use Database\Seeders\ZawjanSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
+
+test('team directory fixtures use the three shared roles and a moderator reviewer', function () {
+    config([
+        'team_testing.synthetic_identity' => true,
+        'team_testing.cv_publication' => true,
+        'team_testing.discovery' => true,
+    ]);
+    $this->seed();
+
+    expect(Role::orderBy('name')->pluck('name')->all())->toBe(['candidate', 'guardian', 'moderator']);
+    $this->assertDatabaseCount('cv_publications', 3);
+
+    foreach (['ahmad@example.com', 'fatimah@example.com', 'umar@example.com'] as $email) {
+        $candidate = User::where('email', $email)->sole();
+        $review = $candidate->kycVerifications()->sole();
+
+        expect($candidate->accountRole())->toBe('candidate')
+            ->and($review->status)->toBe('approved')
+            ->and($review->reviewer->isModerator())->toBeTrue();
+    }
+});
 
 test('seeded conversations preserve their participants, history and stage permissions', function () {
     $this->withoutVite();
