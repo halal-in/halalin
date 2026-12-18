@@ -50,6 +50,8 @@ class ProfileController extends Controller
             'profile' => $profile,
             'progress' => AccountProgress::for($user),
             'testIdentity' => $user->testIdentityStatus(),
+            'cvAnswers' => $user->cvDraft?->answers ?? [],
+            'kycStatus' => $user->kycVerifications()->latest('id')->value('status'),
             'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
         ]);
