@@ -74,19 +74,19 @@ export default function DynamicActionPanel({
 
     if (status === 'BERHENTI') {
         return (
-            <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-6 shadow-sm">
+            <div className="rounded-xl border border-danger-foreground/30 bg-danger/70 p-6 shadow-sm">
                 <div className="flex items-start gap-3">
-                    <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-rose-600" />
+                    <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-danger-foreground" />
                     <div>
-                        <h3 className="text-base font-semibold text-rose-900">
+                        <h3 className="text-base font-semibold text-danger-foreground">
                             Proses Taaruf Telah Diakhiri
                         </h3>
-                        <p className="mt-1 text-sm text-rose-800">
+                        <p className="mt-1 text-sm text-danger-foreground">
                             Semoga Allah memberikan yang terbaik untuk kedua belah pihak.
                         </p>
                         {endReason && (
-                            <div className="mt-3 rounded-lg border border-rose-200 bg-white p-3 text-sm text-gray-700">
-                                <span className="font-medium text-gray-900">
+                            <div className="mt-3 rounded-lg border border-danger-foreground/30 bg-card p-3 text-sm text-foreground">
+                                <span className="font-medium text-foreground">
                                     Alasan:{' '}
                                 </span>
                                 {endReason}
@@ -99,20 +99,20 @@ export default function DynamicActionPanel({
     }
 
     return (
-        <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-gray-900">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm">
+            <h2 className="text-lg font-semibold text-foreground">
                 Aksi & Langkah Lanjutan
             </h2>
 
             {/* Tahap 2 & 3: Pintasan ke Ruang Obrolan */}
             {(currentStage === 2 || currentStage === 3) && chatRoom && (
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/30 bg-secondary/60 p-4">
                     <div>
-                        <p className="text-sm font-semibold text-emerald-900">
+                        <p className="text-sm font-semibold text-primary">
                             Ruang Obrolan Taaruf Tersedia
                         </p>
                         {chatRoom.expires_at && (
-                            <p className="text-xs text-emerald-700">
+                            <p className="text-xs text-primary">
                                 Berlaku hingga:{' '}
                                 {new Date(chatRoom.expires_at).toLocaleDateString('id-ID')}
                             </p>
@@ -133,14 +133,14 @@ export default function DynamicActionPanel({
             {currentStage === 4 && (
                 <>
                     {isStage4Approved ? (
-                        <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-5">
+                        <div className="rounded-lg border border-primary/30 bg-secondary p-5">
                             <div className="flex items-start gap-3">
-                                <Sparkles className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+                                <Sparkles className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
                                 <div>
-                                    <h3 className="text-base font-bold text-emerald-900">
+                                    <h3 className="text-base font-bold text-primary">
                                         Alhamdulillah, Khithbah Telah Disepakati!
                                     </h3>
-                                    <p className="mt-1 text-sm text-emerald-800">
+                                    <p className="mt-1 text-sm text-primary">
                                         Keempat pihak (kedua calon dan kedua wali) telah
                                         memberikan persetujuan. Semoga Allah melancarkan
                                         langkah menuju jenjang pernikahan yang berkah.
@@ -149,12 +149,12 @@ export default function DynamicActionPanel({
                             </div>
                         </div>
                     ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50/60 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-warning-foreground/30 bg-warning/60 p-4">
                             <div>
-                                <p className="text-sm font-semibold text-amber-900">
+                                <p className="text-sm font-semibold text-warning-foreground">
                                     Finalisasi Tahap 4 — Menuju Khithbah
                                 </p>
-                                <p className="text-xs text-amber-800">
+                                <p className="text-xs text-warning-foreground">
                                     {hasUserApprovedStage4
                                         ? 'Kamu sudah menyetujui. Menunggu persetujuan pihak lainnya.'
                                         : 'Konfirmasi kesediaanmu untuk melangkah ke jenjang Khithbah.'}
@@ -182,12 +182,12 @@ export default function DynamicActionPanel({
             )}
 
             {/* Aksi Jeda & Akhiri Taaruf */}
-            <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
+            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
                 <button
                     type="button"
                     onClick={handlePauseToggle}
                     disabled={processing}
-                    className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg border border-warning-foreground/30 bg-warning px-4 py-2 text-sm font-medium text-warning-foreground transition hover:bg-warning disabled:opacity-50"
                 >
                     {status === 'JEDA' ? (
                         <>
@@ -206,7 +206,7 @@ export default function DynamicActionPanel({
                     type="button"
                     onClick={() => setShowTerminateForm((prev) => !prev)}
                     disabled={processing}
-                    className="inline-flex items-center gap-2 rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg border border-danger-foreground/30 bg-card px-4 py-2 text-sm font-medium text-danger-foreground transition hover:bg-danger disabled:opacity-50"
                 >
                     Akhiri Taaruf
                 </button>
@@ -215,9 +215,9 @@ export default function DynamicActionPanel({
             {showTerminateForm && (
                 <form
                     onSubmit={handleTerminate}
-                    className="space-y-3 rounded-lg border border-rose-200 bg-rose-50/40 p-4"
+                    className="space-y-3 rounded-lg border border-danger-foreground/30 bg-danger/40 p-4"
                 >
-                    <label className="block text-sm font-medium text-gray-800">
+                    <label className="block text-sm font-medium text-foreground">
                         Alasan Mengakhiri Taaruf (Wajib diisi dengan santun)
                     </label>
                     <textarea
@@ -226,13 +226,13 @@ export default function DynamicActionPanel({
                         rows={3}
                         required
                         placeholder="Tuliskan alasan dengan bahasa yang baik dan santun..."
-                        className="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-rose-500 focus:outline-none"
+                        className="w-full rounded-lg border border-input p-2.5 text-sm focus:border-rose-500 focus:outline-none"
                     />
                     <div className="flex justify-end gap-2">
                         <button
                             type="button"
                             onClick={() => setShowTerminateForm(false)}
-                            className="rounded-lg px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
+                            className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
                         >
                             Batal
                         </button>

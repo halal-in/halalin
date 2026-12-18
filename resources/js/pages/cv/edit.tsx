@@ -28,10 +28,10 @@ export default function CvEdit({ schema, profile, draft }: CvOwnerPageProps) {
 
             <div className="mx-auto w-full max-w-6xl space-y-6">
                 <header className="space-y-2">
-                    <p className="text-sm font-medium text-[#125B44]">
+                    <p className="text-sm font-medium text-primary">
                         CV pribadi
                     </p>
-                    <h1 className="text-2xl font-semibold tracking-tight text-[#0B3B2A] sm:text-3xl">
+                    <h1 className="text-2xl font-semibold tracking-tight text-heading sm:text-3xl">
                         CV Ta'aruf
                     </h1>
                     <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">

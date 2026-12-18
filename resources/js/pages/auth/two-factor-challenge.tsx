@@ -49,10 +49,10 @@ export default function TwoFactorChallenge() {
         <>
             <Head title="Autentikasi dua faktor" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
+            <h1 className="text-2xl font-bold tracking-tight text-heading">
                 {authConfigContent.title}
             </h1>
-            <p className="mt-1 text-sm text-[#475569]">
+            <p className="mt-1 text-sm text-muted-foreground">
                 {authConfigContent.description}
             </p>
 
@@ -80,7 +80,7 @@ export default function TwoFactorChallenge() {
                                     autoFocus={showRecoveryInput}
                                     required
                                     aria-invalid={Boolean(errors.recovery_code)}
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-ring/30 md:text-sm"
                                 />
                                 <InputError
                                     id="recovery-code-error"
@@ -113,7 +113,7 @@ export default function TwoFactorChallenge() {
                                                     <InputOTPSlot
                                                         key={index}
                                                         index={index}
-                                                        className="size-11 border-[#CBD5E1] bg-white text-base text-[#0F172A]"
+                                                        className="size-11 border-input bg-card text-base text-foreground"
                                                     />
                                                 ),
                                             )}
@@ -130,17 +130,17 @@ export default function TwoFactorChallenge() {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
                             disabled={processing}
                         >
                             Lanjutkan
                         </Button>
 
-                        <div className="text-center text-sm text-[#475569]">
+                        <div className="text-center text-sm text-muted-foreground">
                             <span>atau Anda dapat </span>
                             <button
                                 type="button"
-                                className="cursor-pointer font-semibold text-[#137547] hover:underline focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
+                                className="cursor-pointer font-semibold text-primary hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                                 onClick={() => toggleRecoveryMode(clearErrors)}
                             >
                                 {authConfigContent.toggleText}

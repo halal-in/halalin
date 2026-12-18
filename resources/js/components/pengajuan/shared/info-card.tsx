@@ -8,13 +8,13 @@ interface InfoCardProps {
 
 export function InfoCard({ title, description, icon: Icon }: InfoCardProps) {
     return (
-        <div className="flex gap-3 rounded-2xl border border-[#D8E5DC] bg-[#EAF1EC] p-6">
+        <div className="flex gap-3 rounded-2xl border border-border bg-secondary p-6">
             {Icon && (
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#125B44]" />
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             )}
             <div>
-                <p className="text-sm font-semibold text-[#125B44]">{title}</p>
-                <p className="mt-2 text-sm leading-relaxed text-[#1E322B]">
+                <p className="text-sm font-semibold text-primary">{title}</p>
+                <p className="mt-2 text-sm leading-relaxed text-foreground">
                     {description}
                 </p>
             </div>

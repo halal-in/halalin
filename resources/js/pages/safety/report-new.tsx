@@ -291,7 +291,7 @@ export default function SafetyReportNew({
         <>
             <Head title="Buat laporan" />
 
-            <div className="mx-auto w-full max-w-3xl space-y-5 text-[#0F172A]">
+            <div className="mx-auto w-full max-w-3xl space-y-5 text-foreground">
                 <ZawjanPageHeader
                     backHref={backHref}
                     backLabel={backLabel}
@@ -311,8 +311,8 @@ export default function SafetyReportNew({
                 )}
 
                 {step === 'review' ? (
-                    <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6">
-                        <h2 className="font-serif text-xl font-semibold text-[#093721]">
+                    <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+                        <h2 className="font-serif text-xl font-semibold text-heading">
                             Tinjau laporan sebelum dikirim
                         </h2>
 
@@ -372,9 +372,9 @@ export default function SafetyReportNew({
                                     {evidenceItems.map((ev) => (
                                         <li
                                             key={ev.message_id}
-                                            className="rounded-xl border border-[#E2E8F0] bg-white p-2.5 text-xs text-[#0F172A] [overflow-wrap:anywhere]"
+                                            className="rounded-xl border border-border bg-card p-2.5 text-xs text-foreground [overflow-wrap:anywhere]"
                                         >
-                                            <span className="block text-[11px] font-medium text-[#64748B]">
+                                            <span className="block text-[11px] font-medium text-muted-foreground">
                                                 {ev.sender_name}
                                                 {ev.time_label
                                                     ? ` · ${ev.time_label}`
@@ -389,7 +389,7 @@ export default function SafetyReportNew({
                             )}
                         </ZawjanPrivacyNotice>
 
-                        <div className="flex flex-col-reverse gap-2.5 border-t border-[#E2E8F0] pt-4 sm:flex-row">
+                        <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -416,13 +416,13 @@ export default function SafetyReportNew({
                     <form
                         onSubmit={toReview}
                         noValidate
-                        className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
+                        className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
                     >
                         {/* Subject */}
                         <div className="space-y-2">
                             <Label
                                 htmlFor="reported_id"
-                                className="text-sm font-semibold text-[#0F172A]"
+                                className="text-sm font-semibold text-foreground"
                             >
                                 Pengguna yang dilaporkan
                             </Label>
@@ -439,7 +439,7 @@ export default function SafetyReportNew({
                                 >
                                     <SelectTrigger
                                         id="reported_id"
-                                        className="w-full rounded-xl border-[#CBD5E1]"
+                                        className="w-full rounded-xl border-input"
                                     >
                                         <SelectValue placeholder="Pilih pengguna..." />
                                     </SelectTrigger>
@@ -469,12 +469,12 @@ export default function SafetyReportNew({
                                         }));
                                     }}
                                     placeholder="Masukkan ID pengguna"
-                                    className="rounded-xl border-[#CBD5E1]"
+                                    className="rounded-xl border-input"
                                 />
                             )}
                             {(clientErrors.reported_id ||
                                 errors.reported_id) && (
-                                <p className="text-xs font-medium text-[#B91C1C]">
+                                <p className="text-xs font-medium text-danger-foreground">
                                     {clientErrors.reported_id ||
                                         errors.reported_id}
                                 </p>
@@ -483,9 +483,9 @@ export default function SafetyReportNew({
 
                         {/* Category Radio Grid (zawjan-1 ReportNewPage pattern) */}
                         <fieldset>
-                            <legend className="mb-2 text-sm font-semibold text-[#0F172A]">
+                            <legend className="mb-2 text-sm font-semibold text-foreground">
                                 Kategori{' '}
-                                <span className="font-medium text-[#64748B]">
+                                <span className="font-medium text-muted-foreground">
                                     (wajib)
                                 </span>
                             </legend>
@@ -499,8 +499,8 @@ export default function SafetyReportNew({
                                             htmlFor={inputId}
                                             className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition ${
                                                 active
-                                                    ? 'border-[#137547] bg-[#E8F5EE] font-semibold text-[#093721]'
-                                                    : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#137547]/50'
+                                                    ? 'border-primary bg-secondary font-semibold text-heading'
+                                                    : 'border-input bg-card text-foreground hover:border-primary/50'
                                             }`}
                                         >
                                             <input
@@ -529,7 +529,7 @@ export default function SafetyReportNew({
                             {(clientErrors.category || errors.category) && (
                                 <p
                                     role="alert"
-                                    className="mt-1.5 text-xs font-medium text-[#B91C1C]"
+                                    className="mt-1.5 text-xs font-medium text-danger-foreground"
                                 >
                                     {clientErrors.category || errors.category}
                                 </p>
@@ -538,18 +538,18 @@ export default function SafetyReportNew({
 
                         {/* Conditional Single-Line Other Reason */}
                         {category === 'Lainnya' && (
-                            <div className="space-y-2 rounded-xl border border-[#137547]/20 bg-[#E8F5EE]/50 p-4">
+                            <div className="space-y-2 rounded-xl border border-primary/20 bg-secondary/50 p-4">
                                 <div className="flex items-center justify-between gap-2">
                                     <Label
                                         htmlFor="other_reason"
-                                        className="text-sm font-semibold text-[#093721]"
+                                        className="text-sm font-semibold text-heading"
                                     >
                                         Alasan lain{' '}
-                                        <span className="text-[#B91C1C]">
+                                        <span className="text-danger-foreground">
                                             *
                                         </span>
                                     </Label>
-                                    <span className="text-xs font-medium text-[#475569]">
+                                    <span className="text-xs font-medium text-muted-foreground">
                                         {otherReason.length}/100
                                     </span>
                                 </div>
@@ -566,13 +566,13 @@ export default function SafetyReportNew({
                                         }
                                     }}
                                     placeholder="Satu baris, maksimal 100 karakter..."
-                                    className="rounded-xl border-[#CBD5E1] bg-white"
+                                    className="rounded-xl border-input bg-card"
                                 />
                                 {(clientErrors.other_reason ||
                                     errors.other_reason) && (
                                     <p
                                         role="alert"
-                                        className="text-xs font-medium text-[#B91C1C]"
+                                        className="text-xs font-medium text-danger-foreground"
                                     >
                                         {clientErrors.other_reason ||
                                             errors.other_reason}
@@ -585,7 +585,7 @@ export default function SafetyReportNew({
                         <div className="space-y-2">
                             <Label
                                 htmlFor="description"
-                                className="text-sm font-semibold text-[#0F172A]"
+                                className="text-sm font-semibold text-foreground"
                             >
                                 Ceritakan singkat apa yang terjadi
                             </Label>
@@ -596,10 +596,10 @@ export default function SafetyReportNew({
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Jelaskan kronologi kejadian secara proporsional..."
-                                className="rounded-xl border-[#CBD5E1]"
+                                className="rounded-xl border-input"
                             />
                             {errors.description && (
-                                <p className="text-xs font-medium text-[#B91C1C]">
+                                <p className="text-xs font-medium text-danger-foreground">
                                     {errors.description}
                                 </p>
                             )}
@@ -608,19 +608,19 @@ export default function SafetyReportNew({
                         {/* Decrypted E2EE Evidence Picker */}
                         <fieldset className="min-w-0 space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <legend className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
-                                    <MessagesSquare className="size-4 text-[#137547]" />
+                                <legend className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                                    <MessagesSquare className="size-4 text-primary" />
                                     Pilih bukti dari percakapan
                                 </legend>
                                 {room && (
-                                    <span className="rounded-full bg-[#E8F5EE] px-2.5 py-0.5 text-xs font-semibold text-[#137547]">
+                                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">
                                         {selectedMessageIds.length} pesan
                                         dipilih
                                     </span>
                                 )}
                             </div>
                             <p
-                                className="text-xs text-[#475569] sm:text-sm"
+                                className="text-xs text-muted-foreground sm:text-sm"
                                 aria-live="polite"
                             >
                                 {!room
@@ -633,7 +633,7 @@ export default function SafetyReportNew({
                             </p>
 
                             {room && roomMessages.length > 0 && !decrypting && (
-                                <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                                <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto rounded-2xl border border-border bg-muted p-2.5">
                                     {roomMessages.map((msg) => {
                                         const decrypted = decryptedMap[msg.id];
                                         const displayText = decrypted
@@ -650,7 +650,7 @@ export default function SafetyReportNew({
                                         return (
                                             <li
                                                 key={msg.id}
-                                                className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3 [overflow-wrap:anywhere]"
+                                                className="flex items-start gap-3 rounded-xl border border-border bg-card p-3 [overflow-wrap:anywhere]"
                                             >
                                                 <Checkbox
                                                     id={`msg-${msg.id}`}
@@ -669,20 +669,20 @@ export default function SafetyReportNew({
                                                     className="min-w-0 flex-1 cursor-pointer space-y-1"
                                                 >
                                                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                        <span className="font-semibold text-[#0F172A]">
+                                                        <span className="font-semibold text-foreground">
                                                             {msg.sender_name}
                                                         </span>
-                                                        <span className="text-[#64748B]">
+                                                        <span className="text-muted-foreground">
                                                             {msg.time_label}
                                                         </span>
                                                         {msg.is_encrypted && (
-                                                            <span className="inline-flex items-center gap-1 rounded bg-[#E8F5EE] px-1.5 py-0.5 text-[10px] font-medium text-[#137547]">
+                                                            <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary">
                                                                 <Lock className="size-2.5" />
                                                                 E2EE
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-sm text-[#0F172A]">
+                                                    <p className="text-sm text-foreground">
                                                         {displayText}
                                                     </p>
                                                 </label>
@@ -693,7 +693,7 @@ export default function SafetyReportNew({
                             )}
 
                             {errors.evidence_messages && (
-                                <p className="text-xs font-medium text-[#B91C1C]">
+                                <p className="text-xs font-medium text-danger-foreground">
                                     {errors.evidence_messages}
                                 </p>
                             )}
@@ -703,7 +703,7 @@ export default function SafetyReportNew({
                         <div className="space-y-2">
                             <Label
                                 htmlFor="attachment"
-                                className="text-sm font-semibold text-[#0F172A]"
+                                className="text-sm font-semibold text-foreground"
                             >
                                 Lampiran tangkapan layar (opsional, maks. 5 MB)
                             </Label>
@@ -713,11 +713,11 @@ export default function SafetyReportNew({
                                     type="file"
                                     accept="image/*"
                                     onChange={handleFileChange}
-                                    className="rounded-xl border-[#CBD5E1] file:mr-3 file:rounded-lg file:border-0 file:bg-[#E8F5EE] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#137547]"
+                                    className="rounded-xl border-input file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary"
                                 />
                                 {attachment && (
-                                    <div className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs text-[#0F172A]">
-                                        <FileImage className="size-3.5 text-[#137547]" />
+                                    <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs text-foreground">
+                                        <FileImage className="size-3.5 text-primary" />
                                         <span className="max-w-48 truncate">
                                             {attachment.name}
                                         </span>
@@ -725,7 +725,7 @@ export default function SafetyReportNew({
                                             type="button"
                                             onClick={() => setAttachment(null)}
                                             aria-label="Hapus lampiran"
-                                            className="text-[#64748B] hover:text-[#B91C1C]"
+                                            className="text-muted-foreground hover:text-danger-foreground"
                                         >
                                             <X className="size-3.5" />
                                         </button>
@@ -733,7 +733,7 @@ export default function SafetyReportNew({
                                 )}
                             </div>
                             {errors.attachment && (
-                                <p className="text-xs font-medium text-[#B91C1C]">
+                                <p className="text-xs font-medium text-danger-foreground">
                                     {errors.attachment}
                                 </p>
                             )}

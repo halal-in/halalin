@@ -101,22 +101,22 @@ function grantStatusMeta(status: string): {
         case 'active':
             return {
                 label: 'Aktif',
-                className: 'border-emerald-200 bg-[#DCFCE7] text-[#15803D]',
+                className: 'border-primary/30 bg-secondary text-primary',
             };
         case 'pending_pendamping':
             return {
                 label: 'Menunggu konfirmasi pendamping',
-                className: 'border-amber-200 bg-[#FEF3C7] text-[#92400E]',
+                className: 'border-warning-foreground/30 bg-warning text-warning-foreground',
             };
         case 'revoked':
             return {
                 label: 'Dicabut',
-                className: 'border-rose-200 bg-[#FEE2E2] text-[#B91C1C]',
+                className: 'border-danger-foreground/30 bg-danger text-danger-foreground',
             };
         default:
             return {
                 label: status,
-                className: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
+                className: 'border-border bg-muted text-muted-foreground',
             };
     }
 }
@@ -293,7 +293,7 @@ export default function PrivacyPhotosPage({
         <>
             <Head title="Privasi & Foto" />
 
-            <div className="mx-auto max-w-5xl space-y-6 text-[#0F172A]">
+            <div className="mx-auto max-w-5xl space-y-6 text-foreground">
                 <ZawjanPageHeader
                     backHref="/dashboard"
                     backLabel="Dasbor"
@@ -303,19 +303,19 @@ export default function PrivacyPhotosPage({
 
                 {/* Pendamping Confirmation Section (No Photo Preview) */}
                 {(isPendamping || pendampingPendingGrants.length > 0) && (
-                    <section className="rounded-2xl border border-[#137547]/20 bg-white p-5 shadow-xs sm:p-6">
+                    <section className="rounded-2xl border border-primary/20 bg-card p-5 shadow-xs sm:p-6">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 className="flex items-center gap-2 font-serif text-lg font-semibold text-[#093721]">
-                                    <ShieldCheck className="h-5 w-5 text-[#137547]" />
+                                <h2 className="flex items-center gap-2 font-serif text-lg font-semibold text-heading">
+                                    <ShieldCheck className="h-5 w-5 text-primary" />
                                     Konfirmasi Pendamping (Tanpa Pratinjau Foto)
                                 </h2>
-                                <p className="mt-1 text-sm text-[#475569]">
+                                <p className="mt-1 text-sm text-muted-foreground">
                                     Pendamping Anda mengonfirmasi izin, bukan
                                     menerima atau melihat foto peserta.
                                 </p>
                             </div>
-                            <Badge className="border border-[#137547]/20 bg-[#E8F5EE] text-[#137547]">
+                            <Badge className="border border-primary/20 bg-secondary text-primary">
                                 {pendampingPendingGrants.length} Menunggu
                             </Badge>
                         </div>
@@ -329,7 +329,7 @@ export default function PrivacyPhotosPage({
                         )}
 
                         {pendampingPendingGrants.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-6 text-center text-sm text-[#64748B]">
+                            <div className="rounded-xl border border-dashed border-input bg-muted px-4 py-6 text-center text-sm text-muted-foreground">
                                 Tidak ada permintaan izin foto yang menunggu
                                 konfirmasi Anda saat ini.
                             </div>
@@ -338,18 +338,18 @@ export default function PrivacyPhotosPage({
                                 {pendampingPendingGrants.map((grant) => (
                                     <div
                                         key={grant.id}
-                                        className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:flex-row sm:items-center"
+                                        className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-muted p-4 sm:flex-row sm:items-center"
                                     >
                                         <div className="space-y-1">
-                                            <p className="text-sm font-semibold text-[#0F172A]">
+                                            <p className="text-sm font-semibold text-foreground">
                                                 {grant.ownerName} →{' '}
                                                 {grant.recipientName}
                                             </p>
-                                            <p className="text-xs text-[#475569]">
+                                            <p className="text-xs text-muted-foreground">
                                                 Sesi ta’aruf #{grant.interestId}{' '}
                                                 · {formatDate(grant.createdAt)}
                                             </p>
-                                            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#137547]">
+                                            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                                                 <EyeOff className="h-3.5 w-3.5" />
                                                 Pratinjau foto disembunyikan
                                                 dari pendamping
@@ -384,13 +384,13 @@ export default function PrivacyPhotosPage({
                 {/* zawjan-1 2-column grid: 260px left preview card + right grant controls */}
                 <div className="grid gap-6 md:grid-cols-[260px_minmax(0,1fr)] md:items-start">
                     {/* Left column: Private Owner Preview & Upload */}
-                    <section className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
+                    <section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
                         <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-[#0F172A]">
+                            <p className="text-sm font-semibold text-foreground">
                                 Pratinjau (hanya Anda)
                             </p>
                             {photo && (
-                                <span className="rounded-full bg-[#E8F5EE] px-2 py-0.5 text-[11px] font-semibold text-[#137547]">
+                                <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary">
                                     Privat
                                 </span>
                             )}
@@ -401,9 +401,9 @@ export default function PrivacyPhotosPage({
                                 <img
                                     src={photo.viewUrl}
                                     alt="Pratinjau foto profil Anda"
-                                    className="aspect-[4/5] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] object-cover"
+                                    className="aspect-[4/5] w-full rounded-xl border border-border bg-muted object-cover"
                                 />
-                                <div className="flex items-center justify-between gap-2 text-xs text-[#64748B]">
+                                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                                     <span className="truncate">
                                         {formatDate(photo.createdAt)}
                                     </span>
@@ -414,7 +414,7 @@ export default function PrivacyPhotosPage({
                                             `delete-${photo.id}`
                                         }
                                         onClick={handleDeletePhoto}
-                                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 font-semibold text-[#B91C1C] transition hover:bg-[#FEE2E2] disabled:opacity-50"
+                                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 font-semibold text-danger-foreground transition hover:bg-danger disabled:opacity-50"
                                     >
                                         <Trash2 className="h-3.5 w-3.5" />
                                         {busyActionId === `delete-${photo.id}`
@@ -424,12 +424,12 @@ export default function PrivacyPhotosPage({
                                 </div>
                             </div>
                         ) : (
-                            <div className="flex aspect-[4/5] flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 text-center">
-                                <ImageOff className="mb-2 h-8 w-8 text-[#64748B]" />
-                                <p className="text-sm font-medium text-[#0F172A]">
+                            <div className="flex aspect-[4/5] flex-col items-center justify-center rounded-xl border border-dashed border-input bg-muted px-4 text-center">
+                                <ImageOff className="mb-2 h-8 w-8 text-muted-foreground" />
+                                <p className="text-sm font-medium text-foreground">
                                     Belum ada foto yang diunggah.
                                 </p>
-                                <p className="mt-1 text-xs text-[#64748B]">
+                                <p className="mt-1 text-xs text-muted-foreground">
                                     JPG, PNG, atau WEBP maks. 5 MB.
                                 </p>
                             </div>
@@ -437,11 +437,11 @@ export default function PrivacyPhotosPage({
 
                         <form
                             onSubmit={handleUploadSubmit}
-                            className="space-y-2.5 border-t border-[#E2E8F0] pt-3"
+                            className="space-y-2.5 border-t border-border pt-3"
                         >
                             <label
                                 htmlFor="private-photo-input"
-                                className="block text-xs font-semibold text-[#0F172A]"
+                                className="block text-xs font-semibold text-foreground"
                             >
                                 {photo
                                     ? 'Ganti foto profil privat'
@@ -458,15 +458,15 @@ export default function PrivacyPhotosPage({
                                         e.target.files?.[0] ?? null,
                                     )
                                 }
-                                className="block w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-2 text-xs text-[#0F172A] file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#E8F5EE] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#137547]"
+                                className="block w-full cursor-pointer rounded-xl border border-input bg-muted px-2.5 py-2 text-xs text-foreground file:mr-2.5 file:rounded-lg file:border-0 file:bg-secondary file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-primary"
                             />
                             {uploadForm.errors.photo && (
-                                <p className="text-xs font-medium text-[#B91C1C]">
+                                <p className="text-xs font-medium text-danger-foreground">
                                     {uploadForm.errors.photo}
                                 </p>
                             )}
                             {photo && (
-                                <p className="text-[11px] leading-snug text-[#64748B]">
+                                <p className="text-[11px] leading-snug text-muted-foreground">
                                     Mengganti foto otomatis mencabut seluruh
                                     izin akses sebelumnya.
                                 </p>
@@ -498,7 +498,7 @@ export default function PrivacyPhotosPage({
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <h2
                                     id="grants-title"
-                                    className="font-serif text-xl font-semibold text-[#093721]"
+                                    className="font-serif text-xl font-semibold text-heading"
                                 >
                                     Akses foto
                                 </h2>
@@ -545,7 +545,7 @@ export default function PrivacyPhotosPage({
                                 )}
 
                             {outgoingGrants.length === 0 ? (
-                                <p className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-5 text-sm text-[#475569]">
+                                <p className="rounded-2xl border border-dashed border-input bg-card p-5 text-sm text-muted-foreground">
                                     Belum ada yang dapat melihat foto Anda.
                                 </p>
                             ) : (
@@ -565,13 +565,13 @@ export default function PrivacyPhotosPage({
                                         return (
                                             <li
                                                 key={grant.id}
-                                                className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs"
+                                                className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs"
                                             >
                                                 <div className="w-full sm:w-auto sm:min-w-36 sm:flex-1">
-                                                    <p className="font-semibold text-[#0F172A]">
+                                                    <p className="font-semibold text-foreground">
                                                         {grant.recipientName}
                                                     </p>
-                                                    <p className="text-xs text-[#64748B] sm:text-sm">
+                                                    <p className="text-xs text-muted-foreground sm:text-sm">
                                                         Peserta ·{' '}
                                                         {formatDate(
                                                             grant.confirmedAt ??
@@ -579,7 +579,7 @@ export default function PrivacyPhotosPage({
                                                         )}
                                                     </p>
                                                     {reasonText && (
-                                                        <p className="mt-0.5 text-xs font-medium text-[#B91C1C]">
+                                                        <p className="mt-0.5 text-xs font-medium text-danger-foreground">
                                                             Alasan:{' '}
                                                             {reasonText}
                                                         </p>
@@ -606,7 +606,7 @@ export default function PrivacyPhotosPage({
                                                                 grant,
                                                             )
                                                         }
-                                                        className="cursor-pointer rounded-xl border-rose-200 text-[#B91C1C] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                                                        className="cursor-pointer rounded-xl border-danger-foreground/30 text-danger-foreground hover:bg-danger hover:text-danger-foreground"
                                                     >
                                                         Cabut akses foto
                                                     </Button>
@@ -620,19 +620,19 @@ export default function PrivacyPhotosPage({
 
                         {/* Received Active Photos */}
                         {receivedGrants.length > 0 && (
-                            <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
+                            <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-xs">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <h2 className="font-serif text-lg font-semibold text-[#093721]">
+                                        <h2 className="font-serif text-lg font-semibold text-heading">
                                             Foto Pasangan yang Dibagikan
                                         </h2>
-                                        <p className="text-xs text-[#475569] sm:text-sm">
+                                        <p className="text-xs text-muted-foreground sm:text-sm">
                                             Ditampilkan melalui tautan privat
                                             setelah izin aktif dan dikonfirmasi
                                             pendamping.
                                         </p>
                                     </div>
-                                    <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">
                                         {receivedGrants.length} Aktif
                                     </span>
                                 </div>
@@ -641,18 +641,18 @@ export default function PrivacyPhotosPage({
                                     {receivedGrants.map((grant) => (
                                         <div
                                             key={grant.id}
-                                            className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+                                            className="overflow-hidden rounded-xl border border-border bg-muted"
                                         >
                                             <img
                                                 src={grant.viewUrl}
                                                 alt={`Foto privat dari ${grant.ownerName}`}
-                                                className="h-56 w-full bg-white object-contain"
+                                                className="h-56 w-full bg-card object-contain"
                                             />
-                                            <div className="border-t border-[#E2E8F0] p-3">
-                                                <p className="text-sm font-semibold text-[#0F172A]">
+                                            <div className="border-t border-border p-3">
+                                                <p className="text-sm font-semibold text-foreground">
                                                     {grant.ownerName}
                                                 </p>
-                                                <p className="text-xs text-[#64748B]">
+                                                <p className="text-xs text-muted-foreground">
                                                     Izin aktif sejak{' '}
                                                     {formatDate(
                                                         grant.confirmedAt,
@@ -682,7 +682,7 @@ export default function PrivacyPhotosPage({
             >
                 <DialogContent className="rounded-2xl sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="font-serif text-xl text-[#093721]">
+                        <DialogTitle className="font-serif text-xl text-heading">
                             Bagikan foto kepada…
                         </DialogTitle>
                         <DialogDescription>
@@ -713,7 +713,7 @@ export default function PrivacyPhotosPage({
                         ]}
                     />
 
-                    <p className="text-xs text-[#475569] sm:text-sm">
+                    <p className="text-xs text-muted-foreground sm:text-sm">
                         Akses aktif setelah pendamping Anda mengonfirmasi.
                     </p>
 
@@ -751,7 +751,7 @@ export default function PrivacyPhotosPage({
             >
                 <DialogContent className="rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="font-serif text-xl text-[#093721]">
+                        <DialogTitle className="font-serif text-xl text-heading">
                             Cabut akses foto?
                         </DialogTitle>
                         <DialogDescription>
@@ -759,7 +759,7 @@ export default function PrivacyPhotosPage({
                         </DialogDescription>
                     </DialogHeader>
 
-                    <p className="text-sm leading-relaxed text-[#475569]">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
                         Foto tidak akan dapat dibuka lagi melalui Zawjan, tetapi
                         salinan yang pernah dilihat tidak dapat ditarik kembali.
                         Percakapan tetap berjalan.

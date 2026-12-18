@@ -84,8 +84,8 @@ const STATUS_META: Record<
         outcomeTitle: 'Verifikasi identitas dan usia belum dimulai',
         description:
             'Unggah dokumen KTP asli dan swafoto bersama KTP untuk mengaktifkan lencana Terverifikasi Zawjan.',
-        badgeClass: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
-        iconColor: 'text-[#64748B]',
+        badgeClass: 'border-border bg-muted text-muted-foreground',
+        iconColor: 'text-muted-foreground',
         icon: ShieldAlert,
     },
     pending: {
@@ -93,8 +93,8 @@ const STATUS_META: Record<
         outcomeTitle: 'Menunggu tinjauan moderator',
         description:
             'Identitas dan usia Anda sedang diperiksa oleh moderator berwenang. Anda tetap dapat mengelola CV, tetapi penjelajahan katalog belum tersedia.',
-        badgeClass: 'border-amber-200 bg-[#FEF3C7] text-[#92400E]',
-        iconColor: 'text-[#92400E]',
+        badgeClass: 'border-warning-foreground/30 bg-warning text-warning-foreground',
+        iconColor: 'text-warning-foreground',
         icon: Clock,
     },
     approved: {
@@ -102,8 +102,8 @@ const STATUS_META: Record<
         outcomeTitle: 'Identitas dan usia terverifikasi',
         description:
             'Terima kasih. Identitas Anda telah terverifikasi dan lencana Terverifikasi aktif di profil Zawjan.',
-        badgeClass: 'border-[#137547]/25 bg-[#E8F5EE] text-[#137547]',
-        iconColor: 'text-[#15803D]',
+        badgeClass: 'border-primary/25 bg-secondary text-primary',
+        iconColor: 'text-primary',
         icon: CheckCircle2,
     },
     reupload: {
@@ -111,8 +111,8 @@ const STATUS_META: Record<
         outcomeTitle: 'Dokumen belum terbaca jelas',
         description:
             'Potret ulang dokumen KTP dan swafoto dengan pencahayaan cukup tanpa pantulan cahaya, lalu unggah kembali.',
-        badgeClass: 'border-amber-200 bg-[#FEF3C7] text-[#92400E]',
-        iconColor: 'text-[#92400E]',
+        badgeClass: 'border-warning-foreground/30 bg-warning text-warning-foreground',
+        iconColor: 'text-warning-foreground',
         icon: AlertTriangle,
     },
     rejected: {
@@ -120,8 +120,8 @@ const STATUS_META: Record<
         outcomeTitle: 'Verifikasi tidak dapat diselesaikan',
         description:
             'Kami belum dapat memverifikasi identitas Anda. Periksa catatan di bawah sebelum mengajukan ulang.',
-        badgeClass: 'border-rose-200 bg-[#FEE2E2] text-[#B91C1C]',
-        iconColor: 'text-[#B91C1C]',
+        badgeClass: 'border-danger-foreground/30 bg-danger text-danger-foreground',
+        iconColor: 'text-danger-foreground',
         icon: XCircle,
     },
 };
@@ -491,7 +491,7 @@ export default function KycVerificationPage({
         <>
             <Head title="Verifikasi identitas dan usia" />
 
-            <div className="mx-auto max-w-5xl space-y-6 text-[#0F172A]">
+            <div className="mx-auto max-w-5xl space-y-6 text-foreground">
                 <ZawjanPageHeader
                     backHref="/dashboard"
                     backLabel="Dasbor"
@@ -504,11 +504,11 @@ export default function KycVerificationPage({
                         {/* Outcome / Current Status Card (zawjan-1 Outcome pattern) */}
                         <section
                             aria-label="Status verifikasi saat ini"
-                            className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
+                            className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
                         >
                             <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left">
                                 <div className="flex flex-1 flex-col items-center gap-3 sm:flex-row sm:items-start">
-                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F8FAFC] ring-1 ring-[#E2E8F0]">
+                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted ring-1 ring-border">
                                         <StatusIcon
                                             className={`h-6 w-6 ${meta.iconColor}`}
                                             aria-hidden="true"
@@ -522,8 +522,8 @@ export default function KycVerificationPage({
                                                 {meta.label}
                                             </span>
                                             {kyc?.verificationMethod && (
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#475569]">
-                                                    <Sparkles className="h-3 w-3 text-[#137547]" />
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                                                    <Sparkles className="h-3 w-3 text-primary" />
                                                     {kyc.verificationMethod ===
                                                     'auto'
                                                         ? 'Pemeriksaan Otomatis'
@@ -531,14 +531,14 @@ export default function KycVerificationPage({
                                                 </span>
                                             )}
                                         </div>
-                                        <h2 className="mt-2 font-serif text-xl font-semibold text-[#093721]">
+                                        <h2 className="mt-2 font-serif text-xl font-semibold text-heading">
                                             {meta.outcomeTitle}
                                         </h2>
-                                        <p className="mt-1 text-sm leading-relaxed text-[#475569]">
+                                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                                             {meta.description}
                                         </p>
                                         {kyc?.submittedAt && (
-                                            <p className="mt-1.5 text-xs text-[#64748B]">
+                                            <p className="mt-1.5 text-xs text-muted-foreground">
                                                 Diajukan pada {kyc.submittedAt}{' '}
                                                 WIB
                                                 {kyc.watermarkedAt
@@ -554,32 +554,32 @@ export default function KycVerificationPage({
                                 (kyc.ocrScore !== null ||
                                     kyc.livenessScore !== null ||
                                     kyc.faceMatchScore !== null) && (
-                                    <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-[#E2E8F0] pt-4">
-                                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-center">
-                                            <span className="block text-[11px] font-medium text-[#64748B]">
+                                    <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+                                        <div className="rounded-xl border border-border bg-muted px-3 py-2 text-center">
+                                            <span className="block text-[11px] font-medium text-muted-foreground">
                                                 Skor KTP
                                             </span>
-                                            <span className="text-base font-bold text-[#093721]">
+                                            <span className="text-base font-bold text-heading">
                                                 {kyc.ocrScore !== null
                                                     ? `${kyc.ocrScore}%`
                                                     : '—'}
                                             </span>
                                         </div>
-                                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-center">
-                                            <span className="block text-[11px] font-medium text-[#64748B]">
+                                        <div className="rounded-xl border border-border bg-muted px-3 py-2 text-center">
+                                            <span className="block text-[11px] font-medium text-muted-foreground">
                                                 Skor Swafoto
                                             </span>
-                                            <span className="text-base font-bold text-[#093721]">
+                                            <span className="text-base font-bold text-heading">
                                                 {kyc.livenessScore !== null
                                                     ? `${kyc.livenessScore}%`
                                                     : '—'}
                                             </span>
                                         </div>
-                                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-center">
-                                            <span className="block text-[11px] font-medium text-[#64748B]">
+                                        <div className="rounded-xl border border-border bg-muted px-3 py-2 text-center">
+                                            <span className="block text-[11px] font-medium text-muted-foreground">
                                                 Kemiripan Wajah
                                             </span>
-                                            <span className="text-base font-bold text-[#093721]">
+                                            <span className="text-base font-bold text-heading">
                                                 {kyc.faceMatchScore !== null
                                                     ? `${kyc.faceMatchScore}%`
                                                     : '—'}
@@ -599,11 +599,11 @@ export default function KycVerificationPage({
                             )}
 
                             {kyc && kyc.autoCheckNotes.length > 0 && (
-                                <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                                    <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">
+                                <div className="mt-4 rounded-xl border border-border bg-muted p-4">
+                                    <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                         Hasil Pemeriksaan Sistem
                                     </p>
-                                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-[#0F172A] sm:text-sm">
+                                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-foreground sm:text-sm">
                                         {kyc.autoCheckNotes.map((note, idx) => (
                                             <li key={idx}>{note}</li>
                                         ))}
@@ -615,28 +615,28 @@ export default function KycVerificationPage({
                                 (kyc.ktpPreviewUrl || kyc.selfiePreviewUrl) && (
                                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                         {kyc.ktpPreviewUrl && (
-                                            <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                                                <p className="mb-2 text-xs font-semibold text-[#475569]">
+                                            <div className="overflow-hidden rounded-xl border border-border bg-muted p-3">
+                                                <p className="mb-2 text-xs font-semibold text-muted-foreground">
                                                     Dokumen KTP Tersimpan
                                                     (Watermarked)
                                                 </p>
                                                 <img
                                                     src={kyc.ktpPreviewUrl}
                                                     alt="Pratinjau KTP terverifikasi"
-                                                    className="h-40 w-full rounded-lg bg-white object-contain"
+                                                    className="h-40 w-full rounded-lg bg-card object-contain"
                                                 />
                                             </div>
                                         )}
                                         {kyc.selfiePreviewUrl && (
-                                            <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                                                <p className="mb-2 text-xs font-semibold text-[#475569]">
+                                            <div className="overflow-hidden rounded-xl border border-border bg-muted p-3">
+                                                <p className="mb-2 text-xs font-semibold text-muted-foreground">
                                                     Swafoto Tersimpan
                                                     (Watermarked)
                                                 </p>
                                                 <img
                                                     src={kyc.selfiePreviewUrl}
                                                     alt="Pratinjau selfie terverifikasi"
-                                                    className="h-40 w-full rounded-lg bg-white object-contain"
+                                                    className="h-40 w-full rounded-lg bg-card object-contain"
                                                 />
                                             </div>
                                         )}
@@ -648,15 +648,15 @@ export default function KycVerificationPage({
                         {showUploadForm && (
                             <form
                                 onSubmit={handleSubmit}
-                                className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
+                                className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
                             >
                                 <div>
-                                    <h2 className="font-serif text-xl font-semibold text-[#093721]">
+                                    <h2 className="font-serif text-xl font-semibold text-heading">
                                         {kyc
                                             ? 'Perbaiki dan unggah ulang dokumen'
                                             : 'Unggah dokumen dan swafoto'}
                                     </h2>
-                                    <p className="mt-1 text-sm text-[#475569]">
+                                    <p className="mt-1 text-sm text-muted-foreground">
                                         Pastikan foto tajam, terang, dan seluruh
                                         informasi KTP terbaca jelas.
                                     </p>
@@ -667,7 +667,7 @@ export default function KycVerificationPage({
                                     <div className="flex items-center justify-between gap-2">
                                         <label
                                             htmlFor="nik"
-                                            className="block text-sm font-semibold text-[#0F172A]"
+                                            className="block text-sm font-semibold text-foreground"
                                         >
                                             Nomor Induk Kependudukan (NIK 16
                                             Digit)
@@ -675,8 +675,8 @@ export default function KycVerificationPage({
                                         <span
                                             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                                                 nik.length === 16
-                                                    ? 'bg-[#E8F5EE] text-[#137547]'
-                                                    : 'bg-[#F8FAFC] text-[#64748B] ring-1 ring-[#E2E8F0]'
+                                                    ? 'bg-secondary text-primary'
+                                                    : 'bg-muted text-muted-foreground ring-1 ring-border'
                                             }`}
                                         >
                                             {nik.length}/16 digit
@@ -693,10 +693,10 @@ export default function KycVerificationPage({
                                         }
                                         placeholder="Contoh: 3201011505980001"
                                         required
-                                        className="mt-2 h-11 w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 text-sm font-medium tracking-wider text-[#0F172A] placeholder:text-[#64748B] focus:border-[#137547] focus:bg-white focus:ring-[3px] focus:ring-[#137547]/25 focus:outline-none"
+                                        className="mt-2 h-11 w-full rounded-xl border border-input bg-muted px-4 text-sm font-medium tracking-wider text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:ring-[3px] focus:ring-ring/25 focus:outline-none"
                                     />
                                     {errors.nik && (
-                                        <p className="mt-1.5 text-xs font-medium text-[#B91C1C]">
+                                        <p className="mt-1.5 text-xs font-medium text-danger-foreground">
                                             {errors.nik}
                                         </p>
                                     )}
@@ -707,18 +707,18 @@ export default function KycVerificationPage({
                                     {/* KTP Card */}
                                     <section
                                         aria-labelledby="capture-ktp-label"
-                                        className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-4"
+                                        className="rounded-2xl border border-border bg-muted/60 p-4"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <h3
                                                     id="capture-ktp-label"
-                                                    className="flex items-center gap-2 font-semibold text-[#0F172A]"
+                                                    className="flex items-center gap-2 font-semibold text-foreground"
                                                 >
-                                                    <IdCard className="h-4 w-4 text-[#137547]" />
+                                                    <IdCard className="h-4 w-4 text-primary" />
                                                     Dokumen identitas (KTP)
                                                 </h3>
-                                                <p className="mt-0.5 text-xs leading-relaxed text-[#475569] sm:text-sm">
+                                                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                                                     Foto seluruh kartu dengan
                                                     cahaya cukup, tanpa
                                                     pantulan. Min. 600×400px
@@ -726,11 +726,11 @@ export default function KycVerificationPage({
                                                 </p>
                                             </div>
                                             {processingKind === 'ktp' ? (
-                                                <span className="shrink-0 rounded-full bg-[#DBEAFE] px-2.5 py-0.5 text-xs font-semibold text-[#1D4ED8]">
+                                                <span className="shrink-0 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-semibold text-blue-800 dark:text-blue-200">
                                                     Memproses…
                                                 </span>
                                             ) : ktpAsset ? (
-                                                <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                                                <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">
                                                     Terunggah
                                                 </span>
                                             ) : null}
@@ -773,9 +773,9 @@ export default function KycVerificationPage({
                                                     disabled={
                                                         processingKind === 'ktp'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
-                                                    <FileUp className="h-4 w-4 text-[#137547]" />
+                                                    <FileUp className="h-4 w-4 text-primary" />
                                                     Pilih berkas
                                                 </button>
                                                 <button
@@ -786,28 +786,28 @@ export default function KycVerificationPage({
                                                     disabled={
                                                         processingKind === 'ktp'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
-                                                    <Camera className="h-4 w-4 text-[#137547]" />
+                                                    <Camera className="h-4 w-4 text-primary" />
                                                     Gunakan kamera
                                                 </button>
                                             </div>
                                         ) : (
                                             <div className="mt-3 space-y-2.5">
-                                                <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
                                                     <img
                                                         src={
                                                             ktpAsset.previewUrl
                                                         }
                                                         alt="Pratinjau KTP ber-watermark"
-                                                        className="h-14 w-20 shrink-0 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] object-contain"
+                                                        className="h-14 w-20 shrink-0 rounded-md border border-border bg-muted object-contain"
                                                     />
                                                     <div className="min-w-0 flex-1 text-xs sm:text-sm">
-                                                        <p className="truncate font-semibold text-[#0F172A]">
+                                                        <p className="truncate font-semibold text-foreground">
                                                             {rawKtpFile?.name ??
                                                                 'Foto KTP'}
                                                         </p>
-                                                        <p className="text-[#475569]">
+                                                        <p className="text-muted-foreground">
                                                             {ktpAsset.width}×
                                                             {ktpAsset.height}px
                                                             {rawKtpFile
@@ -817,8 +817,8 @@ export default function KycVerificationPage({
                                                         <span
                                                             className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                                                 ktpSharpEnough
-                                                                    ? 'bg-[#E8F5EE] text-[#137547]'
-                                                                    : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                    ? 'bg-secondary text-primary'
+                                                                    : 'bg-warning text-warning-foreground'
                                                             }`}
                                                         >
                                                             Ketajaman:{' '}
@@ -832,12 +832,12 @@ export default function KycVerificationPage({
                                                         onClick={() =>
                                                             clearAsset('ktp')
                                                         }
-                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#475569] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-danger hover:text-danger-foreground"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </div>
-                                                <p className="text-xs text-[#64748B]">
+                                                <p className="text-xs text-muted-foreground">
                                                     Pratinjau ber-watermark hanya
                                                     tersimpan sementara di
                                                     perangkat ini dan dihapus
@@ -848,7 +848,7 @@ export default function KycVerificationPage({
                                         )}
 
                                         {errors.ktp && (
-                                            <p className="mt-2 text-xs font-medium text-[#B91C1C]">
+                                            <p className="mt-2 text-xs font-medium text-danger-foreground">
                                                 {errors.ktp}
                                             </p>
                                         )}
@@ -857,18 +857,18 @@ export default function KycVerificationPage({
                                     {/* Selfie Card */}
                                     <section
                                         aria-labelledby="capture-selfie-label"
-                                        className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-4"
+                                        className="rounded-2xl border border-border bg-muted/60 p-4"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <h3
                                                     id="capture-selfie-label"
-                                                    className="flex items-center gap-2 font-semibold text-[#0F172A]"
+                                                    className="flex items-center gap-2 font-semibold text-foreground"
                                                 >
-                                                    <ScanFace className="h-4 w-4 text-[#137547]" />
+                                                    <ScanFace className="h-4 w-4 text-primary" />
                                                     Swafoto dengan KTP
                                                 </h3>
-                                                <p className="mt-0.5 text-xs leading-relaxed text-[#475569] sm:text-sm">
+                                                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                                                     Wajah terlihat jelas tanpa
                                                     masker atau kacamata hitam,
                                                     pakaian sopan menutup aurat.
@@ -877,11 +877,11 @@ export default function KycVerificationPage({
                                                 </p>
                                             </div>
                                             {processingKind === 'selfie' ? (
-                                                <span className="shrink-0 rounded-full bg-[#DBEAFE] px-2.5 py-0.5 text-xs font-semibold text-[#1D4ED8]">
+                                                <span className="shrink-0 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-semibold text-blue-800 dark:text-blue-200">
                                                     Memproses…
                                                 </span>
                                             ) : selfieAsset ? (
-                                                <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                                                <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">
                                                     Terunggah
                                                 </span>
                                             ) : null}
@@ -925,9 +925,9 @@ export default function KycVerificationPage({
                                                         processingKind ===
                                                         'selfie'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
-                                                    <FileUp className="h-4 w-4 text-[#137547]" />
+                                                    <FileUp className="h-4 w-4 text-primary" />
                                                     Pilih berkas
                                                 </button>
                                                 <button
@@ -939,28 +939,28 @@ export default function KycVerificationPage({
                                                         processingKind ===
                                                         'selfie'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#137547] hover:text-[#093721] disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
-                                                    <Camera className="h-4 w-4 text-[#137547]" />
+                                                    <Camera className="h-4 w-4 text-primary" />
                                                     Gunakan kamera
                                                 </button>
                                             </div>
                                         ) : (
                                             <div className="mt-3 space-y-2.5">
-                                                <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3">
+                                                <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
                                                     <img
                                                         src={
                                                             selfieAsset.previewUrl
                                                         }
                                                         alt="Pratinjau swafoto ber-watermark"
-                                                        className="h-14 w-14 shrink-0 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] object-cover"
+                                                        className="h-14 w-14 shrink-0 rounded-md border border-border bg-muted object-cover"
                                                     />
                                                     <div className="min-w-0 flex-1 text-xs sm:text-sm">
-                                                        <p className="truncate font-semibold text-[#0F172A]">
+                                                        <p className="truncate font-semibold text-foreground">
                                                             {rawSelfieFile?.name ??
                                                                 'Swafoto KTP'}
                                                         </p>
-                                                        <p className="text-[#475569]">
+                                                        <p className="text-muted-foreground">
                                                             {selfieAsset.width}×
                                                             {selfieAsset.height}
                                                             px
@@ -971,8 +971,8 @@ export default function KycVerificationPage({
                                                         <span
                                                             className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                                                 selfieSharpEnough
-                                                                    ? 'bg-[#E8F5EE] text-[#137547]'
-                                                                    : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                    ? 'bg-secondary text-primary'
+                                                                    : 'bg-warning text-warning-foreground'
                                                             }`}
                                                         >
                                                             Ketajaman:{' '}
@@ -988,12 +988,12 @@ export default function KycVerificationPage({
                                                         onClick={() =>
                                                             clearAsset('selfie')
                                                         }
-                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#475569] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-danger hover:text-danger-foreground"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </div>
-                                                <p className="text-xs text-[#64748B]">
+                                                <p className="text-xs text-muted-foreground">
                                                     Pratinjau ber-watermark hanya
                                                     tersimpan sementara di
                                                     perangkat ini dan dihapus
@@ -1004,7 +1004,7 @@ export default function KycVerificationPage({
                                         )}
 
                                         {errors.selfie && (
-                                            <p className="mt-2 text-xs font-medium text-[#B91C1C]">
+                                            <p className="mt-2 text-xs font-medium text-danger-foreground">
                                                 {errors.selfie}
                                             </p>
                                         )}
@@ -1015,19 +1015,19 @@ export default function KycVerificationPage({
                                 {rawKtpFile && rawSelfieFile && (
                                     <div
                                         aria-live="polite"
-                                        className="rounded-2xl border border-[#137547]/20 bg-[#E8F5EE]/45 p-5"
+                                        className="rounded-2xl border border-primary/20 bg-secondary/45 p-5"
                                     >
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div className="flex items-center gap-2.5">
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#137547] ring-1 ring-[#137547]/15">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary ring-1 ring-ring/15">
                                                     <Sparkles className="h-4 w-4" />
                                                 </div>
                                                 <div>
-                                                    <h3 className="text-sm font-bold text-[#093721]">
+                                                    <h3 className="text-sm font-bold text-heading">
                                                         Pra-Pemeriksaan AI
                                                         Perangkat
                                                     </h3>
-                                                    <p className="text-xs text-[#475569]">
+                                                    <p className="text-xs text-muted-foreground">
                                                         Deteksi wajah,
                                                         biometrik, dan OCR e-KTP
                                                         dijalankan lokal sebelum
@@ -1049,7 +1049,7 @@ export default function KycVerificationPage({
                                                 disabled={
                                                     aiStatus === 'running'
                                                 }
-                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#137547]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#137547] transition hover:bg-[#E8F5EE] disabled:cursor-wait disabled:opacity-60"
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-primary/30 bg-card px-3.5 py-2 text-xs font-semibold text-primary transition hover:bg-secondary disabled:cursor-wait disabled:opacity-60"
                                             >
                                                 <RefreshCw
                                                     className={`h-3.5 w-3.5 ${
@@ -1063,8 +1063,8 @@ export default function KycVerificationPage({
                                         </div>
 
                                         {aiStatus === 'running' && (
-                                            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#137547]/15 bg-white px-4 py-3 text-xs font-medium text-[#093721]">
-                                                <Loader2 className="h-4 w-4 animate-spin text-[#137547]" />
+                                            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-primary/15 bg-card px-4 py-3 text-xs font-medium text-heading">
+                                                <Loader2 className="h-4 w-4 animate-spin text-primary" />
                                                 <span>
                                                     {aiProgress?.message ??
                                                         'Menjalankan analisis AI di perangkat…'}
@@ -1075,17 +1075,17 @@ export default function KycVerificationPage({
                                         {aiResult && aiStatus !== 'running' && (
                                             <div className="mt-4 space-y-3">
                                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
-                                                            <IdCard className="h-3.5 w-3.5 text-[#137547]" />
+                                                    <div className="rounded-xl border border-border bg-card p-3">
+                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                                                            <IdCard className="h-3.5 w-3.5 text-primary" />
                                                             Wajah di KTP
                                                         </span>
                                                         <div className="mt-1.5">
                                                             <span
                                                                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                                     aiResult.ktpFaceDetected
-                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                        ? 'bg-secondary text-primary'
+                                                                        : 'bg-warning text-warning-foreground'
                                                                 }`}
                                                             >
                                                                 {aiResult.ktpFaceDetected
@@ -1095,17 +1095,17 @@ export default function KycVerificationPage({
                                                         </div>
                                                     </div>
 
-                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
-                                                            <ScanFace className="h-3.5 w-3.5 text-[#137547]" />
+                                                    <div className="rounded-xl border border-border bg-card p-3">
+                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                                                            <ScanFace className="h-3.5 w-3.5 text-primary" />
                                                             Swafoto &amp; KTP
                                                         </span>
                                                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                                                             <span
                                                                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                                     aiResult.selfieFaceDetected
-                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                        ? 'bg-secondary text-primary'
+                                                                        : 'bg-warning text-warning-foreground'
                                                                 }`}
                                                             >
                                                                 {aiResult.selfieFaceDetected
@@ -1115,8 +1115,8 @@ export default function KycVerificationPage({
                                                             <span
                                                                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                                                     aiResult.selfieKtpDetected
-                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                        ? 'bg-secondary text-primary'
+                                                                        : 'bg-warning text-warning-foreground'
                                                                 }`}
                                                             >
                                                                 {aiResult.selfieKtpDetected
@@ -1126,8 +1126,8 @@ export default function KycVerificationPage({
                                                         </div>
                                                     </div>
 
-                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                                                        <span className="block text-[11px] font-medium text-[#64748B]">
+                                                    <div className="rounded-xl border border-border bg-card p-3">
+                                                        <span className="block text-[11px] font-medium text-muted-foreground">
                                                             Kemiripan Wajah KTP
                                                             vs Swafoto
                                                         </span>
@@ -1138,8 +1138,8 @@ export default function KycVerificationPage({
                                                                         null &&
                                                                     aiResult.faceMatchScore >=
                                                                         FACE_MATCH_PASS_THRESHOLD
-                                                                        ? 'text-[#137547]'
-                                                                        : 'text-[#92400E]'
+                                                                        ? 'text-primary'
+                                                                        : 'text-warning-foreground'
                                                                 }`}
                                                             >
                                                                 {aiResult.faceMatchScore !==
@@ -1149,7 +1149,7 @@ export default function KycVerificationPage({
                                                             </span>
                                                             {aiResult.livenessScore !==
                                                                 null && (
-                                                                <span className="text-[11px] text-[#64748B]">
+                                                                <span className="text-[11px] text-muted-foreground">
                                                                     Liveness:{' '}
                                                                     {
                                                                         aiResult.livenessScore
@@ -1160,14 +1160,14 @@ export default function KycVerificationPage({
                                                         </div>
                                                     </div>
 
-                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
-                                                            <FileSearch className="h-3.5 w-3.5 text-[#137547]" />
+                                                    <div className="rounded-xl border border-border bg-card p-3">
+                                                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                                                            <FileSearch className="h-3.5 w-3.5 text-primary" />
                                                             Skor OCR e-KTP &amp;
                                                             NIK
                                                         </span>
                                                         <div className="mt-1 flex flex-wrap items-center gap-2">
-                                                            <span className="text-lg font-bold text-[#093721]">
+                                                            <span className="text-lg font-bold text-heading">
                                                                 {aiResult.ocrScore !==
                                                                 null
                                                                     ? `${aiResult.ocrScore}%`
@@ -1176,8 +1176,8 @@ export default function KycVerificationPage({
                                                             <span
                                                                 className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                                                     aiResult.ocrNikMatched
-                                                                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                                                                        : 'bg-[#FEF3C7] text-[#92400E]'
+                                                                        ? 'bg-secondary text-primary'
+                                                                        : 'bg-warning text-warning-foreground'
                                                                 }`}
                                                             >
                                                                 {aiResult.ocrNikMatched
@@ -1195,17 +1195,17 @@ export default function KycVerificationPage({
                                                         .marital ||
                                                     aiResult.extractedData
                                                         .nik) && (
-                                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5">
-                                                        <p className="text-[11px] font-semibold tracking-wide text-[#475569] uppercase">
+                                                    <div className="rounded-xl border border-border bg-card p-3.5">
+                                                        <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                                                             Data Terbaca OCR
                                                             e-KTP
                                                         </p>
                                                         <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
                                                             <div>
-                                                                <dt className="text-[#64748B]">
+                                                                <dt className="text-muted-foreground">
                                                                     Nama Terbaca
                                                                 </dt>
-                                                                <dd className="font-semibold text-[#0F172A]">
+                                                                <dd className="font-semibold text-foreground">
                                                                     {aiResult
                                                                         .extractedData
                                                                         .name ??
@@ -1213,10 +1213,10 @@ export default function KycVerificationPage({
                                                                 </dd>
                                                             </div>
                                                             <div>
-                                                                <dt className="text-[#64748B]">
+                                                                <dt className="text-muted-foreground">
                                                                     NIK Terbaca
                                                                 </dt>
-                                                                <dd className="font-semibold tracking-wide text-[#0F172A]">
+                                                                <dd className="font-semibold tracking-wide text-foreground">
                                                                     {aiResult
                                                                         .extractedData
                                                                         .nik ??
@@ -1224,11 +1224,11 @@ export default function KycVerificationPage({
                                                                 </dd>
                                                             </div>
                                                             <div>
-                                                                <dt className="text-[#64748B]">
+                                                                <dt className="text-muted-foreground">
                                                                     Tempat / Tgl
                                                                     Lahir
                                                                 </dt>
-                                                                <dd className="font-semibold text-[#0F172A]">
+                                                                <dd className="font-semibold text-foreground">
                                                                     {aiResult
                                                                         .extractedData
                                                                         .birth ??
@@ -1236,11 +1236,11 @@ export default function KycVerificationPage({
                                                                 </dd>
                                                             </div>
                                                             <div>
-                                                                <dt className="text-[#64748B]">
+                                                                <dt className="text-muted-foreground">
                                                                     Status
                                                                     Perkawinan
                                                                 </dt>
-                                                                <dd className="font-semibold text-[#0F172A]">
+                                                                <dd className="font-semibold text-foreground">
                                                                     {aiResult
                                                                         .extractedData
                                                                         .marital ??
@@ -1318,8 +1318,8 @@ export default function KycVerificationPage({
                                     </div>
                                 )}
 
-                                <div className="flex flex-col items-stretch justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row sm:items-center">
-                                    <p className="text-xs text-[#64748B]">
+                                <div className="flex flex-col items-stretch justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+                                    <p className="text-xs text-muted-foreground">
                                         Dokumen tidak pernah ditampilkan di
                                         profil Anda atau di Jelajahi.
                                     </p>
@@ -1351,9 +1351,9 @@ export default function KycVerificationPage({
                                 perkawinan, hubungan dengan pendamping, atau
                                 niat seseorang.
                             </p>
-                            <ul className="mt-3 space-y-2 border-t border-[#137547]/15 pt-3 text-xs">
+                            <ul className="mt-3 space-y-2 border-t border-primary/15 pt-3 text-xs">
                                 <li className="flex gap-2">
-                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#137547]" />
+                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                                     <span>
                                         Memastikan Anda orang yang sama dengan
                                         dokumen identitas dan memenuhi batas
@@ -1361,7 +1361,7 @@ export default function KycVerificationPage({
                                     </span>
                                 </li>
                                 <li className="flex gap-2">
-                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#137547]" />
+                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                                     <span>
                                         Bila pemeriksaan otomatis belum yakin,
                                         moderator berwenang meninjau secara
@@ -1369,7 +1369,7 @@ export default function KycVerificationPage({
                                     </span>
                                 </li>
                                 <li className="flex gap-2">
-                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#137547]" />
+                                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                                     <span>
                                         Dokumen tersimpan privat dan tidak pernah
                                         dibagikan ke katalog atau kandidat.

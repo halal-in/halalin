@@ -28,17 +28,17 @@ export default function Login({
         <>
             <Head title="Masuk" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
+            <h1 className="text-2xl font-bold tracking-tight text-heading">
                 Masuk ke Zawjan
             </h1>
-            <p className="mt-1 text-sm text-[#475569]">
+            <p className="mt-1 text-sm text-muted-foreground">
                 Gunakan email dan kata sandi yang Anda daftarkan.
             </p>
 
             {status && (
                 <div
                     role="status"
-                    className="mt-5 rounded-xl border border-[#137547]/25 bg-[#E8F5EE] px-4 py-3 text-sm font-medium text-[#093721]"
+                    className="mt-5 rounded-xl border border-primary/25 bg-secondary px-4 py-3 text-sm font-medium text-heading"
                 >
                     {status}
                 </div>
@@ -55,7 +55,7 @@ export default function Login({
                             <div className="grid gap-1.5">
                                 <Label
                                     htmlFor="email"
-                                    className="text-sm font-medium text-[#0F172A]"
+                                    className="text-sm font-medium text-foreground"
                                 >
                                     Email
                                 </Label>
@@ -69,7 +69,7 @@ export default function Login({
                                     inputMode="email"
                                     placeholder="nama@contoh.id"
                                     aria-invalid={Boolean(errors.email)}
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-ring/30 md:text-sm"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -78,14 +78,14 @@ export default function Login({
                                 <div className="flex items-center">
                                     <Label
                                         htmlFor="password"
-                                        className="text-sm font-medium text-[#0F172A]"
+                                        className="text-sm font-medium text-foreground"
                                     >
                                         Kata sandi
                                     </Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm font-medium text-[#137547] no-underline hover:underline"
+                                            className="ml-auto text-sm font-medium text-primary no-underline hover:underline"
                                         >
                                             Lupa kata sandi?
                                         </TextLink>
@@ -98,7 +98,7 @@ export default function Login({
                                     autoComplete="current-password"
                                     placeholder="Kata sandi"
                                     aria-invalid={Boolean(errors.password)}
-                                    className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                    className="min-h-11 rounded-xl border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-ring/30 md:text-sm"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -107,11 +107,11 @@ export default function Login({
                                 <Checkbox
                                     id="remember"
                                     name="remember"
-                                    className="size-4 border-[#CBD5E1] bg-white focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 data-[state=checked]:border-[#137547] data-[state=checked]:bg-[#137547]"
+                                    className="size-4 border-input bg-card focus-visible:border-primary focus-visible:ring-ring/30 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
                                 />
                                 <Label
                                     htmlFor="remember"
-                                    className="cursor-pointer text-sm font-normal text-[#0F172A]"
+                                    className="cursor-pointer text-sm font-normal text-foreground"
                                 >
                                     Ingat saya
                                 </Label>
@@ -120,7 +120,7 @@ export default function Login({
                             <Button
                                 type="submit"
                                 size="lg"
-                                className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                                className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
                                 disabled={processing}
                                 data-test="login-button"
                             >
@@ -130,11 +130,11 @@ export default function Login({
                         </div>
 
                         {canRegister && (
-                            <p className="mt-1 text-sm text-[#475569]">
+                            <p className="mt-1 text-sm text-muted-foreground">
                                 Belum punya akun?{" "}
                                 <TextLink
                                     href={register()}
-                                    className="font-semibold text-[#137547] no-underline hover:underline"
+                                    className="font-semibold text-primary no-underline hover:underline"
                                 >
                                     Daftar
                                 </TextLink>

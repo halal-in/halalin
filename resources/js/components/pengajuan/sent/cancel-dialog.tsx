@@ -2,13 +2,6 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import {
-    cancelButtonClass,
-    dialogDescriptionClass,
-    dialogTitleClass,
-    lightDialogContent,
-    lightSurface,
-} from '@/components/pengajuan/incoming/light-surface';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -66,19 +59,19 @@ export function CancelDialog({ interest }: CancelDialogProps) {
                     type="button"
                     variant="outline"
                     disabled={form.processing}
-                    className="h-11 rounded-xl border border-[#1E322B] bg-white px-5 font-semibold text-[#1E322B] hover:bg-[#1E322B] hover:text-white dark:border-[#1E322B] dark:bg-white dark:text-[#1E322B] dark:hover:bg-[#1E322B] dark:hover:text-white"
+                    className="h-11 rounded-xl border border-input bg-card px-5 font-semibold text-foreground hover:bg-accent hover:text-accent-foreground"
                 >
                     Batalkan pengajuan
                 </Button>
             </DialogTrigger>
-            <DialogContent className={lightDialogContent}>
+            <DialogContent className="rounded-2xl bg-card text-card-foreground">
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <DialogHeader>
-                        <DialogTitle className={dialogTitleClass}>
+                        <DialogTitle>
                             Batalkan pengajuan ke{' '}
                             {interest.counterpart.displayName}?
                         </DialogTitle>
-                        <DialogDescription className={dialogDescriptionClass}>
+                        <DialogDescription>
                             Setelah dibatalkan, pengajuan ini berakhir dan
                             direktori Anda dapat dibuka kembali. Alasan bersifat
                             opsional dan tidak boleh memuat kontak pribadi.
@@ -88,7 +81,7 @@ export function CancelDialog({ interest }: CancelDialogProps) {
                     <div className="grid gap-2">
                         <Label
                             htmlFor="cancel_end_reason"
-                            className="text-[#1E322B] dark:text-[#1E322B]"
+                            className="text-foreground"
                         >
                             Alasan (opsional)
                         </Label>
@@ -103,14 +96,14 @@ export function CancelDialog({ interest }: CancelDialogProps) {
                             }
                             aria-invalid={Boolean(form.errors.end_reason)}
                             placeholder="Mohon maaf, saya memutuskan untuk menghentikan pengajuan ini."
-                            className={`${lightSurface} border-[#E1E7DF] bg-white text-[#1E322B] placeholder:text-gray-500 focus-visible:border-[#125B44] focus-visible:ring-[#125B44]/30 dark:border-[#E1E7DF] dark:bg-white dark:text-[#1E322B] dark:placeholder:text-gray-500 dark:focus-visible:border-[#125B44] dark:focus-visible:ring-[#125B44]/30`}
+                            className="bg-card text-foreground placeholder:text-muted-foreground"
                         />
                         <div className="flex items-start justify-between gap-3">
                             <InputError
                                 message={form.errors.end_reason}
-                                className="text-red-600 dark:text-red-600"
+                                className="text-danger-foreground"
                             />
-                            <span className="ml-auto shrink-0 text-xs text-gray-500">
+                            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                                 {form.data.end_reason.length}/
                                 {MAX_REASON_LENGTH}
                             </span>
@@ -123,7 +116,7 @@ export function CancelDialog({ interest }: CancelDialogProps) {
                                 type="button"
                                 variant="outline"
                                 disabled={form.processing}
-                                className={cancelButtonClass}
+                                className="rounded-xl bg-card"
                             >
                                 Kembali
                             </Button>
@@ -132,7 +125,7 @@ export function CancelDialog({ interest }: CancelDialogProps) {
                             type="submit"
                             variant="destructive"
                             disabled={form.processing}
-                            className="rounded-xl bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:text-white dark:hover:bg-red-700"
+                            className="rounded-xl bg-red-600 text-white hover:bg-red-700"
                         >
                             {form.processing
                                 ? 'Memproses...'

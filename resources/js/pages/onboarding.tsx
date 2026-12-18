@@ -1,11 +1,120 @@
-import { Head, usePage } from "@inertiajs/react";
-import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { progressSteps } from "@/features/onboarding/progress";
-import type { AccountProgress } from "@/features/onboarding/progress";
-import type { Auth } from "@/types";
+import { Head, usePage } from '@inertiajs/react';
+import {
+    ArrowRight,
+    BadgeCheck,
+    Check,
+    ChevronRight,
+    FileText,
+    LockKeyhole,
+    Mail,
+    MailPlus,
+    UserRound,
+    UsersRound,
+} from 'lucide-react';
+import { progressSteps } from '@/features/onboarding/progress';
+import type { AccountProgress, Step } from '@/features/onboarding/progress';
+import { dashboard } from '@/routes';
+import type { Auth } from '@/types';
+
+const icons = {
+    email: Mail,
+    profile: UserRound,
+    identity: BadgeCheck,
+    draft: FileText,
+    publication: LockKeyhole,
+    invitation: MailPlus,
+    association: UsersRound,
+    assignments: UsersRound,
+};
+
+function suggestion(
+    progress: AccountProgress,
+    steps: Step[],
+    testIdentity: string | null,
+) {
+    const find = (id: Step['id']) =>
+        steps.find((step) => step.id === id && step.action);
+    if (!progress.emailConfirmed) return find('email');
+    if (!progress.profileComplete) return find('profile');
+    const identity = find('identity');
+    if (identity && !identity.complete && testIdentity !== 'pending')
+        return identity;
+    if (progress.role === 'guardian') {
+        return find(progress.assignmentCount ? 'assignments' : 'invitation');
+    }
+    if (progress.privateCv === 'not_started') return find('draft');
+    if (
+        progress.association === 'none' &&
+        progress.invitation !== 'outstanding'
+    ) {
+        return find('invitation');
+    }
+}
+
+function StepList({ title, steps }: { title: string; steps: Step[] }) {
+    return (
+        <section>
+            <h2 className="font-serif text-2xl font-semibold text-heading">
+                {title}
+            </h2>
+            <ul className="mt-3 divide-y divide-[#dce4dc] border-y border-[#dce4dc] dark:divide-white/15 dark:border-white/15">
+                {steps.map((step) => {
+                    const Icon = icons[step.id];
+                    const content = (
+                        <>
+                            <Icon
+                                aria-hidden
+                                className="mt-0.5 size-5 shrink-0 text-[#19674c] dark:text-emerald-200"
+                                strokeWidth={1.7}
+                            />
+                            <span className="min-w-0 flex-1">
+                                <span className="block font-semibold">
+                                    {step.title}
+                                </span>
+                                <span className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                                    {step.complete && (
+                                        <Check
+                                            aria-hidden
+                                            className="size-4 shrink-0 text-[#137547] dark:text-emerald-300"
+                                        />
+                                    )}
+                                    {step.status}
+                                </span>
+                                {step.action && (
+                                    <span className="sr-only">
+                                        {step.action.label}
+                                    </span>
+                                )}
+                            </span>
+                            {step.action && (
+                                <ChevronRight
+                                    aria-hidden
+                                    className="size-5 shrink-0 self-center text-[#4b685a] dark:text-emerald-100"
+                                />
+                            )}
+                        </>
+                    );
+                    return (
+                        <li key={step.id}>
+                            {step.action ? (
+                                <a
+                                    href={step.action.href}
+                                    className="-mx-3 flex items-start gap-4 rounded-xl px-3 py-4 outline-offset-2 transition-colors hover:bg-[#e7efe6] focus-visible:outline-2 focus-visible:outline-current motion-reduce:transition-none dark:hover:bg-white/10"
+                                >
+                                    {content}
+                                </a>
+                            ) : (
+                                <div className="flex items-start gap-4 py-4">
+                                    {content}
+                                </div>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
 
 export default function Onboarding({
     progress,
@@ -15,70 +124,92 @@ export default function Onboarding({
     progress: AccountProgress;
 }) {
     const { auth } = usePage<{ auth: Auth }>().props;
-    const isVerified = Boolean(auth.user?.is_verified);
+    const steps = progressSteps(
+        progress,
+        Boolean(auth.user?.is_verified),
+        testIdentity,
+    );
+    const next = suggestion(progress, steps, testIdentity);
+    const account = steps.filter((step) =>
+        ['email', 'profile', 'identity'].includes(step.id),
+    );
+    const preparation = steps.filter(
+        (step) => !account.includes(step) && step.id !== 'publication',
+    );
+    const candidate = progress.role === 'candidate';
+    const action = next?.action ?? {
+        label: 'Buka dasbor',
+        href: dashboard.url(),
+    };
 
     return (
         <>
             <Head title="Langkah memulai" />
-            <div className="mx-auto max-w-3xl">
-                <h1 className="font-serif text-3xl font-semibold text-emerald-950 sm:text-4xl dark:text-emerald-100">
-                    Langkah memulai
-                </h1>
-                <p className="mt-2 text-muted-foreground">
-                    Anda dapat mengerjakan langkah yang tersedia sesuai
-                    kebutuhan.
-                </p>
+            <div className="mx-auto grid max-w-xl items-start gap-8 text-foreground md:max-w-5xl md:grid-cols-[0.92fr_1.08fr] lg:gap-16">
+                <section className="overflow-hidden rounded-2xl bg-feature text-[#f8f6e8]">
+                    <div className="px-6 pt-7 lg:px-9 lg:pt-10">
+                        <h1 className="font-serif text-[clamp(1.625rem,8vw,2rem)] leading-tight font-semibold text-balance md:text-3xl lg:text-[2.5rem]">
+                            Langkah memulai
+                        </h1>
+                        <p className="mt-4 max-w-md text-base leading-7 text-[#deece1]">
+                            {next?.detail ??
+                                (candidate
+                                    ? 'Tinjau kembali CV, undangan, dan status pendampingan Anda di dasbor.'
+                                    : 'Pantau undangan dan penugasan pendampingan Anda dari dasbor.')}
+                        </p>
+                        <a
+                            href={action.href}
+                            className="mt-6 inline-flex min-h-12 max-w-full items-center gap-3 rounded-xl bg-[#f9f3d9] px-5 py-3 text-sm font-bold text-[#113e32] outline-offset-4 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
+                        >
+                            {action.label}{' '}
+                            <ArrowRight
+                                aria-hidden
+                                className="size-4 shrink-0"
+                            />
+                        </a>
+                    </div>
+                    <img
+                        src="/zawjan-journey.svg"
+                        alt=""
+                        width="480"
+                        height="245"
+                        className="mt-5 h-auto w-full md:mt-8"
+                    />
+                </section>
 
-                <Card className="mt-6 gap-0 py-0">
-                    <ul className="divide-y">
-                        {progressSteps(progress, isVerified, testIdentity).map((step) => (
-                            <li
-                                key={step.title}
-                                className="flex gap-3 p-4 sm:gap-4 sm:p-5"
-                            >
-                                {step.complete ? (
-                                    <CheckCircle2
-                                        className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-300"
-                                        aria-hidden
-                                    />
-                                ) : (
-                                    <Circle
-                                        className="mt-0.5 size-5 shrink-0 text-muted-foreground"
-                                        aria-hidden
-                                    />
-                                )}
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                        <h2 className="font-semibold">
-                                            {step.title}
-                                        </h2>
-                                        <Badge
-                                            variant="secondary"
-                                            className="whitespace-normal"
-                                        >
-                                            {step.status}
-                                        </Badge>
-                                    </div>
-                                    <p className="mt-1 text-sm text-muted-foreground">
-                                        {step.detail}
-                                    </p>
-                                    {step.action && (
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="mt-3 min-h-11"
-                                        >
-                                            <a href={step.action.href}>
-                                                {step.action.label}{" "}
-                                                <ArrowRight aria-hidden />
-                                            </a>
-                                        </Button>
-                                    )}
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                </Card>
+                <div className="min-w-0 space-y-8">
+                    <StepList title="Akun dan identitas" steps={account} />
+                    {progress.emailConfirmed ? (
+                        <StepList
+                            title={
+                                candidate ? 'Persiapan ta’aruf' : 'Pendampingan'
+                            }
+                            steps={preparation}
+                        />
+                    ) : (
+                        <p className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
+                            <LockKeyhole
+                                aria-hidden
+                                className="mt-1 size-4 shrink-0"
+                            />
+                            {candidate
+                                ? 'Setelah email dikonfirmasi, Anda bisa melengkapi profil, menyiapkan CV, dan mengundang Pendamping.'
+                                : 'Setelah email dikonfirmasi, Anda bisa melengkapi profil dan memeriksa undangan pendampingan.'}
+                        </p>
+                    )}
+                    {candidate &&
+                        progress.emailConfirmed &&
+                        progress.privateCv !== 'unavailable' && (
+                            <p className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
+                                <LockKeyhole
+                                    aria-hidden
+                                    className="mt-1 size-4 shrink-0"
+                                />
+                                Hanya Anda yang bisa melihat draf. Penerbitan CV
+                                perlu persetujuan Anda di editor.
+                            </p>
+                        )}
+                </div>
             </div>
         </>
     );

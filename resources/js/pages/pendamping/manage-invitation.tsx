@@ -634,7 +634,7 @@ export default function ManageInvitation({
                                             <p
                                                 id="recipient-error"
                                                 role="alert"
-                                                className="text-sm text-destructive"
+                                                className="text-sm text-danger-foreground"
                                             >
                                                 {fieldError}
                                             </p>

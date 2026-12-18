@@ -87,7 +87,7 @@ function ZawjanWordmark({ className }: { className?: string }) {
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight text-brand-deep",
+                "inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight text-heading",
                 className,
             )}
         >
@@ -121,35 +121,35 @@ export default function Welcome({ canRegister = true }: Props) {
         <>
             <Head title="Zawjan — Saling mengenal, dengan tenang" />
 
-            <div className="min-h-dvh bg-white text-ink">
-                <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
+            <div className="min-h-dvh bg-background text-foreground">
+                <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">
                     <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
                         <Link
                             href={home()}
-                            className="inline-flex min-h-11 items-center rounded-xl focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
+                            className="inline-flex min-h-11 items-center rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                         >
                             <ZawjanWordmark />
                         </Link>
 
                         <nav
                             aria-label="Navigasi publik"
-                            className="hidden items-center gap-6 text-sm font-medium text-[#475569] md:flex"
+                            className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex"
                         >
                             <a
                                 href="#proses"
-                                className="hover:text-brand-deep focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none"
+                                className="hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                             >
                                 Proses
                             </a>
                             <a
                                 href="#privasi"
-                                className="hover:text-brand-deep focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none"
+                                className="hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                             >
                                 Privasi
                             </a>
                             <a
                                 href="#faq"
-                                className="hover:text-brand-deep focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none"
+                                className="hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                             >
                                 Tanya Jawab
                             </a>
@@ -159,7 +159,7 @@ export default function Welcome({ canRegister = true }: Props) {
                             {isAuthenticated ? (
                                 <Link
                                     href={dashboard()}
-                                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
+                                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                 >
                                     Dasbor
                                 </Link>
@@ -167,14 +167,14 @@ export default function Welcome({ canRegister = true }: Props) {
                                 <>
                                     <Link
                                         href={login()}
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand-deep focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-input bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                                     >
                                         Masuk
                                     </Link>
                                     {canRegister && (
                                         <Link
                                             href={register()}
-                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                         >
                                             Daftar
                                         </Link>
@@ -186,16 +186,16 @@ export default function Welcome({ canRegister = true }: Props) {
                 </header>
 
                 <main id="main">
-                    <section className="bg-linear-to-b from-mint/70 to-white">
+                    <section className="bg-linear-to-b from-secondary/70 to-background">
                         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
                             <div>
-                                <p className="text-sm font-semibold tracking-wide text-brand uppercase">
+                                <p className="text-sm font-semibold tracking-wide text-primary uppercase">
                                     Ta&apos;aruf terarah · 19+
                                 </p>
-                                <h1 className="mt-3 font-serif text-4xl leading-[1.12] font-semibold text-brand-deep md:text-5xl lg:text-6xl">
+                                <h1 className="mt-3 font-serif text-4xl leading-[1.12] font-semibold text-heading md:text-5xl lg:text-6xl">
                                     Saling mengenal, dengan tenang.
                                 </h1>
-                                <p className="mt-5 max-w-xl text-base leading-relaxed text-[#475569] sm:text-lg">
+                                <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                                     Zawjan membantu Muslim dewasa Indonesia
                                     berusia 19 tahun ke atas membangun
                                     perkenalan menuju pernikahan melalui biodata
@@ -206,7 +206,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     {isAuthenticated ? (
                                         <Link
                                             href={dashboard()}
-                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                         >
                                             Buka Dasbor
                                         </Link>
@@ -214,7 +214,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                         canRegister && (
                                             <Link
                                                 href={register()}
-                                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
+                                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                             >
                                                 Mulai Ta&apos;aruf
                                             </Link>
@@ -222,7 +222,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     )}
                                     <a
                                         href="#proses"
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white px-6 text-base font-semibold text-brand-deep transition-colors hover:border-brand hover:bg-mint/50 focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-input bg-card px-6 text-base font-semibold text-heading transition-colors hover:border-primary hover:bg-secondary/50 focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                                     >
                                         Pelajari Proses
                                     </a>
@@ -231,19 +231,19 @@ export default function Welcome({ canRegister = true }: Props) {
 
                             <aside
                                 aria-label="Ringkasan prinsip Zawjan"
-                                className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-7"
+                                className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-7"
                             >
-                                <p className="text-xs font-semibold tracking-wide text-brand uppercase">
+                                <p className="text-xs font-semibold tracking-wide text-primary uppercase">
                                     Hangat · Terjaga · Terarah
                                 </p>
-                                <h2 className="mt-2 font-serif text-2xl font-semibold text-brand-deep">
+                                <h2 className="mt-2 font-serif text-2xl font-semibold text-heading">
                                     Dirancang untuk kejelasan, bukan
                                     ketergesaan.
                                 </h2>
-                                <ul className="mt-5 space-y-3 text-sm text-[#475569]">
+                                <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
                                     <li className="flex items-start gap-2.5">
                                         <CheckCircle2
-                                            className="mt-0.5 size-4 shrink-0 text-brand"
+                                            className="mt-0.5 size-4 shrink-0 text-primary"
                                             aria-hidden="true"
                                         />
                                         <span>
@@ -254,7 +254,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     </li>
                                     <li className="flex items-start gap-2.5">
                                         <CheckCircle2
-                                            className="mt-0.5 size-4 shrink-0 text-brand"
+                                            className="mt-0.5 size-4 shrink-0 text-primary"
                                             aria-hidden="true"
                                         />
                                         <span>
@@ -265,7 +265,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                     </li>
                                     <li className="flex items-start gap-2.5">
                                         <CheckCircle2
-                                            className="mt-0.5 size-4 shrink-0 text-brand"
+                                            className="mt-0.5 size-4 shrink-0 text-primary"
                                             aria-hidden="true"
                                         />
                                         <span>
@@ -283,10 +283,10 @@ export default function Welcome({ canRegister = true }: Props) {
                         id="proses"
                         className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 md:py-20 lg:px-8"
                     >
-                        <h2 className="font-serif text-3xl font-semibold text-brand-deep md:text-4xl">
+                        <h2 className="font-serif text-3xl font-semibold text-heading md:text-4xl">
                             Empat tahap perkenalan yang terjaga
                         </h2>
-                        <p className="mt-3 max-w-2xl text-base text-[#475569]">
+                        <p className="mt-3 max-w-2xl text-base text-muted-foreground">
                             Setiap langkah dirancang agar niat, persetujuan, dan
                             batas privasi tetap jelas sejak awal.
                         </p>
@@ -297,23 +297,23 @@ export default function Welcome({ canRegister = true }: Props) {
                                 return (
                                     <li
                                         key={step.title}
-                                        className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs"
+                                        className="rounded-2xl border border-border bg-card p-5 shadow-xs"
                                     >
                                         <div className="flex items-center gap-3">
-                                            <span className="flex size-10 items-center justify-center rounded-full bg-mint text-brand">
+                                            <span className="flex size-10 items-center justify-center rounded-full bg-secondary text-primary">
                                                 <Icon
                                                     className="size-5"
                                                     aria-hidden="true"
                                                 />
                                             </span>
-                                            <span className="text-sm font-semibold text-[#64748B]">
+                                            <span className="text-sm font-semibold text-muted-foreground">
                                                 Tahap {index + 1}
                                             </span>
                                         </div>
-                                        <h3 className="mt-4 text-lg font-semibold text-ink">
+                                        <h3 className="mt-4 text-lg font-semibold text-foreground">
                                             {step.title}
                                         </h3>
-                                        <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                                             {step.body}
                                         </p>
                                     </li>
@@ -324,7 +324,7 @@ export default function Welcome({ canRegister = true }: Props) {
 
                     <section
                         id="privasi"
-                        className="scroll-mt-20 bg-brand-deep py-14 text-white md:py-20"
+                        className="scroll-mt-20 bg-feature py-14 text-white md:py-20"
                     >
                         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                             <h2 className="font-serif text-3xl font-semibold text-white md:text-4xl">
@@ -365,22 +365,22 @@ export default function Welcome({ canRegister = true }: Props) {
 
                     <section className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-2 lg:px-8">
                         <div>
-                            <h2 className="font-serif text-3xl font-semibold text-brand-deep">
+                            <h2 className="font-serif text-3xl font-semibold text-heading">
                                 Cakupan pemeriksaan akun
                             </h2>
                             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-                                    <p className="font-semibold text-brand">
+                                <div className="rounded-2xl border border-border bg-card p-5">
+                                    <p className="font-semibold text-primary">
                                         Yang diperiksa
                                     </p>
-                                    <ul className="mt-3 space-y-2.5 text-sm text-ink">
+                                    <ul className="mt-3 space-y-2.5 text-sm text-foreground">
                                         {VERIFICATION_CHECKS.map((item) => (
                                             <li
                                                 key={item}
                                                 className="flex gap-2"
                                             >
                                                 <CheckCircle2
-                                                    className="mt-0.5 size-4 shrink-0 text-brand"
+                                                    className="mt-0.5 size-4 shrink-0 text-primary"
                                                     aria-hidden="true"
                                                 />
                                                 <span>{item}</span>
@@ -389,18 +389,18 @@ export default function Welcome({ canRegister = true }: Props) {
                                     </ul>
                                 </div>
 
-                                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-                                    <p className="font-semibold text-[#475569]">
+                                <div className="rounded-2xl border border-border bg-card p-5">
+                                    <p className="font-semibold text-muted-foreground">
                                         Yang tidak dibuktikan
                                     </p>
-                                    <ul className="mt-3 space-y-2.5 text-sm text-[#475569]">
+                                    <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
                                         {VERIFICATION_LIMITS.map((item) => (
                                             <li
                                                 key={item}
                                                 className="flex gap-2"
                                             >
                                                 <MinusCircle
-                                                    className="mt-0.5 size-4 shrink-0 text-[#64748B]"
+                                                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                                                     aria-hidden="true"
                                                 />
                                                 <span>{item}</span>
@@ -411,11 +411,11 @@ export default function Welcome({ canRegister = true }: Props) {
                             </div>
                         </div>
 
-                        <div className="rounded-2xl bg-mint p-6 md:p-8">
-                            <h2 className="font-serif text-3xl font-semibold text-brand-deep">
+                        <div className="rounded-2xl bg-secondary p-6 md:p-8">
+                            <h2 className="font-serif text-3xl font-semibold text-heading">
                                 Peran Pendamping Ta&apos;aruf
                             </h2>
-                            <p className="mt-4 text-base leading-relaxed text-ink">
+                            <p className="mt-4 text-base leading-relaxed text-foreground">
                                 Kedua calon peserta wajib memiliki akun
                                 Pendamping Ta&apos;aruf masing-masing yang
                                 terverifikasi secara mandiri (minimal 18 tahun).
@@ -423,7 +423,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                 kedua pendamping harus menyetujui perkenalan
                                 tersebut sebelum percakapan dibuka.
                             </p>
-                            <p className="mt-3 text-sm leading-relaxed text-[#475569]">
+                            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                                 Penunjukan pendamping oleh peserta bersifat
                                 kepercayaan pribadi dan tidak membuktikan
                                 hubungan darah maupun status wali nikah secara
@@ -436,22 +436,22 @@ export default function Welcome({ canRegister = true }: Props) {
                         id="faq"
                         className="mx-auto max-w-3xl scroll-mt-20 px-4 pb-14 sm:px-6 md:pb-20 lg:px-8"
                     >
-                        <h2 className="font-serif text-3xl font-semibold text-brand-deep">
+                        <h2 className="font-serif text-3xl font-semibold text-heading">
                             Pertanyaan yang sering diajukan
                         </h2>
-                        <div className="mt-6 divide-y divide-[#E2E8F0] rounded-2xl border border-[#E2E8F0] bg-white">
+                        <div className="mt-6 divide-y divide-border rounded-2xl border border-border bg-card">
                             {FAQ_ITEMS.map((item) => (
                                 <details key={item.q} className="group p-4">
-                                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-ink focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none">
+                                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none">
                                         <span>{item.q}</span>
                                         <span
-                                            className="text-lg text-brand transition-transform group-open:rotate-45"
+                                            className="text-lg text-primary transition-transform group-open:rotate-45"
                                             aria-hidden="true"
                                         >
                                             +
                                         </span>
                                     </summary>
-                                    <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                                         {item.a}
                                     </p>
                                 </details>
@@ -459,12 +459,12 @@ export default function Welcome({ canRegister = true }: Props) {
                         </div>
                     </section>
 
-                    <section className="bg-porcelain py-14">
+                    <section className="bg-background py-14">
                         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-                            <h2 className="font-serif text-3xl font-semibold text-brand-deep">
+                            <h2 className="font-serif text-3xl font-semibold text-heading">
                                 Siap memulai dengan tenang?
                             </h2>
-                            <p className="mt-3 text-base text-[#475569]">
+                            <p className="mt-3 text-base text-muted-foreground">
                                 Buat akun untuk mengisi biodata atau masuk jika
                                 Anda sudah terdaftar.
                             </p>
@@ -472,7 +472,7 @@ export default function Welcome({ canRegister = true }: Props) {
                                 {isAuthenticated ? (
                                     <Link
                                         href={dashboard()}
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                     >
                                         Buka Dasbor
                                     </Link>
@@ -481,14 +481,14 @@ export default function Welcome({ canRegister = true }: Props) {
                                         {canRegister && (
                                             <Link
                                                 href={register()}
-                                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-brand/40 focus-visible:outline-none"
+                                                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                             >
                                                 Buat Akun
                                             </Link>
                                         )}
                                         <Link
                                             href={login()}
-                                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white px-6 text-base font-semibold text-brand-deep transition-colors hover:border-brand hover:bg-mint/50 focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-input bg-card px-6 text-base font-semibold text-heading transition-colors hover:border-primary hover:bg-secondary/50 focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                                         >
                                             Masuk
                                         </Link>
@@ -499,13 +499,13 @@ export default function Welcome({ canRegister = true }: Props) {
                     </section>
                 </main>
 
-                <footer className="border-t border-[#E2E8F0] bg-white py-8">
-                    <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 text-sm text-[#475569] sm:flex-row sm:items-center sm:px-6 lg:px-8">
+                <footer className="border-t border-border bg-card py-8">
+                    <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
                         <div>
-                            <p className="font-semibold text-brand-deep">
+                            <p className="font-semibold text-heading">
                                 Zawjan · Ta&apos;aruf dengan niat yang terjaga
                             </p>
-                            <p className="mt-1 text-xs text-[#64748B]">
+                            <p className="mt-1 text-xs text-muted-foreground">
                                 Zawjan tidak melangsungkan akad nikah dan bukan
                                 layanan KUA.
                             </p>
@@ -514,7 +514,7 @@ export default function Welcome({ canRegister = true }: Props) {
                             {isAuthenticated ? (
                                 <Link
                                     href={dashboard()}
-                                    className="font-semibold text-brand hover:underline"
+                                    className="font-semibold text-primary hover:underline"
                                 >
                                     Dasbor
                                 </Link>
@@ -522,14 +522,14 @@ export default function Welcome({ canRegister = true }: Props) {
                                 <>
                                     <Link
                                         href={login()}
-                                        className="font-semibold text-brand hover:underline"
+                                        className="font-semibold text-primary hover:underline"
                                     >
                                         Masuk
                                     </Link>
                                     {canRegister && (
                                         <Link
                                             href={register()}
-                                            className="font-semibold text-brand hover:underline"
+                                            className="font-semibold text-primary hover:underline"
                                         >
                                             Daftar
                                         </Link>

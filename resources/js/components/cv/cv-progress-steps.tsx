@@ -40,8 +40,8 @@ export function CvProgressSteps({
                                     "flex min-h-11 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
                                     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
                                     isActive
-                                        ? "border-[#125B44] bg-[#EAF1EC] text-[#0B3B2A]"
-                                        : "border-border bg-white text-foreground hover:bg-muted/60",
+                                        ? "border-primary bg-secondary text-heading"
+                                        : "border-border bg-card text-foreground hover:bg-muted/60",
                                 )}
                             >
                                 <span
@@ -50,7 +50,7 @@ export function CvProgressSteps({
                                         isComplete
                                             ? "border-emerald-600 bg-emerald-600 text-white"
                                             : isActive
-                                              ? "border-[#125B44] bg-white text-[#125B44]"
+                                              ? "border-primary bg-card text-primary"
                                               : "border-muted-foreground/30 bg-muted text-muted-foreground",
                                     )}
                                     aria-hidden="true"

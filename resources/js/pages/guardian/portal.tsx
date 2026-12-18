@@ -207,7 +207,7 @@ export default function GuardianPortal() {
                 />
             )}
 
-            <div className="mx-auto w-full max-w-6xl text-[#1E322B]">
+            <div className="mx-auto w-full max-w-6xl text-foreground">
                 <PortalHeader
                     mode={viewMode}
                     guardianName={auth.user.name}
@@ -218,7 +218,7 @@ export default function GuardianPortal() {
                 />
 
                 {!activeInterest ? (
-                    <div className="rounded-2xl border border-border bg-white px-6 py-14 text-center text-sm text-gray-500">
+                    <div className="rounded-2xl border border-border bg-card px-6 py-14 text-center text-sm text-muted-foreground">
                         Belum ada pengajuan atau sesi ta’aruf aktif dari anggota
                         keluarga yang Anda dampingi.
                     </div>

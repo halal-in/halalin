@@ -104,7 +104,7 @@ export default function DirectoryIndex({
                             key={`${available}:${filters.q}:${filters.education}`}
                             role="search"
                             aria-label="Cari kandidat"
-                            className="rounded-2xl border border-[#DEE6DD] bg-white p-4"
+                            className="rounded-2xl border border-border bg-card p-4"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 const data = new FormData(event.currentTarget);
@@ -177,7 +177,7 @@ export default function DirectoryIndex({
                                         id="directory-education"
                                         name="education"
                                         defaultValue={filters.education}
-                                        className="h-10 max-w-full rounded-md border border-input bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 max-w-full rounded-md border border-input bg-card px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring"
                                     >
                                         <option value="">
                                             Semua pendidikan
@@ -206,13 +206,13 @@ export default function DirectoryIndex({
                         </form>
 
                         {locked ? (
-                            <Card className="rounded-2xl border-[#DEE6DD] bg-white shadow-none">
+                            <Card className="rounded-2xl border-border bg-card shadow-none">
                                 <CardContent className="space-y-5">
-                                    <p className="text-xs font-semibold text-[#125B44] uppercase">
+                                    <p className="text-xs font-semibold text-primary uppercase">
                                         Proses saat ini · Tahap{' '}
                                         {directory.process.stage}
                                     </p>
-                                    <h2 className="font-serif text-2xl font-semibold text-[#1E322B]">
+                                    <h2 className="font-serif text-2xl font-semibold text-foreground">
                                         {processLabel[directory.process.status]}
                                     </h2>
                                     <Button
@@ -307,7 +307,7 @@ export default function DirectoryIndex({
                         ) : (
                             <>
                                 {directory.candidates.length === 0 ? (
-                                    <Card className="rounded-2xl bg-white shadow-none">
+                                    <Card className="rounded-2xl bg-card shadow-none">
                                         <CardContent className="text-center text-sm text-muted-foreground">
                                             Belum ada kandidat yang cocok dan
                                             dapat ditampilkan untuk Anda.

@@ -25,7 +25,7 @@ export function WardSessionSelector({
                         className={`rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
                             isActive
                                 ? 'bg-[#125B44] text-white'
-                                : 'border border-[#E1E7DF] bg-white text-[#1E322B] hover:bg-[#EAF1EC]'
+                                : 'border border-border bg-card text-foreground hover:bg-secondary'
                         }`}
                     >
                         {item.ward.name} ↔ {item.counterpart.name}

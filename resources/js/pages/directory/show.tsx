@@ -28,7 +28,7 @@ export default function CandidateProfile({
             <div className="mx-auto w-full max-w-7xl">
                 <Link
                     href={index().url}
-                    className="mb-5 inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#125B44] hover:underline focus-visible:outline-2"
+                    className="mb-5 inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-primary hover:underline focus-visible:outline-2"
                 >
                     <ArrowLeft aria-hidden="true" className="size-4" /> Kembali
                     ke direktori
@@ -40,11 +40,11 @@ export default function CandidateProfile({
                 />
                 <div className="grid items-start gap-6 lg:grid-cols-3">
                     <aside className="min-w-0 space-y-5">
-                        <Card className="rounded-2xl border-[#DEE6DD] bg-white shadow-none">
+                        <Card className="rounded-2xl border-border bg-card shadow-none">
                             <CardContent className="space-y-4">
                                 <SitrPlaceholder compact />
                                 <div className="space-y-1 wrap-break-word">
-                                    <h2 className="font-serif text-2xl font-semibold text-[#1E322B]">
+                                    <h2 className="font-serif text-2xl font-semibold text-foreground">
                                         {candidate.displayName}
                                     </h2>
                                     {candidate.occupation && (
@@ -73,9 +73,9 @@ export default function CandidateProfile({
                         aria-label="Biodata calon"
                         className="min-w-0 space-y-5 lg:col-span-2"
                     >
-                        <Card className="rounded-2xl border-[#DEE6DD] bg-white shadow-none">
+                        <Card className="rounded-2xl border-border bg-card shadow-none">
                             <CardContent className="space-y-5">
-                                <h2 className="font-semibold text-[#1E322B]">
+                                <h2 className="font-semibold text-foreground">
                                     Mengenal calon
                                 </h2>
                                 {details.length ? (
@@ -88,7 +88,7 @@ export default function CandidateProfile({
                                                 <dt className="text-muted-foreground">
                                                     {label}
                                                 </dt>
-                                                <dd className="wrap-break-word whitespace-pre-line text-[#1E322B]">
+                                                <dd className="wrap-break-word whitespace-pre-line text-foreground">
                                                     {value}
                                                 </dd>
                                             </div>
@@ -103,12 +103,12 @@ export default function CandidateProfile({
                             </CardContent>
                         </Card>
                         {candidate.summary && (
-                            <Card className="rounded-2xl border-[#DEE6DD] bg-[#E7EFE7] shadow-none">
+                            <Card className="rounded-2xl border-border bg-secondary shadow-none">
                                 <CardContent className="space-y-2">
-                                    <h2 className="text-sm font-semibold text-[#125B44]">
+                                    <h2 className="text-sm font-semibold text-primary">
                                         Tentang calon
                                     </h2>
-                                    <p className="text-sm wrap-break-word whitespace-pre-line text-[#1E322B]">
+                                    <p className="text-sm wrap-break-word whitespace-pre-line text-foreground">
                                         {candidate.summary}
                                     </p>
                                 </CardContent>

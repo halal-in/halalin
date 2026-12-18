@@ -1,11 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import {
-    cancelButtonClass,
-    dialogDescriptionClass,
-    dialogTitleClass,
-    lightDialogContent,
-} from '@/components/pengajuan/incoming/light-surface';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -63,13 +57,13 @@ export function AcceptDialog({
                     Terima
                 </Button>
             </DialogTrigger>
-            <DialogContent className={lightDialogContent}>
+            <DialogContent className="rounded-2xl bg-card text-card-foreground">
                 <DialogHeader>
-                    <DialogTitle className={dialogTitleClass}>
+                    <DialogTitle>
                         Terima pengajuan dari {interest.counterpart.displayName}
                         ?
                     </DialogTitle>
-                    <DialogDescription className={dialogDescriptionClass}>
+                    <DialogDescription>
                         Setelah menerima, pengajuan lain akan terkunci selama
                         proses ini berjalan.
                     </DialogDescription>
@@ -80,7 +74,7 @@ export function AcceptDialog({
                             type="button"
                             variant="outline"
                             disabled={processing}
-                            className={cancelButtonClass}
+                            className="rounded-xl bg-card"
                         >
                             Batal
                         </Button>
@@ -89,7 +83,7 @@ export function AcceptDialog({
                         type="button"
                         disabled={processing}
                         onClick={handleAccept}
-                        className="rounded-xl bg-[#125B44] text-white hover:bg-[#0F4C39] dark:bg-[#125B44] dark:text-white dark:hover:bg-[#0F4C39]"
+                        className="rounded-xl bg-[#125B44] text-white hover:bg-[#0F4C39]"
                     >
                         {processing ? 'Memproses...' : 'Ya, terima'}
                     </Button>

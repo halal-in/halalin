@@ -33,16 +33,16 @@ function VerifyEmailForm({ status }: { status?: string }) {
 
     return (
         <>
-            <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-[#E8F5EE] text-[#137547]">
+            <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-secondary text-primary">
                 <MailCheck className="size-6" aria-hidden="true" />
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
+            <h1 className="text-2xl font-bold tracking-tight text-heading">
                 Periksa email Anda
             </h1>
-            <p className="mt-1 text-sm leading-relaxed text-[#475569]">
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 Buka tautan konfirmasi untuk{" "}
-                <strong className="font-semibold wrap-anywhere text-[#093721]">
+                <strong className="font-semibold wrap-anywhere text-heading">
                     {auth.user.email}
                 </strong>
                 . Jika tautan belum diterima, Anda dapat mengirim ulang.
@@ -52,7 +52,7 @@ function VerifyEmailForm({ status }: { status?: string }) {
             {status === "verification-link-sent" && (
                 <p
                     role="status"
-                    className="mt-5 rounded-xl border border-[#137547]/25 bg-[#E8F5EE] px-4 py-3 text-sm font-medium text-[#093721]"
+                    className="mt-5 rounded-xl border border-primary/25 bg-secondary px-4 py-3 text-sm font-medium text-heading"
                 >
                     Tautan konfirmasi baru telah dikirim.
                 </p>
@@ -60,7 +60,7 @@ function VerifyEmailForm({ status }: { status?: string }) {
             {status === "verification-link-failed" && (
                 <p
                     role="alert"
-                    className="mt-5 rounded-xl border border-red-700/25 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                    className="mt-5 rounded-xl border border-red-700/25 bg-danger px-4 py-3 text-sm font-medium text-danger-foreground"
                 >
                     Tautan konfirmasi tidak dapat dikirim. Coba lagi nanti.
                 </p>
@@ -76,7 +76,7 @@ function VerifyEmailForm({ status }: { status?: string }) {
                     <Button
                         type="submit"
                         size="lg"
-                        className="min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                        className="min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
                         disabled={processing}
                     >
                         {processing && <Spinner />}
@@ -89,14 +89,14 @@ function VerifyEmailForm({ status }: { status?: string }) {
                 {(["candidate", "guardian", "user", "wali"].includes(role ?? "")) && (
                     <TextLink
                         href={onboarding()}
-                        className="inline-flex min-h-11 items-center px-2 font-semibold text-[#137547]"
+                        className="inline-flex min-h-11 items-center px-2 font-semibold text-primary"
                     >
                         Lihat langkah memulai
                     </TextLink>
                 )}
                 <TextLink
                     href={edit()}
-                    className="inline-flex min-h-11 items-center rounded-xl px-2 font-semibold text-[#137547] no-underline hover:underline focus-visible:ring-[3px] focus-visible:ring-[#137547]/30 focus-visible:outline-none"
+                    className="inline-flex min-h-11 items-center rounded-xl px-2 font-semibold text-primary no-underline hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                 >
                     Ubah alamat email
                 </TextLink>
@@ -105,7 +105,7 @@ function VerifyEmailForm({ status }: { status?: string }) {
                         <Button
                             type="submit"
                             variant="link"
-                            className="min-h-11 rounded-xl px-2 font-semibold text-[#137547] focus-visible:ring-[#137547]/30"
+                            className="min-h-11 rounded-xl px-2 font-semibold text-primary focus-visible:ring-ring/30"
                             disabled={processing}
                         >
                             Keluar

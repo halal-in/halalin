@@ -88,12 +88,12 @@ export function FourPartyApprovalCard({
     return (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             {/* Kolom Kiri: Progress & Daftar 4 Pihak */}
-            <div className="rounded-2xl border border-border bg-white p-4 sm:p-6 lg:col-span-8">
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 lg:col-span-8">
                 <div className="flex items-center justify-between gap-4">
-                    <h2 className="text-sm font-semibold text-[#1E322B]">
+                    <h2 className="text-sm font-semibold text-foreground">
                         Persetujuan bersama
                     </h2>
-                    <span className="text-xs font-semibold text-[#125B44]">
+                    <span className="text-xs font-semibold text-primary">
                         {approvedCount} dari 4
                     </span>
                 </div>
@@ -117,21 +117,21 @@ export function FourPartyApprovalCard({
                                 key={idx}
                                 className={`flex items-center justify-between rounded-xl px-4 py-3.5 ${
                                     isWaitingHighlight
-                                        ? 'border border-[#EFE2C8] bg-[#FAF3E6]'
+                                        ? 'border border-warning-foreground/30 bg-warning'
                                         : 'border border-transparent bg-transparent'
                                 }`}
                             >
                                 <div className="flex items-center gap-3.5">
                                     {party.status.approved ? (
-                                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#125B44]" />
+                                        <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
                                     ) : (
-                                        <Clock className="h-5 w-5 shrink-0 text-[#9A6B2F]" />
+                                        <Clock className="h-5 w-5 shrink-0 text-warning-foreground" />
                                     )}
                                     <div>
-                                        <p className="text-sm font-semibold text-[#1E322B]">
+                                        <p className="text-sm font-semibold text-foreground">
                                             {party.label}
                                         </p>
-                                        <p className="text-xs text-gray-500">
+                                        <p className="text-xs text-muted-foreground">
                                             {party.role}
                                         </p>
                                     </div>
@@ -140,8 +140,8 @@ export function FourPartyApprovalCard({
                                 <span
                                     className={`text-xs font-medium ${
                                         party.status.approved
-                                            ? 'text-[#125B44]'
-                                            : 'text-[#9A6B2F]'
+                                            ? 'text-primary'
+                                            : 'text-warning-foreground'
                                     }`}
                                 >
                                     {party.status.approved
@@ -156,8 +156,8 @@ export function FourPartyApprovalCard({
 
             {/* Kolom Kanan: Info Box & Tombol Restu */}
             <div className="space-y-4 lg:col-span-4">
-                <div className="flex items-start gap-3 rounded-2xl border border-[#D8E5DC] bg-[#EAF1EC] p-5 text-xs leading-relaxed text-[#1E322B]">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#125B44]" />
+                <div className="flex items-start gap-3 rounded-2xl border border-border bg-secondary p-5 text-xs leading-relaxed text-foreground">
+                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                     <p>
                         {interest.current_stage >= 4
                             ? 'Berkas dan tahapan khithbah dibuka setelah kedua calon dan kedua wali menyetujui.'
@@ -171,7 +171,7 @@ export function FourPartyApprovalCard({
                     (interest.current_stage === 4 &&
                         interest.status === 'LANJUT')) ? (
                     <div className="space-y-3 pt-1">
-                        <p className="text-xs leading-relaxed text-gray-500">
+                        <p className="text-xs leading-relaxed text-muted-foreground">
                             Persetujuan Anda diperlukan untuk melanjutkan
                             proses. Musyawarahkan dengan keluarga sebelum
                             memutuskan.
@@ -195,14 +195,14 @@ export function FourPartyApprovalCard({
                                 type="button"
                                 disabled={submitting}
                                 onClick={handlePause}
-                                className="cursor-pointer text-xs font-semibold text-[#125B44] hover:underline disabled:opacity-50"
+                                className="cursor-pointer text-xs font-semibold text-primary hover:underline disabled:opacity-50"
                             >
                                 Minta waktu musyawarah keluarga
                             </button>
                         </div>
                     </div>
                 ) : (
-                    <div className="rounded-2xl border border-border bg-white p-5 text-xs text-gray-600">
+                    <div className="rounded-2xl border border-border bg-card p-5 text-xs text-muted-foreground">
                         {interest.status === 'BERHENTI'
                             ? 'Sesi ta’aruf ini telah dihentikan.'
                             : interest.has_guardian_approved

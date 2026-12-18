@@ -147,14 +147,14 @@ export default function ChatPage() {
 
     if (!room) {
         return (
-            <div className="flex h-[calc(100vh-10rem)] w-full flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white text-center text-[#1E322B]">
-                <p className="text-xs font-bold tracking-wider text-[#125B44] uppercase">
+            <div className="flex h-[calc(100vh-10rem)] w-full flex-col items-center justify-center rounded-2xl border border-border bg-card text-center text-foreground">
+                <p className="text-xs font-bold tracking-wider text-primary uppercase">
                     OBROLAN TERARAH
                 </p>
                 <h2 className="mt-2 font-serif text-2xl font-bold">
                     Belum Ada Ruang Taaruf Aktif
                 </h2>
-                <p className="mt-1 max-w-md text-sm text-gray-500">
+                <p className="mt-1 max-w-md text-sm text-muted-foreground">
                     Ruang obrolan akan terbuka otomatis setelah pengajuan taaruf disetujui oleh kedua calon dan wali.
                 </p>
             </div>
@@ -223,7 +223,7 @@ export default function ChatPage() {
     const reportHref = `/laporan/baru?ruang=${room.id}&subjek=${room.partnerId ?? ""}`;
 
     return (
-        <div className="flex h-[calc(100vh-10rem)] w-full flex-col text-[#1E322B]">
+        <div className="flex h-[calc(100vh-10rem)] w-full flex-col text-foreground">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <ChatHeader
                     partnerName={partnerName}
@@ -233,12 +233,12 @@ export default function ChatPage() {
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                     {e2eeReady ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C7DBD0] bg-[#EAF1EC] px-3 py-1 text-xs font-medium text-[#125B44]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-primary">
                             <Lock className="h-3.5 w-3.5" />
                             Terenkripsi End-to-End
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-foreground/30 bg-warning px-3 py-1 text-xs font-medium text-warning-foreground">
                             <Unlock className="h-3.5 w-3.5" />
                             Pesan tidak terenkripsi
                         </span>
@@ -246,7 +246,7 @@ export default function ChatPage() {
 
                     <Link
                         href={reportHref}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-danger-foreground/30 bg-card px-3 py-1.5 text-xs font-semibold text-danger-foreground transition-colors hover:bg-danger"
                     >
                         <ShieldAlert className="h-3.5 w-3.5" />
                         Laporkan / Blokir
@@ -255,8 +255,8 @@ export default function ChatPage() {
             </div>
 
             {room.status === "blocked" && (
-                <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                    <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
+                <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-danger-foreground/30 bg-danger px-4 py-3 text-sm text-danger-foreground">
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-danger-foreground" />
                     <p>
                         Ruang obrolan ini dibekukan. Pengiriman pesan dinonaktifkan demi keamanan dan kenyamanan bersama.
                     </p>

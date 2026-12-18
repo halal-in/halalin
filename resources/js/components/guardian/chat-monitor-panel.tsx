@@ -84,15 +84,15 @@ export function ChatMonitorPanel({
     };
 
     return (
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-[#E1E7DF] bg-white">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
             {/* Header Panel */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E1E7DF] px-4 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
                 <div>
-                    <h2 className="text-sm font-semibold text-[#1E322B]">
+                    <h2 className="text-sm font-semibold text-foreground">
                         Transkrip Percakapan: {interest.ward.name} &amp;{' '}
                         {interest.counterpart.name}
                     </h2>
-                    <p className="mt-0.5 text-xs text-gray-500">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                         {interest.stage_label}
                         {interest.chat_room?.remaining_time
                             ? ` · Sisa waktu ${interest.chat_room.remaining_time}`
@@ -102,12 +102,12 @@ export function ChatMonitorPanel({
 
                 <div className="flex flex-wrap items-center gap-2">
                     {e2eeReady ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C7DBD0] bg-[#EAF1EC] px-2.5 py-1 text-[11px] font-medium text-[#125B44]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-[11px] font-medium text-primary">
                             <ShieldCheck className="h-3.5 w-3.5" />
                             Terenkripsi End-to-End
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-foreground/30 bg-warning px-2.5 py-1 text-[11px] font-medium text-warning-foreground">
                             <Unlock className="h-3.5 w-3.5" />
                             Pesan tidak terenkripsi
                         </span>
@@ -116,7 +116,7 @@ export function ChatMonitorPanel({
                     {interest.chat_room && (
                         <Link
                             href={chat(interest.chat_room.id).url}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-3 py-1.5 text-xs font-medium text-[#125B44] hover:bg-[#EAF1EC]"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-medium text-primary hover:bg-secondary"
                         >
                             <span>Buka ruang obrolan</span>
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -132,15 +132,15 @@ export function ChatMonitorPanel({
             >
                 {!interest.chat_room ||
                 interest.chat_room.status === 'locked' ? (
-                    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#E1E7DF] py-12 text-center text-sm text-gray-500">
-                        <Lock className="h-5 w-5 text-[#9A6B2F]" />
+                    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
+                        <Lock className="h-5 w-5 text-warning-foreground" />
                         <p>
                             Ruang obrolan terarah masih terkunci hingga keempat
                             pihak memberikan persetujuan.
                         </p>
                     </div>
                 ) : messages.length === 0 ? (
-                    <div className="py-12 text-center text-sm text-gray-400">
+                    <div className="py-12 text-center text-sm text-muted-foreground">
                         Belum ada pesan dalam ruang obrolan ini.
                     </div>
                 ) : (
@@ -150,10 +150,10 @@ export function ChatMonitorPanel({
                                 key={msg.id}
                                 className="flex justify-center py-1"
                             >
-                                <div className="rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-4 py-2 text-center text-xs text-gray-600">
+                                <div className="rounded-xl border border-border bg-background px-4 py-2 text-center text-xs text-muted-foreground">
                                     <span>{msg.body}</span>
                                     {msg.created_at && (
-                                        <span className="ml-2 text-[11px] text-gray-400">
+                                        <span className="ml-2 text-[11px] text-muted-foreground">
                                             {msg.created_at}
                                         </span>
                                     )}
@@ -164,17 +164,17 @@ export function ChatMonitorPanel({
                                 key={msg.id}
                                 className={`flex flex-col rounded-2xl px-5 py-3.5 text-sm ${
                                     msg.is_guardian
-                                        ? 'border border-[#D8E5DC] bg-[#EAF1EC] text-[#1E322B]'
-                                        : 'bg-[#F8F9F5] text-[#1E322B]'
+                                        ? 'border border-border bg-secondary text-foreground'
+                                        : 'bg-background text-foreground'
                                 }`}
                             >
-                                <div className="mb-1 flex items-center justify-between gap-2 text-xs text-gray-500">
+                                <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                                     <div className="flex items-center gap-2">
-                                        <span className="font-semibold text-[#1E322B]">
+                                        <span className="font-semibold text-foreground">
                                             {msg.sender_name}
                                         </span>
                                         {msg.is_guardian && (
-                                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#125B44]">
+                                            <span className="rounded bg-card px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                                                 Wali
                                             </span>
                                         )}
@@ -194,7 +194,7 @@ export function ChatMonitorPanel({
             {isRoomUnlocked && (
                 <form
                     onSubmit={handleSendGuidance}
-                    className="border-t border-[#E1E7DF] bg-[#F8F9F5] px-4 py-3 sm:px-6 sm:py-4"
+                    className="border-t border-border bg-background px-4 py-3 sm:px-6 sm:py-4"
                 >
                     <div className="flex items-center gap-2 sm:gap-3">
                         <input
@@ -202,7 +202,7 @@ export function ChatMonitorPanel({
                             placeholder="Kirim arahan atau nasihat wali..."
                             value={body}
                             onChange={(e) => setBody(e.target.value)}
-                            className="min-w-0 flex-1 rounded-xl border border-[#E1E7DF] bg-white px-3.5 py-2.5 text-sm text-[#1E322B] placeholder:text-gray-400 focus:border-[#125B44] focus:outline-none sm:px-4"
+                            className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:px-4"
                         />
                         <button
                             type="submit"
@@ -216,7 +216,7 @@ export function ChatMonitorPanel({
                         </button>
                     </div>
                     {bodyError && (
-                        <p className="mt-2 text-xs text-[#8C3B2B]">
+                        <p className="mt-2 text-xs text-danger-foreground">
                             {bodyError}
                         </p>
                     )}

@@ -15,12 +15,25 @@ export type AccountProgress = CommonProgress &
               role: 'candidate';
               privateCv: 'not_started' | 'saved' | 'unavailable';
               invitation: 'none' | 'outstanding' | 'expired' | 'unavailable';
-              association: 'eligible' | 'none' | 'pending_eligibility' | 'unavailable';
+              association:
+                  | 'eligible'
+                  | 'none'
+                  | 'pending_eligibility'
+                  | 'unavailable';
           }
         | { role: 'guardian'; assignmentCount: number | null }
     );
 
-type Step = {
+export type Step = {
+    id:
+        | 'email'
+        | 'profile'
+        | 'identity'
+        | 'draft'
+        | 'publication'
+        | 'invitation'
+        | 'association'
+        | 'assignments';
     title: string;
     status: string;
     detail: string;
@@ -52,10 +65,16 @@ export function testIdentityStep(status: string | null): Step | null {
     if (!status) return null;
 
     return {
+        id: 'identity',
         title: 'Identitas uji',
-        status: status === 'approved' ? 'Simulasi disetujui'
-            : status === 'pending' ? 'Menunggu moderator'
-            : status === 'new' ? 'Belum diajukan' : 'Perlu pengajuan ulang',
+        status:
+            status === 'approved'
+                ? 'Simulasi disetujui'
+                : status === 'pending'
+                  ? 'Menunggu moderator'
+                  : status === 'new'
+                    ? 'Belum diajukan'
+                    : 'Perlu pengajuan ulang',
         complete: status === 'approved',
         detail: 'Gunakan data simulasi di profil. Jangan unggah dokumen asli. Persetujuan uji tidak memberikan lencana KYC.',
         action: { label: 'Buka identitas uji', href: editProfile.url() },
@@ -69,26 +88,32 @@ export function progressSteps(
 ): Step[] {
     const account: Step[] = [
         {
+            id: 'email',
             title: 'Konfirmasi email',
             status: progress.emailConfirmed
                 ? 'Terkonfirmasi'
                 : 'Belum dikonfirmasi',
-            detail: 'Konfirmasi alamat email akun Anda.',
+            detail: progress.emailConfirmed
+                ? 'Alamat email Anda sudah dikonfirmasi.'
+                : 'Buka tautan yang kami kirim ke email Anda untuk melanjutkan.',
             complete: progress.emailConfirmed,
             action: progress.emailConfirmed
                 ? undefined
                 : { label: 'Buka konfirmasi email', href: notice.url() },
         },
         {
+            id: 'profile',
             title: 'Data profil',
             status: !progress.emailConfirmed
-                ? 'Menunggu konfirmasi email'
+                ? 'Ubah alamat email'
                 : progress.profileComplete
-                  ? 'Data yang dapat diisi sudah lengkap'
+                  ? 'Data dasar lengkap'
                   : 'Perlu dilengkapi',
             complete: progress.profileComplete === true,
             detail: progress.emailConfirmed
-                ? 'Periksa nama, tanggal lahir, nomor telepon, dan domisili di pengaturan.'
+                ? progress.profileComplete
+                    ? 'Perbarui data profil jika ada perubahan.'
+                    : 'Lengkapi nama, tanggal lahir, nomor telepon, dan domisili Anda.'
                 : 'Anda dapat mengoreksi alamat email di pengaturan akun.',
             action: {
                 label: progress.emailConfirmed
@@ -98,22 +123,29 @@ export function progressSteps(
             },
         },
         testIdentityStep(testIdentity) ?? {
+            id: 'identity',
             title: 'Verifikasi identitas',
-            status: isVerified ? 'Terverifikasi' : 'Belum verifikasi',
+            status: !progress.emailConfirmed
+                ? 'Menunggu konfirmasi email'
+                : isVerified
+                  ? 'Terverifikasi'
+                  : 'Belum verifikasi',
             complete: isVerified === true,
             detail: !progress.emailConfirmed
                 ? 'Konfirmasi email sebelum memulai verifikasi.'
                 : isVerified
-                ? 'Identitas Anda telah terverifikasi dan lencana Terverifikasi aktif pada profil Zawjan.'
-                : progress.role === 'candidate'
-                  ? 'Unggah KTP asli dan swafoto untuk mengaktifkan lencana Terverifikasi Zawjan (usia minimal 19 tahun).'
-                  : 'Unggah KTP asli dan swafoto untuk verifikasi identitas Pendamping (usia minimal 18 tahun).',
-            action: !progress.emailConfirmed ? undefined : {
-                label: isVerified
-                    ? 'Lihat status verifikasi'
-                    : 'Mulai verifikasi KYC',
-                href: '/verifikasi',
-            },
+                  ? 'Identitas Anda telah terverifikasi dan lencana Terverifikasi aktif pada profil Zawjan.'
+                  : progress.role === 'candidate'
+                    ? 'Unggah KTP asli dan swafoto untuk mengaktifkan lencana Terverifikasi Zawjan (usia minimal 19 tahun).'
+                    : 'Unggah KTP asli dan swafoto untuk verifikasi identitas Pendamping (usia minimal 18 tahun).',
+            action: !progress.emailConfirmed
+                ? undefined
+                : {
+                      label: isVerified
+                          ? 'Lihat status verifikasi'
+                          : 'Mulai verifikasi KYC',
+                      href: '/verifikasi',
+                  },
         },
     ];
 
@@ -122,6 +154,7 @@ export function progressSteps(
         return [
             ...account,
             {
+                id: 'assignments',
                 title: 'Penugasan Pendamping',
                 status:
                     count === null
@@ -129,12 +162,12 @@ export function progressSteps(
                         : count === 0
                           ? 'Belum ada penugasan'
                           : `${count} penugasan`,
-                detail: 'Lihat status penugasan dan kapasitas Pendamping.',
+                detail: 'Periksa siapa yang Anda dampingi dan berapa banyak penugasan yang masih bisa Anda terima.',
                 action:
                     count === null
                         ? undefined
                         : {
-                              label: 'Lihat penugasan dan kapasitas',
+                              label: 'Lihat penugasan',
                               href: management.url(),
                           },
             },
@@ -142,6 +175,7 @@ export function progressSteps(
                 ? []
                 : [
                       {
+                          id: 'invitation' as const,
                           title: 'Undangan Pendamping',
                           status: 'Dapat dibuka dengan kode',
                           detail: 'Jika Anda menerima undangan, buka halaman penerimaan untuk memasukkan kode.',
@@ -154,32 +188,39 @@ export function progressSteps(
     return [
         ...account,
         {
+            id: 'draft',
             title: 'CV pribadi',
             status: cvStatus[progress.privateCv],
-            detail: 'Siapkan dan tinjau draf pribadi. Pengaturan visibilitas tersedia melalui editor jika diizinkan.',
+            detail: 'Tulis perkenalan dan harapan Anda. Hanya Anda yang bisa melihat draf pribadi ini.',
             action:
                 progress.privateCv === 'unavailable'
                     ? undefined
                     : {
-                          label: 'Buka editor dan pratinjau CV',
+                          label: 'Buka editor CV',
                           href: editCv.url(),
                       },
         },
         {
+            id: 'publication',
             title: 'Penerbitan CV',
-            status: 'Belum tersedia',
-            detail: 'Penerbitan dan pengungkapan CV kepada pihak lain masih ditunda.',
+            status:
+                progress.privateCv === 'unavailable'
+                    ? 'Tidak tersedia'
+                    : 'Di editor CV',
+            detail: 'Menyimpan draf tidak otomatis menerbitkan CV.',
         },
         {
+            id: 'invitation',
             title: 'Undangan Pendamping',
             status: invitationStatus[progress.invitation],
-            detail: 'Kelola undangan untuk Pendamping pilihan Anda.',
+            detail: 'Undang orang yang Anda percaya untuk mendampingi proses ta’aruf.',
             action:
                 progress.invitation === 'unavailable'
                     ? undefined
                     : { label: 'Kelola undangan', href: manage.url() },
         },
         {
+            id: 'association',
             title: 'Hubungan Pendamping',
             status: associationStatus[progress.association],
             detail: 'Periksa kelayakan pendampingan. Akses kasus memerlukan persetujuan terpisah.',

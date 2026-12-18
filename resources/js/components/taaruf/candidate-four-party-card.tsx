@@ -29,28 +29,28 @@ function ApprovalGrid({
 
     return (
         <div>
-            <h3 className="mb-3 text-sm font-semibold text-gray-800">{title}</h3>
+            <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {parties.map((party) => (
                     <div
                         key={party.label}
                         className={`flex items-center justify-between rounded-lg border px-4 py-3 ${
                             party.approved
-                                ? 'border-emerald-200 bg-emerald-50/50'
-                                : 'border-gray-200 bg-gray-50/60'
+                                ? 'border-primary/30 bg-secondary/50'
+                                : 'border-border bg-muted/60'
                         }`}
                     >
-                        <span className="text-sm font-medium text-gray-800">
+                        <span className="text-sm font-medium text-foreground">
                             {party.label}
                         </span>
 
                         {party.approved ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
                                 <CheckCircle2 className="h-4 w-4" />
                                 Sudah Setuju
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-warning-foreground">
                                 <Clock className="h-4 w-4" />
                                 Menunggu
                             </span>
@@ -68,12 +68,12 @@ export default function CandidateFourPartyCard({
     stage4Approvals,
 }: CandidateFourPartyCardProps) {
     return (
-        <div className="space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm">
             <div>
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-foreground">
                     Status Persetujuan 4 Pihak
                 </h2>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                     Transparansi persetujuan dari kedua calon dan masing-masing wali.
                 </p>
             </div>
@@ -84,7 +84,7 @@ export default function CandidateFourPartyCard({
             />
 
             {currentStage >= 4 && (
-                <div className="border-t border-gray-100 pt-5">
+                <div className="border-t border-border pt-5">
                     <ApprovalGrid
                         title="Tahap 4 — Persetujuan Khithbah"
                         approvals={stage4Approvals}

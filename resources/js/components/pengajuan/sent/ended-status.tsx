@@ -16,7 +16,7 @@ export function EndedStatus({ interest, lastMessage }: EndedStatusProps) {
                 subtitle="Tetap saling menghormati dan mendoakan."
             />
             {lastMessage && (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                     {lastMessage.senderName}: {lastMessage.content}
                 </p>
             )}

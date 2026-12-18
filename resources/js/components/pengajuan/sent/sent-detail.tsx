@@ -29,7 +29,7 @@ export function SentDetail({ interest }: SentDetailProps) {
         <>
             <Link
                 href={index({ query: { tab: 'terkirim' } }).url}
-                className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#125B44]"
+                className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
             >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Kembali ke pengajuan
@@ -42,29 +42,29 @@ export function SentDetail({ interest }: SentDetailProps) {
             />
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                <section className="rounded-2xl border border-[#E1E7DF] bg-white p-6 sm:p-8 lg:col-span-8">
+                <section className="rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-8">
                     <p
                         className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
                     >
                         {status.label}
                     </p>
                     {summary && (
-                        <p className="mt-4 text-sm text-gray-500">{summary}</p>
+                        <p className="mt-4 text-sm text-muted-foreground">{summary}</p>
                     )}
                     {guardianName && (
-                        <p className="mt-3 text-sm text-[#125B44]">
+                        <p className="mt-3 text-sm text-primary">
                             Didampingi wali: {guardianName}
                         </p>
                     )}
                     {interest.message && (
-                        <blockquote className="mt-5 rounded-xl bg-[#F4F6F2] px-5 py-4 text-sm leading-relaxed text-[#1E322B]">
+                        <blockquote className="mt-5 rounded-xl bg-muted px-5 py-4 text-sm leading-relaxed text-foreground">
                             “{interest.message}”
                         </blockquote>
                     )}
 
                     <InputError
                         message={errors.interest}
-                        className="mt-5 text-red-600 dark:text-red-600"
+                        className="mt-5 text-danger-foreground"
                     />
 
                     {awaiting && (

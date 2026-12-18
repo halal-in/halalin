@@ -15,10 +15,10 @@ export default function ForgotPassword({ status }: { status?: string }) {
         <>
             <Head title="Lupa kata sandi" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
+            <h1 className="text-2xl font-bold tracking-tight text-heading">
                 Lupa kata sandi
             </h1>
-            <p className="mt-1 text-sm text-[#475569]">
+            <p className="mt-1 text-sm text-muted-foreground">
                 Masukkan email Anda untuk menerima tautan pengaturan ulang kata
                 sandi.
             </p>
@@ -26,7 +26,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
             {status && (
                 <div
                     role="status"
-                    className="mt-5 rounded-xl border border-[#137547]/25 bg-[#E8F5EE] px-4 py-3 text-sm font-medium text-[#093721]"
+                    className="mt-5 rounded-xl border border-primary/25 bg-secondary px-4 py-3 text-sm font-medium text-heading"
                 >
                     {status}
                 </div>
@@ -38,7 +38,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         <div className="grid gap-1.5">
                             <Label
                                 htmlFor="email"
-                                className="text-sm font-medium text-[#0F172A]"
+                                className="text-sm font-medium text-foreground"
                             >
                                 Email
                             </Label>
@@ -51,7 +51,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                 inputMode="email"
                                 placeholder="nama@contoh.id"
                                 aria-invalid={Boolean(errors.email)}
-                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-ring/30 md:text-sm"
                             />
                             <InputError message={errors.email} />
                         </div>
@@ -59,7 +59,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
                             disabled={processing}
                             data-test="email-password-reset-link-button"
                         >
@@ -69,11 +69,11 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             Kirim tautan atur ulang
                         </Button>
 
-                        <p className="mt-1 text-sm text-[#475569]">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Atau kembali ke{" "}
                             <TextLink
                                 href={login()}
-                                className="font-semibold text-[#137547] no-underline hover:underline"
+                                className="font-semibold text-primary no-underline hover:underline"
                             >
                                 masuk
                             </TextLink>

@@ -9,11 +9,11 @@ interface IncomingTabProps {
 export function IncomingTab({ interests }: IncomingTabProps) {
     if (interests.length === 0) {
         return (
-            <div className="rounded-2xl border border-[#E1E7DF] bg-white px-6 py-14 text-center">
-                <p className="text-sm font-semibold text-[#1E322B]">
+            <div className="rounded-2xl border border-border bg-card px-6 py-14 text-center">
+                <p className="text-sm font-semibold text-foreground">
                     Belum ada pengajuan masuk
                 </p>
-                <p className="mt-2 text-sm text-gray-500">
+                <p className="mt-2 text-sm text-muted-foreground">
                     Pengajuan dari calon akan tampil di sini.
                 </p>
             </div>

@@ -30,7 +30,7 @@ export function PortalHeader({
                     <button
                         type="button"
                         onClick={onBack}
-                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#125B44] hover:underline"
+                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Kembali ke pengawasan
@@ -66,7 +66,7 @@ export function PortalHeader({
                     <button
                         type="button"
                         onClick={onBack}
-                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#125B44] hover:underline"
+                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Kembali ke pengawasan
@@ -82,7 +82,7 @@ export function PortalHeader({
                     <button
                         type="button"
                         onClick={onOpenApprovals}
-                        className="flex w-fit border h-fit px-4 rounded-2xl text-[#125B44] border-[#1E322B] items-center justify-between gap-3 py-3.5 text-left transition-colors hover:opacity-80 hover:bg-[#1E322B] hover:text-white"
+                        className="flex w-fit border h-fit px-4 rounded-2xl text-primary border-input items-center justify-between gap-3 py-3.5 text-left transition-colors hover:bg-accent hover:text-accent-foreground"
                     >
                         <div className="flex items-start gap-3">
                             <Eye className="mt-0.5 h-4 w-4 shrink-0" />
@@ -95,7 +95,7 @@ export function PortalHeader({
                                 </p>
                             </div>
                         </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                     </button>
                 </div>
             </div>
@@ -103,13 +103,13 @@ export function PortalHeader({
     }
 
     return (
-        <div className="mb-8 flex flex-col justify-between gap-3 rounded-xl border-[1.5px] border-border/30 bg-white p-5 sm:flex-row sm:items-center">
+        <div className="mb-8 flex flex-col justify-between gap-3 rounded-xl border-[1.5px] border-border/30 bg-card p-5 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-primary">
                     <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                    <h1 className="font-serif text-lg font-semibold tracking-tight text-[#1E322B]">
+                    <h1 className="font-serif text-lg font-semibold tracking-tight text-foreground">
                         Portal Pengawasan Wali
                     </h1>
                     <p className="text-sm text-muted-foreground">
@@ -121,7 +121,7 @@ export function PortalHeader({
             <div className="flex flex-wrap items-center gap-2.5">
                 <Badge
                     variant="outline"
-                    className="w-fit border-emerald-600 bg-emerald-50 px-2 py-1 text-emerald-700"
+                    className="w-fit border-emerald-600 bg-secondary px-2 py-1 text-primary"
                 >
                     <Eye className="mr-1.5 h-3.5 w-3.5" />
                     Mode Pengawasan Aktif

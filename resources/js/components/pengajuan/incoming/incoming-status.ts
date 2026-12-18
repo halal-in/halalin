@@ -40,9 +40,9 @@ export function incomingStatus(interest: InterestCard): IncomingStatus {
 }
 
 export const statusToneClass: Record<IncomingStatus['tone'], string> = {
-    waiting: 'text-[#9A6A1F]',
-    neutral: 'text-gray-500',
-    active: 'text-[#125B44]',
+    waiting: 'text-warning-foreground',
+    neutral: 'text-muted-foreground',
+    active: 'text-primary',
 };
 
 export function counterpartSummary(interest: InterestCard): string {

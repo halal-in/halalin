@@ -16,17 +16,17 @@ const STAGES = [
 const STATUS_STYLES: Record<string, { label: string; className: string; icon: typeof Clock }> = {
     LANJUT: {
         label: 'LANJUT',
-        className: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        className: 'bg-secondary text-primary border-primary/30',
         icon: Clock,
     },
     JEDA: {
         label: 'JEDA',
-        className: 'bg-amber-100 text-amber-800 border-amber-200',
+        className: 'bg-warning text-warning-foreground border-warning-foreground/30',
         icon: PauseCircle,
     },
     BERHENTI: {
         label: 'BERHENTI',
-        className: 'bg-rose-100 text-rose-800 border-rose-200',
+        className: 'bg-danger text-danger-foreground border-danger-foreground/30',
         icon: XCircle,
     },
 };
@@ -40,13 +40,13 @@ export default function StageStepper({
     const StatusIcon = badge.icon;
 
     return (
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-lg font-semibold text-gray-900">
+                    <h2 className="text-lg font-semibold text-foreground">
                         Progres Taaruf
                     </h2>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground">
                         Hari ke-{daysElapsed} dalam proses taaruf
                     </p>
                 </div>
@@ -69,10 +69,10 @@ export default function StageStepper({
                             key={item.step}
                             className={`relative flex items-start gap-3 rounded-lg border p-3.5 transition ${
                                 isCurrent
-                                    ? 'border-emerald-500 bg-emerald-50/50'
+                                    ? 'border-emerald-500 bg-secondary/50'
                                     : isCompleted
-                                      ? 'border-emerald-200 bg-white'
-                                      : 'border-gray-200 bg-gray-50/60 opacity-70'
+                                      ? 'border-primary/30 bg-card'
+                                      : 'border-border bg-muted/60 opacity-70'
                             }`}
                         >
                             <div
@@ -81,7 +81,7 @@ export default function StageStepper({
                                         ? 'bg-emerald-600 text-white'
                                         : isCurrent
                                           ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                                          : 'bg-gray-200 text-gray-600'
+                                          : 'bg-muted text-muted-foreground'
                                 }`}
                             >
                                 {isCompleted ? (
@@ -92,13 +92,13 @@ export default function StageStepper({
                             </div>
 
                             <div>
-                                <p className="text-xs font-medium text-gray-500">
+                                <p className="text-xs font-medium text-muted-foreground">
                                     Tahap {item.step}
                                 </p>
-                                <p className="text-sm font-semibold text-gray-900">
+                                <p className="text-sm font-semibold text-foreground">
                                     {item.title}
                                 </p>
-                                <p className="mt-0.5 text-xs text-gray-500">
+                                <p className="mt-0.5 text-xs text-muted-foreground">
                                     {item.description}
                                 </p>
                             </div>

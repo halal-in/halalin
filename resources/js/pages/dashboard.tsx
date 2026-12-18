@@ -59,8 +59,8 @@ export default function Dashboard({
             icon: IdCard,
             badge: simulation?.status ?? (isVerified ? "Terverifikasi" : "Perlu Verifikasi"),
             badgeTone: isVerified
-                ? "bg-[#E8F5EE] text-[#137547] border-[#137547]/25"
-                : "bg-[#FEF3C7] text-[#92400E] border-amber-200",
+                ? "bg-secondary text-primary border-primary/25"
+                : "bg-warning text-warning-foreground border-warning-foreground/30",
             description: simulation?.detail ??
                 "Pra-pemeriksaan AI biometrik & OCR e-KTP lokal serta perlindungan watermark otomatis.",
             cta: simulation?.action?.label ?? (isVerified ? "Lihat Status KYC" : "Verifikasi Sekarang"),
@@ -70,7 +70,7 @@ export default function Dashboard({
             href: "/privasi",
             icon: Lock,
             badge: "Default Privat",
-            badgeTone: "bg-[#E8F5EE] text-[#137547] border-[#137547]/25",
+            badgeTone: "bg-secondary text-primary border-primary/25",
             description:
                 "Foto profil tersimpan privat; akses hanya terbuka atas izin Anda dan konfirmasi pendamping.",
             cta: "Kelola Privasi Foto",
@@ -80,7 +80,7 @@ export default function Dashboard({
             href: "/keamanan",
             icon: ShieldAlert,
             badge: "Kontrol Penuh",
-            badgeTone: "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]",
+            badgeTone: "bg-muted text-muted-foreground border-border",
             description:
                 "Laporkan pelanggaran adab ta’aruf beserta bukti chat E2EE dan kelola daftar blokir.",
             cta: "Buka Pusat Keamanan",
@@ -100,13 +100,13 @@ export default function Dashboard({
     return (
         <>
             <Head title="Dasbor" />
-            <div className="space-y-8 text-[#0F172A]">
+            <div className="space-y-8 text-foreground">
                 <header className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <p className="mb-1 text-sm font-semibold text-[#137547]">
+                        <p className="mb-1 text-sm font-semibold text-primary">
                             {roleLabel}
                         </p>
-                        <h1 className="font-serif text-3xl font-semibold wrap-break-word text-[#093721] sm:text-4xl">
+                        <h1 className="font-serif text-3xl font-semibold wrap-break-word text-heading sm:text-4xl">
                             Assalamu’alaikum, {auth.user.name}
                         </h1>
                     </div>
@@ -115,8 +115,8 @@ export default function Dashboard({
                         href={identityUrl}
                         className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition hover:opacity-90 ${
                             isVerified
-                                ? "border-[#137547]/25 bg-[#E8F5EE] text-[#137547]"
-                                : "border-amber-200 bg-[#FEF3C7] text-[#92400E]"
+                                ? "border-primary/25 bg-secondary text-primary"
+                                : "border-warning-foreground/30 bg-warning text-warning-foreground"
                         }`}
                     >
                         {isVerified ? (
@@ -136,7 +136,7 @@ export default function Dashboard({
                 {progress && (
                     <>
                         <section
-                            className="rounded-2xl bg-[#093721] p-5 text-white shadow-xs sm:p-7"
+                            className="rounded-2xl bg-feature p-5 text-white shadow-xs sm:p-7"
                             aria-labelledby="next-step"
                         >
                             <h2
@@ -153,7 +153,7 @@ export default function Dashboard({
                             <Button
                                 asChild
                                 variant="secondary"
-                                className="mt-4 min-h-11 bg-white text-[#093721] hover:bg-[#E8F5EE]"
+                                className="mt-4 min-h-11 bg-[#f9f3d9] text-[#113e32] hover:bg-white"
                             >
                                 <Link href={onboarding()}>
                                     Lihat langkah memulai{" "}
@@ -165,16 +165,16 @@ export default function Dashboard({
                         <section aria-labelledby="account-status">
                             <h2
                                 id="account-status"
-                                className="mb-3 font-serif text-xl font-semibold text-[#093721]"
+                                className="mb-3 font-serif text-xl font-semibold text-heading"
                             >
                                 Status akun dan aktivitas
                             </h2>
                             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {steps.map((step) => (
                                     <li key={step.title}>
-                                        <Card className="h-full border-[#E2E8F0] py-0 shadow-xs">
+                                        <Card className="h-full border-border py-0 shadow-xs">
                                             <CardContent className="flex h-full flex-col items-start gap-2 p-4">
-                                                <h3 className="font-semibold text-[#0F172A]">
+                                                <h3 className="font-semibold text-foreground">
                                                     {step.title}
                                                 </h3>
                                                 <Badge
@@ -183,14 +183,14 @@ export default function Dashboard({
                                                 >
                                                     {step.status}
                                                 </Badge>
-                                                <p className="text-sm text-[#475569]">
+                                                <p className="text-sm text-muted-foreground">
                                                     {step.detail}
                                                 </p>
                                                 {step.action && (
                                                     <Button
                                                         asChild
                                                         variant="link"
-                                                        className="mt-auto min-h-11 px-0 text-[#137547]"
+                                                        className="mt-auto min-h-11 px-0 text-primary"
                                                     >
                                                         <a
                                                             href={
@@ -225,11 +225,11 @@ export default function Dashboard({
                     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                         <h2
                             id="security-privacy-hub"
-                            className="font-serif text-xl font-semibold text-[#093721]"
+                            className="font-serif text-xl font-semibold text-heading"
                         >
                             Keamanan &amp; Privasi Akun
                         </h2>
-                        <span className="text-xs font-medium text-[#64748B]">
+                        <span className="text-xs font-medium text-muted-foreground">
                             Verifikasi KYC · Kontrol Foto · Perlindungan E2EE
                         </span>
                     </div>
@@ -240,11 +240,11 @@ export default function Dashboard({
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    className="group flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition hover:border-[#137547]/40 hover:shadow-sm"
+                                    className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs transition hover:border-primary/40 hover:shadow-sm"
                                 >
                                     <div>
                                         <div className="flex items-start justify-between gap-3">
-                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F5EE] text-[#137547]">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
                                                 <Icon className="h-5 w-5" />
                                             </div>
                                             <span
@@ -253,14 +253,14 @@ export default function Dashboard({
                                                 {item.badge}
                                             </span>
                                         </div>
-                                        <h3 className="mt-4 text-base font-bold text-[#0F172A] group-hover:text-[#137547]">
+                                        <h3 className="mt-4 text-base font-bold text-foreground group-hover:text-primary">
                                             {item.title}
                                         </h3>
-                                        <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
+                                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                                             {item.description}
                                         </p>
                                     </div>
-                                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#137547]">
+                                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
                                         {item.cta}
                                         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                                     </span>
@@ -274,7 +274,7 @@ export default function Dashboard({
                 <section aria-labelledby="taaruf-workspace">
                     <h2
                         id="taaruf-workspace"
-                        className="mb-3 font-serif text-xl font-semibold text-[#093721]"
+                        className="mb-3 font-serif text-xl font-semibold text-heading"
                     >
                         Ruang Ta’aruf Zawjan
                     </h2>
@@ -285,17 +285,17 @@ export default function Dashboard({
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    className="group flex items-start gap-3.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs transition hover:border-[#137547]/35 hover:bg-[#E8F5EE]/30"
+                                    className="group flex items-start gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs transition hover:border-primary/35 hover:bg-secondary/30"
                                 >
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFC] text-[#137547] ring-1 ring-[#E2E8F0]">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary ring-1 ring-border">
                                         <Icon className="h-5 w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <h3 className="flex items-center justify-between gap-2 text-sm font-bold text-[#0F172A] group-hover:text-[#137547]">
+                                        <h3 className="flex items-center justify-between gap-2 text-sm font-bold text-foreground group-hover:text-primary">
                                             <span>{item.title}</span>
-                                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#64748B] transition-transform group-hover:translate-x-0.5 group-hover:text-[#137547]" />
+                                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                                         </h3>
-                                        <p className="mt-1 text-xs leading-relaxed text-[#475569]">
+                                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                                             {item.description}
                                         </p>
                                     </div>

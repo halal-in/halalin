@@ -30,7 +30,7 @@ export function ZawjanPageHeader({
             {backHref && (
                 <Link
                     href={backHref}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 py-1 text-sm font-medium text-[#475569] transition-colors hover:bg-[#E8F5EE] hover:text-[#093721]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-heading"
                 >
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     <span>{backLabel}</span>
@@ -38,11 +38,11 @@ export function ZawjanPageHeader({
             )}
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                    <h1 className="font-serif text-2xl font-semibold tracking-tight text-[#093721] sm:text-3xl">
+                    <h1 className="font-serif text-2xl font-semibold tracking-tight text-heading sm:text-3xl">
                         {title}
                     </h1>
                     {description && (
-                        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#475569]">
+                        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                             {description}
                         </p>
                     )}
@@ -66,19 +66,19 @@ export function ZawjanPrivacyNotice({
         <aside
             aria-label={title}
             className={cn(
-                'rounded-2xl border border-[#137547]/20 bg-[#E8F5EE]/60 p-4',
+                'rounded-2xl border border-primary/20 bg-secondary/60 p-4',
                 className,
             )}
         >
             <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#137547] ring-1 ring-[#137547]/15">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-card text-primary ring-1 ring-ring/15">
                     <Lock className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[#093721]">
+                    <p className="text-sm font-semibold text-heading">
                         {title}
                     </p>
-                    <div className="mt-1 text-xs leading-relaxed text-[#475569] sm:text-sm">
+                    <div className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                         {children}
                     </div>
                 </div>
@@ -97,7 +97,7 @@ export function ZawjanConsentSummary({
     return (
         <dl
             className={cn(
-                'divide-y divide-[#E2E8F0] rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-1',
+                'divide-y divide-border rounded-2xl border border-border bg-muted px-4 py-1',
                 className,
             )}
         >
@@ -106,8 +106,8 @@ export function ZawjanConsentSummary({
                     key={item.label}
                     className="grid gap-1 py-2.5 text-sm sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-3"
                 >
-                    <dt className="font-medium text-[#475569]">{item.label}</dt>
-                    <dd className="font-medium text-[#0F172A] [overflow-wrap:anywhere]">
+                    <dt className="font-medium text-muted-foreground">{item.label}</dt>
+                    <dd className="font-medium text-foreground [overflow-wrap:anywhere]">
                         {item.value}
                     </dd>
                 </div>
@@ -131,23 +131,23 @@ export function ZawjanCallout({
 }) {
     const meta = {
         info: {
-            wrapper: 'border-[#137547]/20 bg-[#E8F5EE]/70 text-[#093721]',
-            iconClass: 'text-[#137547]',
+            wrapper: 'border-primary/20 bg-secondary/70 text-heading',
+            iconClass: 'text-primary',
             Icon: Info,
         },
         warning: {
-            wrapper: 'border-amber-200 bg-[#FEF3C7]/70 text-[#92400E]',
-            iconClass: 'text-[#92400E]',
+            wrapper: 'border-warning-foreground/30 bg-warning/70 text-warning-foreground',
+            iconClass: 'text-warning-foreground',
             Icon: AlertTriangle,
         },
         danger: {
-            wrapper: 'border-rose-200 bg-[#FEE2E2]/80 text-[#B91C1C]',
-            iconClass: 'text-[#B91C1C]',
+            wrapper: 'border-danger-foreground/30 bg-danger/80 text-danger-foreground',
+            iconClass: 'text-danger-foreground',
             Icon: XCircle,
         },
         success: {
-            wrapper: 'border-emerald-200 bg-[#DCFCE7]/80 text-[#15803D]',
-            iconClass: 'text-[#15803D]',
+            wrapper: 'border-primary/30 bg-secondary/80 text-primary',
+            iconClass: 'text-primary',
             Icon: CheckCircle2,
         },
     }[tone];

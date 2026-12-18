@@ -77,10 +77,10 @@ const URGENCY_LABELS: Record<Urgency, string> = {
 };
 
 const URGENCY_CLASSES: Record<Urgency, string> = {
-    kritis: 'border-rose-200 bg-[#FEE2E2] text-[#B91C1C]',
-    tinggi: 'border-amber-200 bg-[#FEF3C7] text-[#92400E]',
-    sedang: 'border-amber-200 bg-[#FEF3C7]/70 text-[#92400E]',
-    rendah: 'border-emerald-200 bg-[#E8F5EE] text-[#137547]',
+    kritis: 'border-danger-foreground/30 bg-danger text-danger-foreground',
+    tinggi: 'border-warning-foreground/30 bg-warning text-warning-foreground',
+    sedang: 'border-warning-foreground/30 bg-warning/70 text-warning-foreground',
+    rendah: 'border-primary/30 bg-secondary text-primary',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -92,11 +92,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_CLASSES: Record<string, string> = {
-    open: 'border-amber-200 bg-[#FEF3C7] text-[#92400E]',
-    investigation: 'border-sky-200 bg-[#DBEAFE] text-[#1D4ED8]',
-    escalated: 'border-purple-200 bg-purple-50 text-purple-700',
-    resolved: 'border-emerald-200 bg-[#DCFCE7] text-[#15803D]',
-    dismissed: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
+    open: 'border-warning-foreground/30 bg-warning text-warning-foreground',
+    investigation: 'border-sky-200 bg-blue-500/15 text-blue-800 dark:text-blue-200',
+    escalated: 'border-purple-200 bg-purple-500/15 text-purple-800 dark:text-purple-200',
+    resolved: 'border-primary/30 bg-secondary text-primary',
+    dismissed: 'border-border bg-muted text-muted-foreground',
 };
 
 function SafetyCard({
@@ -113,16 +113,16 @@ function SafetyCard({
     children?: ReactNode;
 }) {
     return (
-        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <div className="flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E8F5EE] text-[#137547]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-base font-semibold text-[#0F172A]">
+                    <h2 className="text-base font-semibold text-foreground">
                         {title}
                     </h2>
-                    <p className="mt-1 text-sm leading-relaxed text-[#475569]">
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                         {body}
                     </p>
                     {action && (
@@ -206,7 +206,7 @@ export default function SafetyIndex({
         <>
             <Head title="Keamanan" />
 
-            <div className="mx-auto w-full max-w-4xl space-y-5 text-[#0F172A]">
+            <div className="mx-auto w-full max-w-4xl space-y-5 text-foreground">
                 <ZawjanPageHeader
                     backHref="/dashboard"
                     backLabel="Dasbor"
@@ -240,7 +240,7 @@ export default function SafetyIndex({
                                     asChild
                                     size="sm"
                                     variant="outline"
-                                    className="rounded-xl border-rose-200 text-[#B91C1C] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                                    className="rounded-xl border-danger-foreground/30 text-danger-foreground hover:bg-danger hover:text-danger-foreground"
                                 >
                                     <Link href={reportRoomHref}>
                                         Buat laporan
@@ -252,7 +252,7 @@ export default function SafetyIndex({
                                             asChild
                                             size="sm"
                                             variant="outline"
-                                            className="rounded-xl border-[#CBD5E1] text-[#0F172A] hover:bg-[#F8FAFC]"
+                                            className="rounded-xl border-input text-foreground hover:bg-muted"
                                         >
                                             <Link
                                                 href={`/laporan/baru?subjek=${activePartner.id}`}
@@ -265,14 +265,14 @@ export default function SafetyIndex({
                         }
                     >
                         {activePartner && (
-                            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#475569]">
-                                <span className="font-semibold text-[#0F172A]">
+                            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">
+                                <span className="font-semibold text-foreground">
                                     Pasangan aktif: {activePartner.name}
                                 </span>
                                 {activePartner.chatRoomId !== null && (
                                     <Badge
                                         variant="outline"
-                                        className="border-[#137547]/20 bg-[#E8F5EE] text-[#137547]"
+                                        className="border-primary/20 bg-secondary text-primary"
                                     >
                                         CHAT-{activePartner.chatRoomId}
                                     </Badge>
@@ -280,7 +280,7 @@ export default function SafetyIndex({
                                 {activePartner.chatRoomStatus === 'blocked' && (
                                     <Badge
                                         variant="outline"
-                                        className="border-rose-200 bg-[#FEE2E2] text-[#B91C1C]"
+                                        className="border-danger-foreground/30 bg-danger text-danger-foreground"
                                     >
                                         <LockKeyhole className="mr-1 size-3" />
                                         Ruang Dibekukan
@@ -311,21 +311,21 @@ export default function SafetyIndex({
                         }
                     >
                         {blockedUsers.length === 0 ? (
-                            <p className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-xs text-[#64748B]">
+                            <p className="rounded-xl border border-dashed border-input bg-muted px-4 py-3 text-xs text-muted-foreground">
                                 Anda belum memblokir pengguna mana pun.
                             </p>
                         ) : (
-                            <ul className="divide-y divide-[#E2E8F0] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+                            <ul className="divide-y divide-border rounded-xl border border-border bg-muted">
                                 {blockedUsers.map((item) => (
                                     <li
                                         key={item.id}
                                         className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between"
                                     >
                                         <div>
-                                            <p className="text-sm font-semibold text-[#0F172A]">
+                                            <p className="text-sm font-semibold text-foreground">
                                                 {item.name}
                                             </p>
-                                            <p className="text-xs text-[#64748B]">
+                                            <p className="text-xs text-muted-foreground">
                                                 Diblokir pada{' '}
                                                 {item.blockedAt ?? '–'}
                                                 {item.reason
@@ -339,7 +339,7 @@ export default function SafetyIndex({
                                             size="sm"
                                             disabled={busy}
                                             onClick={() => handleUnblock(item)}
-                                            className="w-fit cursor-pointer rounded-xl border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#E8F5EE] hover:text-[#137547]"
+                                            className="w-fit cursor-pointer rounded-xl border-input bg-card text-foreground hover:bg-secondary hover:text-primary"
                                         >
                                             <Unlock className="size-3.5" />
                                             Buka blokir
@@ -357,14 +357,14 @@ export default function SafetyIndex({
                         body="Pantau status penanganan laporan yang Anda kirimkan ke tim moderator Zawjan."
                     >
                         {reports.length === 0 ? (
-                            <p className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-xs text-[#64748B]">
+                            <p className="rounded-xl border border-dashed border-input bg-muted px-4 py-3 text-xs text-muted-foreground">
                                 Belum ada laporan yang pernah Anda kirim.
                             </p>
                         ) : (
-                            <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
-                                <table className="w-full min-w-[600px] bg-white text-left text-sm">
+                            <div className="overflow-x-auto rounded-xl border border-border">
+                                <table className="w-full min-w-[600px] bg-card text-left text-sm">
                                     <thead>
-                                        <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold tracking-wide text-[#475569] uppercase">
+                                        <tr className="border-b border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                             <th className="px-3.5 py-2.5">
                                                 Tiket
                                             </th>
@@ -388,33 +388,33 @@ export default function SafetyIndex({
                                             </th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#E2E8F0]">
+                                    <tbody className="divide-y divide-border">
                                         {reports.map((report) => (
                                             <tr
                                                 key={report.id}
                                                 className="align-top"
                                             >
-                                                <td className="px-3.5 py-3 font-semibold text-[#137547]">
+                                                <td className="px-3.5 py-3 font-semibold text-primary">
                                                     #{report.ticketCode}
                                                     {report.chatRoomId !==
                                                         null && (
-                                                        <span className="mt-0.5 block text-xs font-normal text-[#64748B]">
+                                                        <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
                                                             CHAT-
                                                             {report.chatRoomId}
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-3.5 py-3 font-medium text-[#0F172A]">
+                                                <td className="px-3.5 py-3 font-medium text-foreground">
                                                     {report.reportedName}
                                                 </td>
-                                                <td className="px-3.5 py-3 text-[#475569]">
+                                                <td className="px-3.5 py-3 text-muted-foreground">
                                                     <span>
                                                         {report.category}
                                                     </span>
                                                     {report.category ===
                                                         'Lainnya' &&
                                                         report.otherReason && (
-                                                            <span className="mt-0.5 block text-xs text-[#64748B]">
+                                                            <span className="mt-0.5 block text-xs text-muted-foreground">
                                                                 {
                                                                     report.otherReason
                                                                 }
@@ -444,7 +444,7 @@ export default function SafetyIndex({
                                                             STATUS_CLASSES[
                                                                 report.status
                                                             ] ??
-                                                            'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]'
+                                                            'border-border bg-muted text-muted-foreground'
                                                         }
                                                     >
                                                         {STATUS_LABELS[
@@ -460,18 +460,18 @@ export default function SafetyIndex({
                                                             }
                                                             target="_blank"
                                                             rel="noreferrer"
-                                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#137547] hover:underline"
+                                                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                                                         >
                                                             <Paperclip className="size-3.5" />
                                                             Lihat
                                                         </a>
                                                     ) : (
-                                                        <span className="text-xs text-[#64748B]">
+                                                        <span className="text-xs text-muted-foreground">
                                                             –
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-3.5 py-3 text-xs whitespace-nowrap text-[#64748B]">
+                                                <td className="px-3.5 py-3 text-xs whitespace-nowrap text-muted-foreground">
                                                     {report.createdAt ?? '–'}
                                                 </td>
                                             </tr>
@@ -506,7 +506,7 @@ export default function SafetyIndex({
             <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
                 <DialogContent className="rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="font-serif text-xl text-[#093721]">
+                        <DialogTitle className="font-serif text-xl text-heading">
                             Blokir {activePartner?.name}?
                         </DialogTitle>
                         <DialogDescription>

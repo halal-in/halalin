@@ -174,7 +174,7 @@ export function CvEditor({
                                 publikasi. Draf pribadi boleh belum lengkap.
                             </CardDescription>
                         </div>
-                        <p className="text-sm font-semibold text-[#125B44]">
+                        <p className="text-sm font-semibold text-primary">
                             {totalRequiredFilled} dari {totalRequired} isian
                             wajib
                         </p>

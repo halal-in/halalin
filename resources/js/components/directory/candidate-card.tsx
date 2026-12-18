@@ -10,7 +10,7 @@ export function SitrPlaceholder({ compact = false }: { compact?: boolean }) {
         <div
             role="img"
             aria-label="Foto terlindungi oleh Sitr"
-            className={`flex flex-col items-center justify-center gap-2 rounded-xl bg-[#E7EFE7] text-[#125B44] ${compact ? 'h-24 w-20' : 'h-32 w-full sm:h-36'}`}
+            className={`flex flex-col items-center justify-center gap-2 rounded-xl bg-secondary text-primary ${compact ? 'h-24 w-20' : 'h-32 w-full sm:h-36'}`}
         >
             <LockKeyhole aria-hidden="true" className="size-5" />
             <span aria-hidden="true" className="text-xs font-medium">
@@ -26,11 +26,11 @@ export function CandidateCard({
     candidate: DirectoryCandidate;
 }) {
     return (
-        <Card className="h-full min-w-0 rounded-2xl border-[#DEE6DD] bg-white shadow-none">
+        <Card className="h-full min-w-0 rounded-2xl border-border bg-card shadow-none">
             <CardContent className="flex h-full flex-col gap-4">
                 <SitrPlaceholder />
                 <div className="space-y-1 text-sm wrap-break-word text-muted-foreground">
-                    <h2 className="text-base font-semibold text-[#1E322B]">
+                    <h2 className="text-base font-semibold text-foreground">
                         {candidate.displayName}
                     </h2>
                     {candidate.occupation && <p>{candidate.occupation}</p>}
@@ -44,14 +44,14 @@ export function CandidateCard({
                 )}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
                     {candidate.timeline && (
-                        <Badge className="max-w-full bg-[#E7EFE7] whitespace-normal text-[#125B44]">
+                        <Badge className="max-w-full bg-secondary whitespace-normal text-primary">
                             {candidate.timeline}
                         </Badge>
                     )}
                     <Link
                         href={show(candidate.id).url}
                         aria-label={`Lihat profil ${candidate.displayName}`}
-                        className="ml-auto inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#125B44] hover:underline focus-visible:outline-2"
+                        className="ml-auto inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-primary hover:underline focus-visible:outline-2"
                     >
                         Lihat profil{' '}
                         <ArrowRight aria-hidden="true" className="size-4" />

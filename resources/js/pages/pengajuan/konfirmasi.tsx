@@ -32,19 +32,19 @@ function ConfirmationForm({ candidate, confirmation, deadlineDays }: Props) {
     });
 
     return (
-        <div className="mx-auto w-full max-w-2xl space-y-5 text-[#1E322B]">
+        <div className="mx-auto w-full max-w-2xl space-y-5 text-foreground">
             <PageHeader
                 eyebrow="Konfirmasi pengajuan"
                 title="Ajukan ta'aruf"
                 subtitle="Periksa calon dan pesan sebelum mengirim."
             />
-            <div className="space-y-2 rounded-2xl border bg-white p-6">
+            <div className="space-y-2 rounded-2xl border bg-card p-6">
                 <h2 className="text-xl font-semibold">{candidate.displayName}</h2>
                 <p>{[candidate.city, candidate.education, candidate.occupation].filter(Boolean).join(" / ")}</p>
                 <Link className="underline" href={show(candidate.id)}>Kembali ke profil calon</Link>
             </div>
             {!confirmation ? (
-                <div className="space-y-3 rounded-xl border bg-white p-5">
+                <div className="space-y-3 rounded-xl border bg-card p-5">
                     <p>Kedua kandidat perlu pendamping terverifikasi yang berbeda sebelum pengajuan dapat dikirim.</p>
                     <Link className="underline" href={management()}>Periksa pendamping saya</Link>
                 </div>
@@ -55,7 +55,7 @@ function ConfirmationForm({ candidate, confirmation, deadlineDays }: Props) {
                 }}>
                     <label htmlFor="message" className="font-semibold">Pesan perkenalan (opsional)</label>
                     <textarea id="message" rows={5} maxLength={1000}
-                        className="rounded-xl border bg-white p-4"
+                        className="rounded-xl border bg-card p-4"
                         value={form.data.message}
                         onChange={(event) => form.setData("message", event.target.value)}
                         placeholder="Tulis perkenalan tanpa informasi kontak."

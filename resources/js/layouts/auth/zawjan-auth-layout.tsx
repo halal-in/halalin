@@ -14,7 +14,7 @@ function ZawjanWordmark({
         <span
             className={cn(
                 'inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight',
-                inverse ? 'text-white' : 'text-[#093721]',
+                inverse ? 'text-white' : 'text-heading',
                 className,
             )}
         >
@@ -46,9 +46,9 @@ export default function ZawjanAuthLayout({
     children: ReactNode;
 }) {
     return (
-        <div className="zawjan-auth min-h-dvh bg-[#F8FAFC] text-[#0F172A]">
+        <div className="zawjan-auth min-h-dvh bg-background text-foreground">
             <div className="mx-auto grid min-h-dvh max-w-6xl lg:grid-cols-2">
-                <div className="hidden flex-col justify-between bg-[#093721] p-10 text-white lg:flex">
+                <div className="hidden flex-col justify-between bg-feature p-10 text-white lg:flex">
                     <Link
                         href={home()}
                         className="inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-white/40 focus-visible:outline-none"
@@ -63,7 +63,7 @@ export default function ZawjanAuthLayout({
                             Hangat · Terjaga · Terarah
                         </p>
                     </div>
-                    <p className="text-sm text-white/60">
+                    <p className="text-sm text-white/80">
                         Zawjan tidak melangsungkan akad nikah dan bukan layanan
                         KUA.
                     </p>
@@ -75,7 +75,7 @@ export default function ZawjanAuthLayout({
                 >
                     <Link
                         href={home()}
-                        className="mb-8 inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-[#137547]/40 focus-visible:outline-none lg:hidden"
+                        className="mb-8 inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none lg:hidden"
                     >
                         <ZawjanWordmark />
                     </Link>

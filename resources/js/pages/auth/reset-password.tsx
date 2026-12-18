@@ -20,10 +20,10 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
         <>
             <Head title="Atur ulang kata sandi" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-[#093721]">
+            <h1 className="text-2xl font-bold tracking-tight text-heading">
                 Atur ulang kata sandi
             </h1>
-            <p className="mt-1 text-sm text-[#475569]">
+            <p className="mt-1 text-sm text-muted-foreground">
                 Silakan masukkan kata sandi baru Anda di bawah ini.
             </p>
 
@@ -38,7 +38,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         <div className="grid gap-1.5">
                             <Label
                                 htmlFor="email"
-                                className="text-sm font-medium text-[#0F172A]"
+                                className="text-sm font-medium text-foreground"
                             >
                                 Email
                             </Label>
@@ -50,7 +50,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 value={email}
                                 readOnly
                                 aria-invalid={Boolean(errors.email)}
-                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-slate-50 px-3.5 text-base text-[#475569] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-input bg-muted px-3.5 text-base text-muted-foreground focus-visible:border-primary focus-visible:ring-ring/30 md:text-sm"
                             />
                             <InputError message={errors.email} />
                         </div>
@@ -58,7 +58,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         <div className="grid gap-1.5">
                             <Label
                                 htmlFor="password"
-                                className="text-sm font-medium text-[#0F172A]"
+                                className="text-sm font-medium text-foreground"
                             >
                                 Kata sandi
                             </Label>
@@ -70,7 +70,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 placeholder="Kata sandi"
                                 passwordrules={passwordRules}
                                 aria-invalid={Boolean(errors.password)}
-                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-ring/30 md:text-sm"
                             />
                             <InputError message={errors.password} />
                         </div>
@@ -78,7 +78,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         <div className="grid gap-1.5">
                             <Label
                                 htmlFor="password_confirmation"
-                                className="text-sm font-medium text-[#0F172A]"
+                                className="text-sm font-medium text-foreground"
                             >
                                 Konfirmasi kata sandi
                             </Label>
@@ -91,7 +91,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 aria-invalid={Boolean(
                                     errors.password_confirmation,
                                 )}
-                                className="min-h-11 rounded-xl border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus-visible:border-[#137547] focus-visible:ring-[#137547]/30 md:text-sm"
+                                className="min-h-11 rounded-xl border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-ring/30 md:text-sm"
                             />
                             <InputError
                                 message={errors.password_confirmation}
@@ -101,7 +101,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-[#093721] focus-visible:ring-[#137547]/40"
+                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
                             disabled={processing}
                             data-test="reset-password-button"
                         >

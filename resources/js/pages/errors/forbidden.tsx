@@ -34,33 +34,33 @@ export default function ForbiddenPage({
                 }
             />
 
-            <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center py-10 text-[#1E322B] sm:py-16">
-                <div className="w-full rounded-2xl border border-[#E1E7DF] bg-white p-6 text-center shadow-xs sm:p-10">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D8E5DC] bg-[#EAF1EC] text-[#125B44]">
+            <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center py-10 text-foreground sm:py-16">
+                <div className="w-full rounded-2xl border border-border bg-card p-6 text-center shadow-xs sm:p-10">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-secondary text-primary">
                         <ShieldAlert className="h-7 w-7" strokeWidth={1.8} />
                     </div>
 
                     <div className="mt-5 flex justify-center">
                         <Badge
                             variant="outline"
-                            className="border-[#D8E5DC] bg-[#EAF1EC] px-3 py-1 text-xs font-semibold text-[#125B44]"
+                            className="border-border bg-secondary px-3 py-1 text-xs font-semibold text-primary"
                         >
                             Kode {status} · Akses Dibatasi
                         </Badge>
                     </div>
 
-                    <h1 className="mt-4 font-serif text-2xl font-bold tracking-tight text-[#1E322B] sm:text-3xl">
+                    <h1 className="mt-4 font-serif text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                         {title}
                     </h1>
 
-                    <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-gray-600">
+                    <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
                         {description}
                     </p>
 
                     {currentRole && (
-                        <p className="mt-4 inline-block rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-3.5 py-2 text-xs text-gray-500">
+                        <p className="mt-4 inline-block rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-muted-foreground">
                             Peran akun Anda saat ini:{' '}
-                            <span className="font-semibold text-[#1E322B]">
+                            <span className="font-semibold text-foreground">
                                 {currentRole}
                             </span>
                         </p>
@@ -77,9 +77,9 @@ export default function ForbiddenPage({
 
                         <Link
                             href={home().url}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E1E7DF] bg-[#F8F9F5] px-5 py-3 text-sm font-medium text-[#1E322B] transition-colors hover:bg-[#EAF1EC] sm:w-auto"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-5 py-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary sm:w-auto"
                         >
-                            <Home className="h-4 w-4 text-[#125B44]" />
+                            <Home className="h-4 w-4 text-primary" />
                             <span>Ke Beranda</span>
                         </Link>
                     </div>

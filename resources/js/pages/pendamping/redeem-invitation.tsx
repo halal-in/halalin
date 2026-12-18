@@ -495,7 +495,7 @@ export default function RedeemInvitation({
                                 <p
                                     id="acceptance-error"
                                     role="alert"
-                                    className="text-sm text-destructive"
+                                    className="text-sm text-danger-foreground"
                                 >
                                     {result.message}
                                 </p>

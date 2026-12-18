@@ -13,24 +13,24 @@ export function WaliSidebar({
 }: WaliSidebarProps) {
     return (
         <aside className="flex flex-col gap-4 lg:col-span-4">
-            <div className="flex items-start gap-3.5 rounded-2xl border border-[#DCE6DF] bg-[#EEF3EE] p-5">
+            <div className="flex items-start gap-3.5 rounded-2xl border border-border bg-secondary p-5">
                 <ShieldCheck
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#125B44]"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-primary"
                     strokeWidth={2}
                 />
                 <div>
-                    <h2 className="text-sm font-semibold text-[#125B44]">
+                    <h2 className="text-sm font-semibold text-primary">
                         {presentCount}/{totalWali} wali hadir · Hanya menyimak
                     </h2>
-                    <p className="mt-1 text-xs text-gray-500">{waliNames}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{waliNames}</p>
                 </div>
             </div>
 
-            <div className="rounded-2xl border border-[#DCE6DF] bg-[#EEF3EE] p-5">
-                <h2 className="text-base font-bold text-[#1E322B]">
+            <div className="rounded-2xl border border-border bg-secondary p-5">
+                <h2 className="text-base font-bold text-foreground">
                     Pengawasan aktif · Hanya baca
                 </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-gray-600">
+                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
                     Pesan calon terkunci otomatis jika salah satu wali
                     meninggalkan ruang.
                 </p>

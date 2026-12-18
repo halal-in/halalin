@@ -19,23 +19,23 @@ export function SentCard({ interest }: SentCardProps) {
     const { displayName, guardianName } = interest.counterpart;
 
     return (
-        <article className="rounded-2xl border border-[#E1E7DF] bg-white p-6 sm:p-8">
+        <article className="rounded-2xl border border-border bg-card p-6 sm:p-8">
             <p
                 className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
             >
                 {status.label}
             </p>
-            <h3 className="mt-4 font-serif text-3xl font-bold text-[#1E322B]">
+            <h3 className="mt-4 font-serif text-3xl font-bold text-foreground">
                 {displayName}
             </h3>
-            {summary && <p className="mt-3 text-sm text-gray-500">{summary}</p>}
+            {summary && <p className="mt-3 text-sm text-muted-foreground">{summary}</p>}
             {guardianName && (
-                <p className="mt-3 text-sm text-[#125B44]">
+                <p className="mt-3 text-sm text-primary">
                     Didampingi wali: {guardianName}
                 </p>
             )}
             {interest.message && (
-                <blockquote className="mt-5 rounded-xl bg-[#F4F6F2] px-5 py-4 text-sm leading-relaxed text-[#1E322B]">
+                <blockquote className="mt-5 rounded-xl bg-muted px-5 py-4 text-sm leading-relaxed text-foreground">
                     “{interest.message}”
                 </blockquote>
             )}
@@ -50,7 +50,7 @@ export function SentCard({ interest }: SentCardProps) {
                 {interest.currentStage >= 2 && (
                     <Link
                         href={taarufStatus().url}
-                        className="flex items-center justify-center gap-2 rounded-xl border border-[#125B44] bg-white px-4 py-3 text-sm font-semibold text-[#125B44] transition-colors hover:bg-[#EAF1EC]"
+                        className="flex items-center justify-center gap-2 rounded-xl border border-primary bg-card px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-secondary"
                     >
                         Lanjutkan ta’aruf
                         <ArrowRight className="h-4 w-4" />

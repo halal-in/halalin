@@ -10,7 +10,7 @@ import { index } from "@/routes/pengajuan";
 import type { PengajuanIndexProps } from "@/types/pengajuan";
 
 const triggerClass =
-    "h-full rounded-xl text-gray-500 data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#125B44]";
+    "h-full rounded-xl text-muted-foreground data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:text-primary";
 
 export default function PengajuanIndex() {
     const { tab, incoming, sent, hasActiveProcess, hasGuardian } =
@@ -28,7 +28,7 @@ export default function PengajuanIndex() {
         <>
             <Head title="Pengajuan ta’aruf" />
 
-            <div className="mx-auto w-full max-w-6xl text-[#1E322B]">
+            <div className="mx-auto w-full max-w-6xl text-foreground">
                 <PageHeader
                     eyebrow={
                         tab === "masuk"
@@ -51,7 +51,7 @@ export default function PengajuanIndex() {
                         onValueChange={handleTabChange}
                         className="gap-5 lg:col-span-8"
                     >
-                        <TabsList className="h-12 w-full rounded-2xl bg-[#EDF0EA] p-1 sm:w-96">
+                        <TabsList className="h-12 w-full rounded-2xl bg-muted p-1 sm:w-96">
                             <TabsTrigger value="masuk" className={triggerClass}>
                                 Masuk · {incoming.length}
                             </TabsTrigger>

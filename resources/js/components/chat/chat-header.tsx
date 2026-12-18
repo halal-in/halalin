@@ -11,13 +11,13 @@ export function ChatHeader({
 }: ChatHeaderProps) {
     return (
         <header className="mb-5 shrink-0">
-            <p className="text-xs font-bold tracking-wider text-[#125B44] uppercase">
+            <p className="text-xs font-bold tracking-wider text-primary uppercase">
                 OBROLAN TERARAH
             </p>
-            <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-[#1E322B]">
+            <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-foreground">
                 {partnerName}
             </h1>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
                 {stage} · {remainingTime}
             </p>
         </header>

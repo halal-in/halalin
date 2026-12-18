@@ -56,7 +56,7 @@ export function CvField({
                     className={cn(
                         "border-transparent text-xs",
                         field.required
-                            ? "bg-[#EAF1EC] text-[#125B44]"
+                            ? "bg-secondary text-primary"
                             : "bg-muted text-muted-foreground",
                     )}
                 >
