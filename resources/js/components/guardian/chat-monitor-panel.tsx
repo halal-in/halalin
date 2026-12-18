@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { ExternalLink, Lock, SendHorizontal, ShieldCheck, Unlock } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { encryptMessage } from '@/lib/e2ee';
@@ -77,8 +78,13 @@ export function ChatMonitorPanel({
             onSuccess: () => {
                 setBody('');
                 setBodyError(null);
+                toast.success('Arahan wali berhasil dikirim.');
             },
-            onError: (errors) => setBodyError(errors.body ?? null),
+            onError: (errors) => {
+                const msg = errors.body ?? Object.values(errors)[0] ?? 'Gagal mengirim arahan wali.';
+                setBodyError(errors.body ?? null);
+                toast.error(msg);
+            },
             onFinish: () => setProcessing(false),
         });
     };

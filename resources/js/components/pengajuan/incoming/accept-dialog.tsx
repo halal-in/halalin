@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,6 +36,11 @@ export function AcceptDialog({
             {},
             {
                 preserveScroll: true,
+                onSuccess: () => toast.success('Pengajuan ta\'aruf berhasil diterima.'),
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal menerima pengajuan ta\'aruf.');
+                },
                 onFinish: () => {
                     setProcessing(false);
                     setOpen(false);

@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from "@inertiajs/react";
+import { toast } from "sonner";
 import AccountContextBoundary, { useAccountContext } from "@/components/account-context-boundary";
 import InputError from "@/components/input-error";
 import { PageHeader } from "@/components/pengajuan/shared/page-header";
@@ -51,7 +52,16 @@ function ConfirmationForm({ candidate, confirmation, deadlineDays }: Props) {
             ) : (
                 <form className="grid gap-3" onSubmit={(event) => {
                     event.preventDefault();
-                    form.post(store.url(), context.visitOptions);
+                    form.post(store.url(), {
+                        ...context.visitOptions,
+                        onSuccess: () => {
+                            toast.success("Pengajuan ta'aruf berhasil dikirim.");
+                        },
+                        onError: (errors) => {
+                            const firstError = Object.values(errors)[0];
+                            toast.error(firstError ?? "Gagal mengirim pengajuan ta'aruf.");
+                        },
+                    });
                 }}>
                     <label htmlFor="message" className="font-semibold">Pesan perkenalan (opsional)</label>
                     <textarea id="message" rows={5} maxLength={1000}
