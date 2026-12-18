@@ -48,7 +48,7 @@ export default function ZawjanAuthLayout({
     return (
         <div className="zawjan-auth min-h-dvh bg-background text-foreground">
             <div className="mx-auto grid min-h-dvh max-w-6xl lg:grid-cols-2">
-                <div className="hidden flex-col justify-between bg-feature p-10 text-white lg:flex">
+                <div className="top-0 hidden min-h-dvh flex-col justify-between gap-10 self-start bg-feature p-10 text-white lg:flex lg:[@media(min-height:30rem)]:sticky">
                     <Link
                         href={home()}
                         className="inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-white/40 focus-visible:outline-none"
@@ -71,7 +71,7 @@ export default function ZawjanAuthLayout({
 
                 <main
                     id="main"
-                    className="flex flex-col px-4 py-8 sm:px-8 lg:justify-center lg:px-14"
+                    className="flex min-w-0 flex-col px-4 py-8 sm:px-8 lg:justify-center lg:px-14 lg:py-12"
                 >
                     <Link
                         href={home()}

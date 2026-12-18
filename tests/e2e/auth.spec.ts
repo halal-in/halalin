@@ -77,6 +77,28 @@ test.describe('UI Testing - Fitur Auth Zawjan', () => {
         expect(emailValid).toBe(false);
     });
 
+    test('Pendaftaran menampilkan kesalahan di kolom pertama yang tidak valid', async ({
+        page,
+    }) => {
+        await page.goto('/register');
+        const submit = page.locator('[data-test="register-user-button"]');
+        await submit.click();
+
+        const name = page.locator('#name');
+        await expect(name).toBeFocused();
+        await expect(name).toHaveAccessibleDescription('Nama lengkap wajib diisi.');
+        await name.fill('Siti Rahma');
+        await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+
+        const email = page.locator('#email');
+        await email.fill('siti@');
+        await submit.click();
+        await expect(email).toBeFocused();
+        await expect(email).toHaveAccessibleDescription(
+            'Masukkan alamat email yang valid.',
+        );
+    });
+
     test('UI-AUTH-005: User dapat mendaftar melalui form register', async ({
         page,
     }) => {
