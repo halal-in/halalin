@@ -7,7 +7,9 @@ use App\Support\RegistrationPolicies;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Notifications\Dispatcher;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -110,6 +112,27 @@ test('new users can register', function () {
     }
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+});
+
+test('registration renders one usable verification email', function () {
+    // Exercise the real Markdown renderer with the isolated array mailer.
+    Notification::swap(new ChannelManager(app()));
+    $payload = registrationPayload();
+
+    $this->post(route('register.store'), $payload)->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::query()->sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user->hasVerifiedEmail())->toBeFalse();
+
+    $message = Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+    expect($message->getTo()[0]->getAddress())->toBe($payload['email']);
+    $path = route('verification.verify', ['id' => $user->id, 'hash' => sha1($user->email)]);
+    expect(preg_match('~'.preg_quote($path, '~').'\?[^\s<>]+~', $message->getTextBody(), $matches))->toBe(1);
+    expect($message->getHtmlBody())->toContain(e($matches[0]));
+
+    $this->get($matches[0])->assertRedirect();
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 });
 
 test('ordinary registration ignores an absent or blank invitation credential', function (array $fields) {
