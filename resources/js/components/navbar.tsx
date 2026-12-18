@@ -3,9 +3,9 @@ import { useEchoNotification } from '@laravel/echo-react';
 import {
     Bell,
     CheckCheck,
-    ChevronDown,
     LogOut,
     Menu,
+    ShieldAlert,
     User,
     X,
 } from 'lucide-react';
@@ -63,10 +63,19 @@ export default function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    const menuRef = useRef<HTMLDivElement | null>(null);
     const notifRef = useRef<HTMLDivElement | null>(null);
 
     const role = user?.role?.name;
     const member = role === 'candidate' || role === 'guardian';
+    const roleLabel =
+        role === 'candidate'
+            ? 'Kandidat'
+            : role === 'guardian'
+              ? 'Wali Pendamping'
+              : role
+                ? 'Moderator'
+                : 'Tamu';
     const navItems = workspaceLinks(role);
     const unreadCount = notifications?.unreadCount ?? 0;
     const items = notifications?.items ?? [];
@@ -107,6 +116,25 @@ export default function Navbar() {
 
         return () => document.removeEventListener('mousedown', onClickOutside);
     }, [notifOpen]);
+
+    useEffect(() => {
+        if (!menuOpen) {
+            return;
+        }
+
+        const onClickOutside = (event: MouseEvent) => {
+            if (
+                menuRef.current &&
+                !menuRef.current.contains(event.target as Node)
+            ) {
+                setMenuOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', onClickOutside);
+
+        return () => document.removeEventListener('mousedown', onClickOutside);
+    }, [menuOpen]);
 
     const handleNotificationClick = (item: UserNotificationItem) => {
         setNotifOpen(false);
@@ -243,58 +271,56 @@ export default function Navbar() {
                         )}
                     </div>
 
-                    <div className="relative">
+                    <div ref={menuRef} className="relative">
                         <button
                             type="button"
+                            aria-label={user?.name ?? 'Menu akun'}
                             aria-expanded={menuOpen}
                             onClick={() => {
                                 setMenuOpen((prev) => !prev);
                                 setNotifOpen(false);
                             }}
-                            className="flex max-w-24 cursor-pointer items-center gap-1.5 truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-accent min-[380px]:max-w-32.5 sm:max-w-50 sm:text-sm"
+                            className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-primary transition-colors hover:bg-accent"
                         >
-                            <span className="truncate">
-                                {user?.name ?? 'Guest'}
-                            </span>
-                            <ChevronDown className="h-4 w-4 shrink-0 text-current" />
+                            <User className="h-5 w-5" strokeWidth={2} />
                         </button>
 
                         {menuOpen && (
-                            <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-border bg-popover py-1.5 shadow-lg">
+                            <div className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-xl border border-border bg-popover py-1.5 shadow-lg">
+                                {/* Identitas singkat & label peran (rata tengah) */}
+                                <div className="flex flex-col items-center px-4 py-3.5 text-center">
+                                    <span className="flex size-14 items-center justify-center rounded-full border border-border bg-secondary text-primary">
+                                        <User className="h-7 w-7" strokeWidth={1.8} />
+                                    </span>
+                                    <p className="mt-2 max-w-full truncate text-sm font-semibold text-foreground">
+                                        {user?.name ?? 'Guest'}
+                                    </p>
+                                    <span className="mt-1 inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                                        {roleLabel}
+                                    </span>
+                                </div>
+
+                                <div className="my-1 border-t border-border" />
+
                                 <Link
                                     href={edit.url()}
                                     onClick={() => setMenuOpen(false)}
-                                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
+                                    className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
                                 >
-                                    <User className="h-4 w-4 text-muted-foreground" />
-                                    Profil
+                                    <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                    Pengaturan Akun
                                 </Link>
                                 {member && (
-                                    <>
-                                        <div className="my-1 border-t border-border" />
-                                        <Link
-                                            href="/verifikasi"
-                                            onClick={() => setMenuOpen(false)}
-                                            className="block px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
-                                        >
-                                            Verifikasi KYC
-                                        </Link>
-                                        <Link
-                                            href="/privasi"
-                                            onClick={() => setMenuOpen(false)}
-                                            className="block px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
-                                        >
-                                            Privasi &amp; Foto
-                                        </Link>
-                                        <Link
-                                            href="/keamanan"
-                                            onClick={() => setMenuOpen(false)}
-                                            className="block px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
-                                        >
-                                            Keamanan &amp; Laporan
-                                        </Link>
-                                    </>
+                                    <Link
+                                        href="/keamanan"
+                                        onClick={() => setMenuOpen(false)}
+                                        className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
+                                    >
+                                        <ShieldAlert className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                        Keamanan &amp; Laporan
+                                    </Link>
                                 )}
+
                                 <div className="my-1 border-t border-border" />
                                 <button
                                     type="button"
@@ -308,9 +334,9 @@ export default function Navbar() {
                                             },
                                         )
                                     }
-                                    className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm font-medium text-danger-foreground hover:bg-danger"
+                                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-danger-foreground hover:bg-danger"
                                 >
-                                    <LogOut className="h-4 w-4" />
+                                    <LogOut className="h-4 w-4 shrink-0" />
                                     Keluar
                                 </button>
                             </div>
