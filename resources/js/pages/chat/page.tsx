@@ -2,6 +2,7 @@ import { Link, router, usePage } from "@inertiajs/react";
 import { useEcho } from "@laravel/echo-react";
 import { Lock, ShieldAlert, Unlock } from "lucide-react";
 import { useEffect, useState } from "react";
+import { OnboardingFallback } from "@/components/onboarding-fallback";
 import { ChatHeader } from "@/components/chat/chat-header";
 import { ChatSection } from "@/components/chat/chat-section";
 import { WaliSidebar } from "@/components/chat/wali-section";
@@ -23,6 +24,17 @@ export default function ChatPage() {
 
     const roomId = room?.id ?? 0;
     const userId = auth.user.id;
+
+    if (!room) {
+        return (
+            <div className="mx-auto max-w-2xl px-4 py-12">
+                <OnboardingFallback
+                    title="Ruang obrolan belum tersedia"
+                    description="Lengkapi profil, verifikasi identitas, dan mulai proses ta'aruf terlebih dahulu untuk membuka ruang obrolan."
+                />
+            </div>
+        );
+    }
 
     // Inisialisasi kunci perangkat & kunci ruang E2EE saat komponen dimuat
     useEffect(() => {

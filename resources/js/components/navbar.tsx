@@ -2,7 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
     ChevronDown,
-    Home,
+    User,
     LogOut,
     Menu,
     X,
@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { workspaceLinks } from '@/features/workspace-links';
 import { dashboard, logout, onboarding } from '@/routes';
+import { edit } from '@/routes/profile';
 
 export default function Navbar() {
     const { url } = usePage();
@@ -20,7 +21,7 @@ export default function Navbar() {
 
     const role = user?.role?.name;
     const member = role === 'candidate' || role === 'guardian';
-    const navItems = user?.emailConfirmed ? workspaceLinks(role) : [];
+    const navItems = workspaceLinks(role);
 
     const isActive = (href: string) => {
         const path = url.split(/[?#]/, 1)[0];
@@ -105,15 +106,15 @@ export default function Navbar() {
                         {menuOpen && (
                             <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-border bg-popover py-1.5 shadow-lg">
                                 <Link
-                                    href={member && !user?.emailConfirmed ? onboarding.url() : dashboard.url()}
+                                    href={edit.url()}
                                     onClick={() => setMenuOpen(false)}
                                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
                                 >
-                                    <Home className="h-4 w-4 text-muted-foreground" />
-                                    {member && !user?.emailConfirmed ? 'Langkah memulai' : 'Dasbor'}
+                                    <User className="h-4 w-4 text-muted-foreground" />
+                                    Profil
                                 </Link>
                                 <div className="my-1 border-t border-border" />
-                                {member && user?.emailConfirmed && (
+                                {member && (
                                     <>
                                         <Link
                                             href="/verifikasi"

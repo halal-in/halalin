@@ -1,4 +1,5 @@
 import { Head } from "@inertiajs/react";
+import { OnboardingFallback } from "@/components/onboarding-fallback";
 import { PageHeader } from "@/components/pengajuan/shared/page-header";
 import CandidateFourPartyCard from "@/components/taaruf/candidate-four-party-card";
 import DynamicActionPanel from "@/components/taaruf/dynamic-action-panel";
@@ -42,16 +43,11 @@ export default function TaarufStatus({ interest }: TaarufStatusProps) {
             <>
                 <Head title="Status & Progres Taaruf" />
 
-                <div className="mx-auto max-w-2xl px-4 py-16 text-center min-h-screen">
-                    <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
-                        <h1 className="text-xl font-bold text-foreground">
-                            Belum Ada Proses Taaruf
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            Saat ini kamu belum memiliki sesi taaruf yang sedang
-                            berjalan.
-                        </p>
-                    </div>
+                <div className="mx-auto max-w-2xl px-4 py-16 min-h-screen">
+                    <OnboardingFallback
+                        title="Lengkapi Data Verifikasi Anda"
+                        description="Lengkapi profil, verifikasi identitas, dan siapkan CV Anda untuk memulai proses ta'aruf."
+                    />
                 </div>
             </>
         );
