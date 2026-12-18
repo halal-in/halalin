@@ -39,6 +39,7 @@ class CreateNewUser implements CreatesNewUsers
         $today = User::ageCalendarDate();
         $rules = [
             ...$this->profileRules(),
+            'gender' => ['sometimes', 'required', 'string', Rule::in(['male', 'female'])],
             'password' => $this->passwordRules(),
             'role' => ['required', 'string', Rule::in(array_keys(User::MINIMUM_AGES_BY_ROLE))],
             'date_of_birth' => $this->dateOfBirthRules($today),
@@ -86,6 +87,7 @@ class CreateNewUser implements CreatesNewUsers
                 $user = User::query()->create([
                     'name' => $data['name'],
                     'email' => $data['email'],
+                    'gender' => $data['gender'] ?? null,
                     'password' => $data['password'],
                     'role_id' => $role->getKey(),
                     'date_of_birth' => $data['date_of_birth'],

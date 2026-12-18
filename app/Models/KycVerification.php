@@ -39,10 +39,18 @@ class KycVerification extends Model
 
     public function approvedTestGender(): ?string
     {
-        return config('team_testing.synthetic_identity') && $this->status === 'approved'
-            && $this->reviewed_by !== null && $this->reviewed_at !== null
-            && in_array($this->test_gender, ['male', 'female'], true)
-            ? $this->test_gender : null;
+        if (! config('team_testing.synthetic_identity') || $this->status !== 'approved'
+            || $this->reviewed_by === null || $this->reviewed_at === null) {
+            return null;
+        }
+
+        if (in_array($this->test_gender, ['male', 'female'], true)) {
+            return $this->test_gender;
+        }
+
+        $userGender = $this->user?->is_verified ? $this->user->gender : null;
+
+        return in_array($userGender, ['male', 'female'], true) ? $userGender : null;
     }
 
     public function user(): BelongsTo

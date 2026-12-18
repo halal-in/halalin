@@ -14,7 +14,6 @@
         header { background: light-dark(#103f35, #194e41); color: white; }
         header div, main { max-width: 48rem; margin: auto; padding: 1.25rem clamp(1rem, 5vw, 3rem); }
         header div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-        header strong { font: bold 1.6rem Georgia, serif; }
         header span { font-size: .875rem; }
         main { background: light-dark(white, #18332c); padding-bottom: 4rem; overflow-wrap: anywhere; }
         h1, h2 { color: light-dark(#103f32, #e4f9ed); font-family: Georgia, serif; line-height: 1.25; }
@@ -37,7 +36,7 @@
     </style>
 </head>
 <body>
-    <header><div><strong>Zawjan</strong><span>Uji coba tim</span></div></header>
+    <header><div><img src="/brand/logo-dark.svg" alt="Zawjan" width="103" height="28"><span>Uji coba tim</span></div></header>
     <main>
         {!! $content !!}
         <p>Tutup tab ini untuk kembali ke formulir pendaftaran.</p>

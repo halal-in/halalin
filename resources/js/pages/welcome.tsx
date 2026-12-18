@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from "@inertiajs/react";
+import { BrandLogo } from '@/components/brand-logo';
 import { ArrowRight, Plus } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
@@ -152,36 +153,6 @@ function FaqAccordion() {
     );
 }
 
-function ZawjanWordmark({ className }: { className?: string }) {
-    return (
-        <span
-            className={cn(
-                "inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight text-heading",
-                className,
-            )}
-        >
-            <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-                <rect
-                    width="32"
-                    height="32"
-                    rx="8"
-                    fill="currentColor"
-                    className="text-brand"
-                />
-                <path
-                    d="M10 10h12L10 22h12"
-                    stroke="#fff"
-                    strokeWidth="2.6"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-            </svg>
-            Zawjan
-        </span>
-    );
-}
-
 const sectionLinks = [
     { href: "#proses", label: "Proses" },
     { href: "#privasi", label: "Privasi" },
@@ -219,7 +190,7 @@ export default function Welcome({ canRegister, documents = [] }: Props) {
                             href={home()}
                             className="inline-flex min-h-11 items-center rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                         >
-                            <ZawjanWordmark />
+                            <BrandLogo className="h-7 sm:h-8" />
                         </Link>
 
                         <SectionNav className="hidden items-center md:flex lg:gap-1" />
@@ -413,7 +384,7 @@ export default function Welcome({ canRegister, documents = [] }: Props) {
                                 href={home()}
                                 className="inline-flex rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                             >
-                                <ZawjanWordmark />
+                                <BrandLogo tagline className="h-[72px]" />
                             </Link>
                             <p className="mt-3 max-w-xs leading-6">
                                 Ta’aruf dengan niat yang terjaga. Zawjan tidak

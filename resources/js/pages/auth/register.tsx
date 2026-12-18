@@ -1,4 +1,5 @@
 import { Form, Head } from "@inertiajs/react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { entry } from "@/actions/App/Http/Controllers/PendampingInvitationRedemptionController";
 import InputError from "@/components/input-error";
@@ -55,16 +56,17 @@ const POLICY_COPY: Record<string, { title: string; acknowledgement: string }> =
         },
     };
 
-function validationMessage(input: HTMLInputElement): string {
-    if (input.type === "checkbox") return "Centang pernyataan ini untuk melanjutkan.";
+function validationMessage(input: HTMLInputElement | HTMLSelectElement): string {
+    if (input instanceof HTMLInputElement && input.type === "checkbox") return "Centang pernyataan ini untuk melanjutkan.";
     if (input.validity.typeMismatch) return "Masukkan alamat email yang valid.";
     if (input.validity.badInput) return "Masukkan tanggal lahir yang valid.";
-    if (input.validity.patternMismatch) return "Masukkan 32 karakter kode undangan.";
+    if (input instanceof HTMLInputElement && input.validity.patternMismatch) return "Masukkan 32 karakter kode undangan.";
 
     const required: Record<string, string> = {
         role: "Pilih peran Anda.",
         invitation_code: "Kode undangan wajib diisi.",
         name: "Nama lengkap wajib diisi.",
+        gender: "Jenis kelamin wajib diisi.",
         email: "Email wajib diisi.",
         date_of_birth: "Tanggal lahir wajib diisi.",
         password: "Kata sandi wajib diisi.",
@@ -73,7 +75,7 @@ function validationMessage(input: HTMLInputElement): string {
     return required[input.name] ?? "Lengkapi kolom ini.";
 }
 
-function errorKey(input: HTMLInputElement) {
+function errorKey(input: HTMLInputElement | HTMLSelectElement) {
     return input.name.replace(/\[([^\]]+)\]/g, ".$1");
 }
 
@@ -148,10 +150,13 @@ export default function Register({
                 </p>
             )}
 
-            {policyEntries.some(([, policy]) => policy.status === "placeholder") && (
+            {policyEntries.some(
+                ([, policy]) => policy.status === "placeholder",
+            ) && (
                 <p className="mt-4 rounded-xl border border-warning-foreground/30 bg-warning px-4 py-3 text-sm text-warning-foreground">
-                    <strong>Uji coba tim.</strong> Dokumen pendaftaran masih bersifat
-                    sementara. Gunakan data uji dan alamat email yang Anda kuasai.
+                    <strong>Uji coba tim.</strong> Dokumen pendaftaran masih
+                    bersifat sementara. Gunakan data uji dan alamat email yang
+                    Anda kuasai.
                 </p>
             )}
 
@@ -197,9 +202,11 @@ export default function Register({
                 }
                 onError={() => {
                     requestAnimationFrame(() => {
-                        fields.current?.querySelector<HTMLElement>(
-                            '[aria-invalid="true"]',
-                        )?.focus();
+                        fields.current
+                            ?.querySelector<HTMLElement>(
+                                '[aria-invalid="true"]',
+                            )
+                            ?.focus();
                     });
                 }}
                 disableWhileProcessing
@@ -220,18 +227,36 @@ export default function Register({
                             className="grid gap-6"
                             onInvalidCapture={(event) => {
                                 const input = event.target;
-                                if (!(input instanceof HTMLInputElement)) return;
-                                event.preventDefault();
-                                if (input !== event.currentTarget.querySelector("input:invalid")) {
+                                if (
+                                    !(input instanceof HTMLInputElement) &&
+                                    !(input instanceof HTMLSelectElement)
+                                ) {
                                     return;
                                 }
-                                setError(errorKey(input), validationMessage(input));
+                                event.preventDefault();
+                                if (
+                                    input !==
+                                    event.currentTarget.querySelector(
+                                        "input:invalid, select:invalid",
+                                    )
+                                ) {
+                                    return;
+                                }
+                                setError(
+                                    errorKey(input),
+                                    validationMessage(input),
+                                );
                                 input.focus();
                                 input.scrollIntoView({ block: "center" });
                             }}
                             onChangeCapture={(event) => {
                                 const input = event.target;
-                                if (!(input instanceof HTMLInputElement)) return;
+                                if (
+                                    !(input instanceof HTMLInputElement) &&
+                                    !(input instanceof HTMLSelectElement)
+                                ) {
+                                    return;
+                                }
                                 const key = errorKey(input);
                                 if (errors[key]) clearErrors(key);
                             }}
@@ -364,6 +389,66 @@ export default function Register({
                                 <InputError
                                     id="register-name-error"
                                     message={errors.name}
+                                    role="alert"
+                                />
+                            </div>
+
+                            <div className="grid min-w-0 gap-2">
+                                <Label
+                                    htmlFor="gender"
+                                    className="text-sm font-medium text-foreground"
+                                >
+                                    Jenis kelamin
+                                </Label>
+                                <div className="relative">
+                                    <select
+                                        id="gender"
+                                        name="gender"
+                                        required
+                                        defaultValue=""
+                                        aria-invalid={Boolean(errors.gender)}
+                                        aria-describedby={
+                                            errors.gender
+                                                ? "register-gender-error"
+                                                : undefined
+                                        }
+                                        className="min-h-11 w-full appearance-none rounded-xl border border-input bg-card pl-3.5 pr-10 text-base text-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none md:text-sm"
+                                    >
+                                        <option
+                                            value=""
+                                            disabled
+                                            className="bg-card text-foreground/70"
+                                        >
+                                            Pilih jenis kelamin
+                                        </option>
+                                        <option
+                                            value="male"
+                                            className="bg-card text-foreground"
+                                        >
+                                            Ikhwan (Laki-laki)
+                                        </option>
+                                        <option
+                                            value="female"
+                                            className="bg-card text-foreground"
+                                        >
+                                            Akhwat (Perempuan)
+                                        </option>
+                                    </select>
+                                    <ChevronDown
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                                    />
+                                </div>
+                                <p
+                                    id="gender-hint"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    Tidak bisa diubah setelah
+                                    didaftarkan.
+                                </p>
+                                <InputError
+                                    id="register-gender-error"
+                                    message={errors.gender}
                                     role="alert"
                                 />
                             </div>
@@ -508,13 +593,18 @@ export default function Register({
                                 />
                             </div>
 
-                            <fieldset
+                            <div
                                 key={policyVersions}
+                                role="group"
+                                aria-labelledby="registration-policies-heading"
                                 className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-4"
                             >
-                                <legend className="px-1 text-sm font-semibold text-heading">
+                                <p
+                                    id="registration-policies-heading"
+                                    className="text-sm font-semibold text-heading"
+                                >
                                     Persetujuan pendaftaran
-                                </legend>
+                                </p>
                                 <InputError
                                     message={errors.policies}
                                     role="alert"
@@ -597,7 +687,7 @@ export default function Register({
                                         </div>
                                     );
                                 })}
-                            </fieldset>
+                            </div>
 
                             <Button
                                 type="submit"

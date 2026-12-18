@@ -369,3 +369,17 @@ test('failed initial delivery leaves the account signed in and able to resend', 
         ->assertRedirect(route('verification.notice'))->assertSessionHas('status', 'verification-link-sent');
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
 });
+
+test('registration saves valid gender selection and rejects invalid values', function () {
+    $this->post(route('register.store'), registrationPayload(['gender' => 'invalid']))
+        ->assertSessionHasErrors('gender');
+    $this->assertDatabaseEmpty('users');
+
+    $this->post(route('register.store'), registrationPayload(['gender' => 'female']))
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertDatabaseHas('users', [
+        'email' => 'test@example.test',
+        'gender' => 'female',
+    ]);
+});

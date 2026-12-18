@@ -1,44 +1,8 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { BrandLogo } from '@/components/brand-logo';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
-
-function ZawjanWordmark({
-    className,
-    inverse = false,
-}: {
-    className?: string;
-    inverse?: boolean;
-}) {
-    return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight',
-                inverse ? 'text-white' : 'text-heading',
-                className,
-            )}
-        >
-            <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-                <rect
-                    width="32"
-                    height="32"
-                    rx="8"
-                    fill="currentColor"
-                    className={inverse ? 'text-white/15' : 'text-[#137547]'}
-                />
-                <path
-                    d="M10 10h12L10 22h12"
-                    stroke="#fff"
-                    strokeWidth="2.6"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-            </svg>
-            Zawjan
-        </span>
-    );
-}
 
 export default function ZawjanAuthLayout({
     children,
@@ -53,7 +17,7 @@ export default function ZawjanAuthLayout({
                         href={home()}
                         className="inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-white/40 focus-visible:outline-none"
                     >
-                        <ZawjanWordmark inverse />
+                        <BrandLogo theme="dark" tagline className="h-20" />
                     </Link>
                     <div>
                         <p className="font-serif text-4xl leading-tight text-white">
@@ -77,7 +41,7 @@ export default function ZawjanAuthLayout({
                         href={home()}
                         className="mb-8 inline-flex w-fit items-center rounded-[12px] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none lg:hidden"
                     >
-                        <ZawjanWordmark />
+                        <BrandLogo className="h-9" />
                     </Link>
                     <div className="mx-auto w-full max-w-md">{children}</div>
                 </main>

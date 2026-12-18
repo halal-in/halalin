@@ -40,6 +40,7 @@ type OwnerProfile = {
     date_of_birth: string | null;
     phone_number: string | null;
     location: string | null;
+    gender: "male" | "female" | null;
     required_fields: (ProfileFieldName | "gender")[];
     can_edit_date_of_birth: boolean;
 };
@@ -594,6 +595,39 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                                     maxLength={40}
                                 />
                             </>
+                        )}
+
+                        {profile && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="profile-gender">
+                                    Jenis kelamin
+                                    {profile.required_fields.includes(
+                                        "gender",
+                                    ) && (
+                                        <>
+                                            <span aria-hidden="true">*</span>
+                                            <span className="sr-only">
+                                                {" "}
+                                                diperlukan untuk profil
+                                            </span>
+                                        </>
+                                    )}
+                                </Label>
+                                <Input
+                                    id="profile-gender"
+                                    type="text"
+                                    readOnly
+                                    disabled
+                                    value={
+                                        profile.gender === "male"
+                                            ? "Ikhwan (Laki-laki)"
+                                            : profile.gender === "female"
+                                              ? "Akhwat (Perempuan)"
+                                              : "Belum diisi"
+                                    }
+                                    className="w-full bg-muted/50"
+                                />
+                            </div>
                         )}
 
                         {profile?.required_fields.includes("gender") && (
