@@ -20,7 +20,7 @@ import type { AdminLoginProps } from '@/types';
 const highlights = [
     {
         icon: BadgeCheck,
-        title: 'Verifikasi KYC manual',
+        title: 'Verifikasi Identitas manual',
         description:
             'Setiap akun diperiksa oleh manusia sebelum dapat mencari calon.',
     },

@@ -8,6 +8,7 @@ use App\Models\KycVerification;
 use App\Models\User;
 use App\Services\Brandykeun\KycEvaluatorService;
 use App\Services\Brandykeun\KycWatermarkService;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,10 +32,6 @@ class KycVerificationController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-
-        if ($this->usesTestIdentity($user)) {
-            return to_route('profile.edit');
-        }
 
         $kyc = KycVerification::query()
             ->where('user_id', $user->id)
@@ -264,13 +261,16 @@ class KycVerificationController extends Controller
             default => abort(404),
         };
 
-        if (! $path || ! Storage::disk('local')->exists($path)) {
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+
+        if (! $path || ! $disk->exists($path)) {
             abort(404);
         }
 
-        $mimeType = Storage::disk('local')->mimeType($path) ?: 'application/octet-stream';
+        $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
 
-        $response = Storage::disk('local')->response($path, basename($path), [
+        $response = $disk->response($path, basename($path), [
             'Content-Type' => $mimeType,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

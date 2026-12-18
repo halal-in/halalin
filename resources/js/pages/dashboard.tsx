@@ -329,7 +329,7 @@ export default function Dashboard({
                         ) : (
                             <>
                                 <AlertTriangle className="size-4" />
-                                {simulation?.status ?? "Belum Verifikasi KYC"}
+                                {simulation?.status ?? "Belum Verifikasi Identitas"}
                             </>
                         )}
                     </Link>
@@ -479,7 +479,7 @@ export default function Dashboard({
                             Keamanan &amp; Privasi Akun
                         </h2>
                         <span className="text-xs font-medium text-muted-foreground">
-                            Verifikasi KYC · Kontrol Foto · Perlindungan E2EE
+                            Verifikasi Identitas · Kontrol Foto · Perlindungan E2EE
                         </span>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

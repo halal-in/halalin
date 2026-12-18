@@ -1,6 +1,6 @@
-import { Head, useForm, usePage } from "@inertiajs/react";
+import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, FileText, Pencil, Save, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { ChangeEvent, ComponentProps, FormEvent } from "react";
 import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
@@ -52,6 +52,8 @@ type Props = {
     profile: OwnerProfile | null;
     progress: AccountProgress | null;
     testIdentity: string | null;
+    cvAnswers?: Record<string, string>;
+    kycStatus?: string | null;
 };
 
 const fieldLabels: Record<ProfileFieldName, string> = {
@@ -113,7 +115,7 @@ function ProfileField({
                 {label}
                 {requiredForProfile && (
                     <>
-                        <span aria-hidden="true">*</span>
+                        <span aria-hidden="true" className="text-red-500">*</span>
                         <span className="sr-only">
                             {" "}
                             diperlukan untuk profil
@@ -415,7 +417,7 @@ export default function Profile(props: Props) {
     );
 }
 
-function ProfileForm({ profile, progress, testIdentity }: Props) {
+function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus }: Props) {
     const page = usePage<{ auth: Auth }>();
     const { auth } = page.props;
     const accountContext = useAccountContext();
@@ -426,6 +428,7 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
         readOriginFromUrl(page.url),
     );
     const [justSaved, setJustSaved] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
 
     const role = profile?.role;
     const roleLabel =
@@ -532,24 +535,48 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                     }
                 />
 
-                {roleLabel && (
-                    <div className="space-y-1 text-sm text-muted-foreground">
-                        <p>Peran akun: {roleLabel}</p>
-                        <p>
-                            Kolom bertanda * diperlukan untuk profil. Anda dapat
-                            mengisinya bertahap.
-                        </p>
-                    </div>
-                )}
-
                 {/* The server validates changed fields, including legacy values and age. */}
                 <form
-                    onSubmit={submit}
+                    onSubmit={(e) => {
+                        submit(e);
+                        setIsEditing(false);
+                    }}
                     noValidate
                     aria-busy={form.processing}
-                    className="space-y-6"
+                    className="space-y-6 rounded-xl border border-border bg-card p-6"
                 >
-                    <fieldset disabled={form.processing} className="grid gap-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                            <h2 className="font-serif text-lg font-semibold text-foreground">
+                                Pengaturan Akun
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                Kelola profil Anda. Kolom bertanda * diperlukan dan dapat diisi bertahap.
+                            </p>
+                        </div>
+                        {!isEditing ? (
+                            <Button
+                                type="button"
+                                onClick={() => setIsEditing(true)}
+                                className="bg-[#125B44] text-white hover:bg-[#0e4735]"
+                            >
+                                <Pencil className="mr-1.5 h-4 w-4" />
+                                Edit Detail
+                            </Button>
+                        ) : (
+                            <Button
+                                type="submit"
+                                disabled={!canSave || form.processing}
+                                data-test="update-profile-button"
+                                className="bg-[#125B44] text-white hover:bg-[#0e4735]"
+                            >
+                                <Save className="mr-1.5 h-4 w-4" />
+                                Simpan Perubahan
+                            </Button>
+                        )}
+                    </div>
+
+                    <fieldset disabled={!isEditing || form.processing} className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <legend className="sr-only">Informasi profil</legend>
 
                         {profile && (
@@ -567,7 +594,6 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                             type="email"
                             autoComplete="email"
                             maxLength={255}
-                            hint="Jika alamat berubah, Anda perlu mengonfirmasi alamat yang baru."
                         />
 
                         {roleLabel && (
@@ -583,11 +609,6 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                                             ? form.data.date_of_birth
                                             : persisted.date_of_birth
                                     }
-                                    hint={
-                                        canEditBirthDate
-                                            ? undefined
-                                            : "Perubahan tanggal lahir memerlukan verifikasi ulang identitas."
-                                    }
                                 />
                                 <ProfileField
                                     {...field("phone_number")}
@@ -595,7 +616,6 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                                     type="tel"
                                     autoComplete="tel"
                                     maxLength={40}
-                                    hint="Sertakan kode negara jika diperlukan, misalnya +628123456789."
                                 />
                                 <ProfileField
                                     {...field("location")}
@@ -614,7 +634,7 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                                         "gender",
                                     ) && (
                                         <>
-                                            <span aria-hidden="true">*</span>
+                                            <span aria-hidden="true" className="text-red-500">*</span>
                                             <span className="sr-only">
                                                 {" "}
                                                 diperlukan untuk profil
@@ -637,13 +657,6 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                                     className="w-full bg-muted/50"
                                 />
                             </div>
-                        )}
-
-                        {profile?.required_fields.includes("gender") && (
-                            <p className="text-sm text-muted-foreground">
-                                Jenis kelamin diperlukan untuk profil dan
-                                dicatat melalui verifikasi identitas.
-                            </p>
                         )}
                     </fieldset>
 
@@ -750,6 +763,110 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                     )}
                 </section>
             )}
+            {profile && (
+                <section className="space-y-4 rounded-xl border border-border bg-card p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="font-serif text-lg font-semibold text-foreground">
+                                Verifikasi Identitas
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                Status saat ini:{" "}
+                                <span className="font-medium text-foreground">
+                                    {kycStatus === "approved"
+                                        ? "Terverifikasi"
+                                        : kycStatus === "pending"
+                                          ? "Menunggu tinjauan"
+                                          : kycStatus === "rejected" || kycStatus === "reupload"
+                                            ? "Perlu unggah ulang"
+                                            : "Belum diajukan"}
+                                </span>
+                            </p>
+                        </div>
+                        <Link
+                            href="/verifikasi"
+                            className="inline-flex items-center gap-2 rounded-lg bg-[#125B44] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0e4735]"
+                        >
+                            <ShieldCheck className="h-4 w-4" />
+                            Buka Verifikasi Identitas
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </div>
+                </section>
+            )}
+
+            {profile?.role === "candidate" && (
+                <section className="space-y-4 rounded-xl border border-border bg-card p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 className="font-serif text-lg font-semibold text-foreground">
+                                Informasi CV Ta&apos;aruf
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                Ringkasan data CV yang tampil pada profil Ta&apos;aruf Anda.
+                            </p>
+                        </div>
+                        <Link
+                            href={editCv().url}
+                            className="inline-flex items-center gap-2 rounded-lg bg-[#125B44] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0e4735]"
+                        >
+                            <FileText className="h-4 w-4" />
+                            Edit Informasi CV
+                        </Link>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                        {[
+                            {
+                                label: "Data dasar",
+                                primary: cvAnswers?.marital_status || "Belum diisi",
+                                secondary: [cvAnswers?.education, cvAnswers?.occupation].filter(Boolean).join(" · ") || "Lengkapi di halaman CV",
+                            },
+                            {
+                                label: "Tentang saya",
+                                primary: cvAnswers?.bio ? "Perkenalan singkat terisi" : "Belum diisi",
+                                secondary: cvAnswers?.activities ? `Kegiatan: ${cvAnswers.activities}` : "Kegiatan: Belum diisi",
+                            },
+                            {
+                                label: "Tujuan & kesiapan",
+                                primary: cvAnswers?.marriage_readiness || "Belum diisi",
+                                secondary: cvAnswers?.target_timeline ? `Perkiraan waktu: ${cvAnswers.target_timeline}` : "Perkiraan waktu: Belum diisi",
+                            },
+                            {
+                                label: "Kriteria calon",
+                                primary: cvAnswers?.partner_criteria ? "Kriteria harapan terisi" : "Belum diisi",
+                                secondary: cvAnswers?.partner_criteria || "Lengkapi di halaman CV",
+                            },
+                            {
+                                label: "Rencana domisili",
+                                primary: cvAnswers?.domicile_plan || "Belum diisi",
+                                secondary: "Setelah menikah",
+                            },
+                            {
+                                label: "Nilai & komunikasi",
+                                primary: cvAnswers?.values_communication ? "Terisi" : "Belum diisi",
+                                secondary: cvAnswers?.values_communication || "Lengkapi di halaman CV",
+                            },
+                        ].map((item) => (
+                            <div
+                                key={item.label}
+                                className="rounded-lg border border-border/60 bg-muted/30 p-3.5"
+                            >
+                                <p className="text-xs font-medium text-white/60">
+                                    {item.label}
+                                </p>
+                                <p className="mt-1 text-sm font-medium text-foreground">
+                                    {item.primary}
+                                </p>
+                                <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                                    {item.secondary}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
+
             {profile && <DeleteUser />}
         </>
     );

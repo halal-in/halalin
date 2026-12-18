@@ -39,7 +39,7 @@ export function AdminSidebar() {
             permission: 'dashboard',
         },
         {
-            label: 'Verifikasi KYC',
+            label: 'Verifikasi Identitas',
             icon: ShieldCheck,
             href: kyc().url,
             permission: 'kyc_view',
