@@ -84,7 +84,7 @@ export function AdminHeader() {
     }, [notifOpen]);
 
     return (
-        <header className="sticky top-0 z-20 flex h-[76px] items-center gap-6 border-b border-slate-200/80 bg-white/95 px-8 backdrop-blur">
+        <header className="sticky top-0 z-20 flex h-19 items-center gap-6 border-b border-slate-200/80 bg-white/95 px-8 backdrop-blur">
             <div className="min-w-0 flex-1">
                 {isDashboard ? (
                     <h1 className="font-display text-2xl font-semibold text-brand-deep">

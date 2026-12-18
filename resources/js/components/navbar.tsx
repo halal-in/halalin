@@ -280,7 +280,7 @@ export default function Navbar() {
                                 setMenuOpen((prev) => !prev);
                                 setNotifOpen(false);
                             }}
-                            className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-[#125B44]/10 font-serif text-sm font-bold text-[#125B44] transition-colors hover:bg-accent"
+                            className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-[#125B44]/10 font-serif text-sm font-bold text-[#125B44] transition-colors hover:bg-accent dark:bg-[#214436] dark:text-[#D8F3E5]"
                         >
                             {(user?.name ?? 'U').slice(0, 2).toUpperCase()}
                         </button>
@@ -289,7 +289,7 @@ export default function Navbar() {
                             <div className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-xl border border-border bg-popover py-1.5 shadow-lg">
                                 {/* Identitas singkat & label peran (rata tengah) */}
                                 <div className="flex flex-col items-center px-4 py-3.5 text-center">
-                                    <span className="flex size-14 items-center justify-center rounded-full border border-border bg-[#125B44]/10 font-serif text-xl font-bold text-[#125B44]">
+                                    <span className="flex size-14 items-center justify-center rounded-full border border-border bg-[#125B44]/10 font-serif text-xl font-bold text-[#125B44] dark:bg-[#214436] dark:text-[#D8F3E5]">
                                         {(user?.name ?? 'U').slice(0, 2).toUpperCase()}
                                     </span>
                                     <p className="mt-2 max-w-full truncate text-sm font-semibold text-foreground">

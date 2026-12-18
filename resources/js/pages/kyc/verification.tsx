@@ -493,8 +493,8 @@ export default function KycVerificationPage({
 
             <div className="mx-auto max-w-5xl space-y-6 text-foreground">
                 <ZawjanPageHeader
-                    backHref={user?.homeUrl ?? '/'}
-                    backLabel="Dasbor"
+                    backHref="/settings/profile"
+                    backLabel="Kembali"
                     title="Verifikasi identitas dan usia"
                     description={`Lengkapi pemeriksaan identitas (usia minimal ${minimumAge} tahun). Foto Anda otomatis diberi watermark diagonal KHUSUS VERIFIKASI ZAWJAN di perangkat sebelum diunggah privat.`}
                 />

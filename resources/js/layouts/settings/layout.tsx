@@ -47,7 +47,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <aside className="w-full lg:w-64 lg:shrink-0">
                     <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6">
                         <div className="flex flex-col items-center gap-2 text-center">
-                            <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-[#125B44]/10 font-serif text-2xl font-bold text-[#125B44]">
+                            <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-[#125B44]/10 font-serif text-2xl font-bold text-[#125B44] dark:bg-[#214436] dark:text-[#D8F3E5]">
                                 {(user?.name ?? 'U').slice(0, 2).toUpperCase()}
                             </div>
                             <h2 className="text-base font-semibold text-foreground">
