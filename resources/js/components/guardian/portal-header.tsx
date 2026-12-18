@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, Eye, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/pengajuan/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 import type { GuardianInterestItem } from '@/types/guardian';
+import { ZawjanPageHeader } from '../brandykeun/zawjan-primitives';
 
 export type PortalViewMode = 'overview' | 'approvals' | 'transcript';
 
@@ -27,14 +28,11 @@ export function PortalHeader({
         return (
             <div>
                 {onBack && (
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-                    >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        Kembali ke pengawasan
-                    </button>
+                    <ZawjanPageHeader
+                        backHref="/guardian/portal"
+                        backLabel="Kembali"
+                        className='mb-3'
+                    />
                 )}
                 <PageHeader
                     eyebrow="Persetujuan bersama"
@@ -63,14 +61,11 @@ export function PortalHeader({
         return (
             <div>
                 {onBack && (
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-                    >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        Kembali ke pengawasan
-                    </button>
+                    <ZawjanPageHeader
+                        backHref="/guardian/portal"
+                        backLabel="Kembali"
+                        className='mb-3'
+                    />
                 )}
                 <div className='flex w-full justify-between'>
                     <PageHeader

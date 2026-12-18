@@ -140,7 +140,7 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
                                                     Email
                                                 </label>
                                                 <div className="relative">
-                                                    <Mail className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-slate-400" />
+                                                    <Mail className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-slate-400" />
                                                     <input
                                                         id="email"
                                                         name="email"
@@ -171,7 +171,7 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
                                                     Kata Sandi
                                                 </label>
                                                 <div className="relative">
-                                                    <Lock className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-slate-400" />
+                                                    <Lock className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-slate-400" />
                                                     <input
                                                         id="password"
                                                         name="password"
@@ -212,9 +212,9 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
                                                         className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                                                     >
                                                         {showPassword ? (
-                                                            <EyeOff className="size-[18px]" />
+                                                            <EyeOff className="size-4.5" />
                                                         ) : (
-                                                            <Eye className="size-[18px]" />
+                                                            <Eye className="size-4.5" />
                                                         )}
                                                     </button>
                                                 </div>

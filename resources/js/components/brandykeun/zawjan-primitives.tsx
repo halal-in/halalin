@@ -20,7 +20,7 @@ export function ZawjanPageHeader({
 }: {
     backHref?: string;
     backLabel?: string;
-    title: string;
+    title?: string;
     description?: string;
     action?: ReactNode;
     className?: string;
