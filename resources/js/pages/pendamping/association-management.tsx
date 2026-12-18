@@ -97,23 +97,23 @@ export default function AssociationManagement({
         setView(result);
     }, [mode, openingAccount]);
 
-    useEffect(() => {
-        function cancel() {
-            pending.current?.abort();
-            pending.current = null;
-        }
+    function cancelRead() {
+        pending.current?.abort();
+        pending.current = null;
+    }
 
+    useEffect(() => {
         function syncVisibility() {
             if (document.visibilityState === "visible") {
                 void load();
             } else {
-                cancel();
+                cancelRead();
                 if (!accessChanged.current) setView({ status: "loading" });
             }
         }
 
         function hide() {
-            cancel();
+            cancelRead();
             flushSync(() => setView({ status: "loading" }));
         }
 
@@ -127,7 +127,7 @@ export default function AssociationManagement({
         window.addEventListener("pagehide", hide);
         window.addEventListener("pageshow", show);
         return () => {
-            cancel();
+            cancelRead();
             document.removeEventListener("visibilitychange", syncVisibility);
             window.removeEventListener("focus", syncVisibility);
             window.removeEventListener("pagehide", hide);
@@ -152,7 +152,9 @@ export default function AssociationManagement({
             setFailure(true);
         } finally {
             setBusy(false);
-            void load();
+            // A focus refresh started before termination may still list the old assignment.
+            cancelRead();
+            if (document.visibilityState === "visible") void load();
         }
     }
 
