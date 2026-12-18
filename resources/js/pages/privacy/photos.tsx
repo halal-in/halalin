@@ -26,6 +26,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useAuth } from '@/hooks/use-auth';
 
 interface PrivatePhoto {
     id: number;
@@ -148,6 +149,7 @@ export default function PrivacyPhotosPage({
     isPendamping,
     isVerifiedPendamping,
 }: PhotoPrivacyPageProps) {
+    const { user } = useAuth();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const [busyActionId, setBusyActionId] = useState<string | null>(null);
     const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -295,7 +297,7 @@ export default function PrivacyPhotosPage({
 
             <div className="mx-auto max-w-5xl space-y-6 text-foreground">
                 <ZawjanPageHeader
-                    backHref="/dashboard"
+                    backHref={user?.homeUrl ?? '/'}
                     backLabel="Dasbor"
                     title="Privasi & Foto"
                     description="Foto Anda tersembunyi sampai Anda memberi izin kepada pasangan ta’aruf aktif dan pendamping Anda mengonfirmasinya."

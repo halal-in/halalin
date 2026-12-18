@@ -3,10 +3,11 @@ import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { useAuth } from '@/hooks/use-auth';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import AccountLayout from '@/layouts/account-layout';
 import { cn, toUrl } from '@/lib/utils';
-import { dashboard } from '@/routes';
+import { home } from '@/routes';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -32,9 +33,10 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { user } = useAuth();
 
     return (
-        <AccountLayout logoHref={dashboard()}>
+        <AccountLayout logoHref={user?.homeUrl ?? home()}>
             <Heading
                 title="Pengaturan akun"
                 description="Kelola profil, keamanan, dan tampilan akun Anda."

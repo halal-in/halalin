@@ -40,16 +40,30 @@ test('incomplete candidates land on onboarding after login', function () {
     $response->assertRedirect(route('onboarding', absolute: false));
 });
 
-test('non-candidates keep the default post-login destination', function () {
-    $user = User::factory()->guardian()->create();
-
-    $response = $this->post(route('login.store'), [
-        'email' => $user->email,
-        'password' => 'password',
+test('completed guardians land on guardian portal and incomplete guardians land on onboarding after login', function () {
+    $complete = User::factory()->guardian()->create([
+        'date_of_birth' => now()->subYears(35)->toDateString(),
+        'phone_number' => '081234567890',
+        'location' => 'Bandung',
     ]);
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->post(route('login.store'), [
+        'email' => $complete->email,
+        'password' => 'password',
+    ])->assertRedirect(route('guardian.portal', absolute: false));
+
+    $this->post(route('logout'));
+
+    $incomplete = User::factory()->guardian()->create([
+        'date_of_birth' => null,
+        'phone_number' => null,
+        'location' => null,
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => $incomplete->email,
+        'password' => 'password',
+    ])->assertRedirect(route('onboarding', absolute: false));
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -127,9 +141,9 @@ test('login consumes intended pages only for the appropriate account', function 
     ['candidate', 'profile.edit', 'profile.edit'],
     ['candidate', 'guardian.portal', 'onboarding'],
     ['candidate', 'directory.index', 'onboarding'],
-    ['guardian', 'directory.index', 'dashboard'],
-    ['guardian', 'external', 'dashboard'],
-    ['guardian', 'taaruf.index', 'dashboard'],
+    ['guardian', 'directory.index', 'onboarding'],
+    ['guardian', 'external', 'onboarding'],
+    ['guardian', 'taaruf.index', 'onboarding'],
     ['guardian', 'brandykeun.kyc.show', 'brandykeun.kyc.show'],
     ['candidate', 'brandykeun.privacy.index', 'brandykeun.privacy.index'],
     ['candidate', 'brandykeun.safety.index', 'brandykeun.safety.index'],

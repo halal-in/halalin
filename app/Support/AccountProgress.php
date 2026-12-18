@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Domain\Directory\DirectoryEligibility;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
 use App\Models\User;
 
@@ -52,5 +53,44 @@ class AccountProgress
                 ? ($owner->pendampingAssociation()->first()?->eligibilityStatus() ?? 'none')
                 : 'unavailable',
         ];
+    }
+
+    public static function isOnboardingComplete(User $owner): bool
+    {
+        $role = $owner->accountRole();
+
+        if ($role === 'candidate') {
+            return app(DirectoryEligibility::class)->canView($owner);
+        }
+
+        if ($role === 'guardian') {
+            if (! $owner->hasVerifiedEmail()) {
+                return false;
+            }
+
+            return collect($owner->requiredOnboardingProfileFields())
+                ->every(fn (string $field): bool => filled($owner->getAttribute($field)));
+        }
+
+        return true;
+    }
+
+    public static function homeRoute(User $owner): string
+    {
+        $role = $owner->accountRole();
+
+        if ($role === 'candidate') {
+            return self::isOnboardingComplete($owner) ? 'directory.index' : 'onboarding';
+        }
+
+        if ($role === 'guardian') {
+            return self::isOnboardingComplete($owner) ? 'guardian.portal' : 'onboarding';
+        }
+
+        if ($owner->isModerator()) {
+            return 'admin.dashboard';
+        }
+
+        return 'home';
     }
 }

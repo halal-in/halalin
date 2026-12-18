@@ -4,7 +4,6 @@ import {
     Bell,
     CheckCheck,
     ChevronDown,
-    Home,
     LogOut,
     Menu,
     User,
@@ -15,7 +14,7 @@ import { toast } from 'sonner';
 import { BrandLogo } from '@/components/brand-logo';
 import { workspaceLinks } from '@/features/workspace-links';
 import { useAuth } from '@/hooks/use-auth';
-import { dashboard, logout, onboarding } from '@/routes';
+import { logout } from '@/routes';
 import {
     read as markNotificationRead,
     readAll as markAllNotificationsRead,
@@ -68,7 +67,7 @@ export default function Navbar() {
 
     const role = user?.role?.name;
     const member = role === 'candidate' || role === 'guardian';
-    const navItems = user?.emailConfirmed ? workspaceLinks(role) : [];
+    const navItems = workspaceLinks(role);
     const unreadCount = notifications?.unreadCount ?? 0;
     const items = notifications?.items ?? [];
 
@@ -263,20 +262,6 @@ export default function Navbar() {
                         {menuOpen && (
                             <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-border bg-popover py-1.5 shadow-lg">
                                 <Link
-                                    href={
-                                        member && !user?.emailConfirmed
-                                            ? onboarding.url()
-                                            : dashboard.url()
-                                    }
-                                    onClick={() => setMenuOpen(false)}
-                                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
-                                >
-                                    <Home className="h-4 w-4 text-muted-foreground" />
-                                    {member && !user?.emailConfirmed
-                                        ? 'Langkah memulai'
-                                        : 'Dasbor'}
-                                </Link>
-                                <Link
                                     href={edit.url()}
                                     onClick={() => setMenuOpen(false)}
                                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
@@ -284,7 +269,7 @@ export default function Navbar() {
                                     <User className="h-4 w-4 text-muted-foreground" />
                                     Profil
                                 </Link>
-                                {member && user?.emailConfirmed && (
+                                {member && (
                                     <>
                                         <div className="my-1 border-t border-border" />
                                         <Link

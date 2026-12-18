@@ -3,7 +3,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { ArrowRight, Plus } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
-import { dashboard, home, login, register } from "@/routes";
+import { home, login, register } from "@/routes";
 
 type Props = {
     canRegister: boolean;
@@ -178,6 +178,7 @@ function SectionNav({ className }: { className: string }) {
 export default function Welcome({ canRegister, documents = [] }: Props) {
     const { auth } = usePage().props;
     const isAuthenticated = Boolean(auth.user);
+    const appHref = auth.user?.homeUrl ?? home().url;
 
     return (
         <>
@@ -198,10 +199,10 @@ export default function Welcome({ canRegister, documents = [] }: Props) {
                         <div className="ml-auto flex items-center gap-2 sm:gap-3">
                             {isAuthenticated ? (
                                 <Link
-                                    href={dashboard()}
+                                    href={appHref}
                                     className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-2.5 text-sm font-semibold sm:px-4 text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                 >
-                                    Dasbor
+                                    Buka Aplikasi
                                 </Link>
                             ) : (
                                 <>
@@ -241,10 +242,10 @@ export default function Welcome({ canRegister, documents = [] }: Props) {
                                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                                     {isAuthenticated ? (
                                         <Link
-                                            href={dashboard()}
+                                            href={appHref}
                                             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                         >
-                                            Buka Dasbor
+                                            Lanjutkan
                                         </Link>
                                     ) : (
                                         canRegister && (
@@ -367,10 +368,10 @@ export default function Welcome({ canRegister, documents = [] }: Props) {
                                       : "Sudah punya akun Zawjan?"}
                             </h2>
                             <Link
-                                href={isAuthenticated ? dashboard() : canRegister ? register() : login()}
+                                href={isAuthenticated ? appHref : canRegister ? register() : login()}
                                 className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                             >
-                                {isAuthenticated ? "Buka dasbor" : canRegister ? "Buat akun" : "Masuk"}
+                                {isAuthenticated ? "Lanjutkan" : canRegister ? "Buat akun" : "Masuk"}
                                 <ArrowRight className="size-5" aria-hidden="true" />
                             </Link>
                         </div>

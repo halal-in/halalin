@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\NotificationController;
+use App\Support\AccountProgress;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -46,6 +47,7 @@ class HandleInertiaRequests extends Middleware
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
                     'emailConfirmed' => $request->user()->hasVerifiedEmail(),
+                    'homeUrl' => route(AccountProgress::homeRoute($request->user()), [], false),
                     'is_verified' => $request->user()->is_verified,
                     'is_blocked' => $request->user()->is_blocked,
 

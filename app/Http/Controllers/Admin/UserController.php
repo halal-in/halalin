@@ -11,6 +11,7 @@ use App\Models\Interest;
 use App\Models\PendampingAssociation;
 use App\Models\User;
 use App\Notifications\AccountModerationNotification;
+use App\Support\AccountProgress;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -164,7 +165,7 @@ class UserController extends Controller
             action: 'user.restored',
             title: 'Akun Dipulihkan',
             body: "Sanksi pada akun Anda telah dicabut. Catatan moderator: {$data['reason']}",
-            url: '/dashboard',
+            url: route(AccountProgress::homeRoute($user), [], false),
         ));
 
         return $this->toastBack("Akses akun {$user->name} telah dipulihkan.");
