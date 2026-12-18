@@ -468,3 +468,26 @@ test('directory uses the existing commitment predicate and protects direct profi
     'declined' => ['declined', null],
     'cancelled' => ['cancelled', null],
 ]);
+
+test('multi-select education filters keep candidates whose Lainnya card shows their own text', function () {
+    $custom = User::factory()->candidate()->create();
+    $customPublication = directoryFixturePublication($custom, ['education' => 'Lainnya', 'educationOther' => 'Pondok pesantren']);
+    $graduate = User::factory()->candidate()->create();
+    $graduatePublication = directoryFixturePublication($graduate);
+    $hidden = User::factory()->candidate()->create();
+    $hiddenPublication = directoryFixturePublication($hidden, ['education' => 'Lainnya', 'educationOther' => 'Kursus privat']);
+    $hiddenPublication->setVisibilityPreferences(['education' => 'owner_only'], directoryFixtureMaximums());
+    $hiddenPublication->save();
+    $this->eligibility->visibleTo[$this->viewer->id] = [$custom->id, $graduate->id, $hidden->id];
+    $this->actingAs($this->viewer);
+
+    $this->get(route('directory.index', ['education' => ['Lainnya']]))->assertInertia(fn (Assert $page) => $page
+        ->has('directory.candidates', 1)
+        ->where('directory.candidates.0.id', $customPublication->id)
+        ->where('directory.candidates.0.education', 'Pondok pesantren')->etc())
+        ->assertDontSee('Kursus privat');
+    $this->get(route('directory.index', ['education' => ['Sarjana', 'Lainnya']]))->assertInertia(fn (Assert $page) => $page
+        ->has('directory.candidates', 2)
+        ->where('directory.candidates', fn ($candidates) => collect($candidates)->pluck('id')->sort()->values()->all()
+            === [$customPublication->id, $graduatePublication->id])->etc());
+});
