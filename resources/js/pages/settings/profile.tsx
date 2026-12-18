@@ -1,4 +1,6 @@
 import { Head, useForm, usePage } from "@inertiajs/react";
+import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import { useState } from "react";
 import type { ChangeEvent, ComponentProps, FormEvent } from "react";
 import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
 import AccountContextBoundary, {
@@ -11,7 +13,15 @@ import TextLink from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+    progressSteps,
+    suggestedNextStep,
+} from "@/features/onboarding/progress";
+import type { AccountProgress } from "@/features/onboarding/progress";
+import { dashboard, onboarding } from "@/routes";
+import { edit as editCv } from "@/routes/cv";
 import { notice } from "@/routes/verification";
+import type { Auth } from "@/types";
 
 type ProfileValues = {
     name: string;
@@ -36,7 +46,16 @@ type OwnerProfile = {
 
 type Props = {
     profile: OwnerProfile | null;
+    progress: AccountProgress | null;
     testIdentity: string | null;
+};
+
+const fieldLabels: Record<ProfileFieldName, string> = {
+    name: "Nama tampilan",
+    email: "Alamat email",
+    date_of_birth: "Tanggal lahir",
+    phone_number: "Nomor telepon",
+    location: "Domisili",
 };
 
 function profileValues(
@@ -50,6 +69,15 @@ function profileValues(
         phone_number: profile?.phone_number ?? "",
         location: profile?.location ?? "",
     };
+}
+
+function readOriginFromUrl(url: string): "onboarding" | null {
+    const queryIndex = url.indexOf("?");
+    if (queryIndex === -1) return null;
+    return new URLSearchParams(url.slice(queryIndex + 1)).get("from") ===
+        "onboarding"
+        ? "onboarding"
+        : null;
 }
 
 type ProfileFieldProps = ComponentProps<typeof Input> & {
@@ -108,6 +136,268 @@ function ProfileField({
     );
 }
 
+function deriveContinuity(
+    progress: AccountProgress,
+    profile: OwnerProfile,
+    persisted: ProfileValues,
+    testIdentity: string | null,
+    isVerified: boolean,
+) {
+    const steps = progressSteps(progress, isVerified, testIdentity);
+    const next = suggestedNextStep(progress, steps, testIdentity);
+    const trackable = steps.filter(
+        (step) => step.id !== "publication" && step.tone !== "unavailable",
+    );
+    const completedCount = trackable.filter((step) => step.complete).length;
+    const progressPercent =
+        trackable.length > 0
+            ? Math.round((completedCount / trackable.length) * 100)
+            : 0;
+
+    const missingFieldNames = profile.required_fields
+        .filter((name): name is ProfileFieldName => name !== "gender")
+        .filter((name) => !persisted[name].trim());
+    const editableMissingLabels = missingFieldNames
+        .filter(
+            (name) =>
+                name !== "date_of_birth" || profile.can_edit_date_of_birth,
+        )
+        .map((name) => fieldLabels[name]);
+    const lockedBirthDateMissing =
+        missingFieldNames.includes("date_of_birth") &&
+        !profile.can_edit_date_of_birth;
+    const missingGuidance =
+        editableMissingLabels.length > 0
+            ? `Masih perlu dilengkapi: ${editableMissingLabels.join(", ")}.`
+            : lockedBirthDateMissing
+              ? "Tanggal lahir dikunci oleh status verifikasi identitas."
+              : "Lengkapi kolom wajib bertanda * lalu simpan kembali.";
+
+    const profileDone = progress.profileComplete === true;
+    const canReturnToCv =
+        progress.role === "candidate" &&
+        progress.privateCv !== "unavailable" &&
+        Boolean(persisted.name.trim() && persisted.location.trim());
+
+    return {
+        next,
+        trackableCount: trackable.length,
+        completedCount,
+        progressPercent,
+        editableMissingLabels,
+        missingGuidance,
+        profileDone,
+        canReturnToCv,
+    };
+}
+
+function OnboardingProgressStrip({
+    progress,
+    profile,
+    persisted,
+    testIdentity,
+    isVerified,
+    fromOnboarding,
+}: {
+    progress: AccountProgress;
+    profile: OwnerProfile;
+    persisted: ProfileValues;
+    testIdentity: string | null;
+    isVerified: boolean;
+    fromOnboarding: boolean;
+}) {
+    const {
+        next,
+        trackableCount,
+        completedCount,
+        progressPercent,
+        editableMissingLabels,
+        missingGuidance,
+        profileDone,
+    } = deriveContinuity(progress, profile, persisted, testIdentity, isVerified);
+
+    return (
+        <section
+            aria-label="Progres persiapan akun"
+            className="rounded-xl border border-border bg-card p-4 text-sm shadow-xs"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-heading">
+                        Persiapan akun
+                    </span>
+                    {trackableCount > 0 && (
+                        <span className="text-xs text-muted-foreground">
+                            {completedCount} dari {trackableCount} tahap selesai
+                        </span>
+                    )}
+                </div>
+                <a
+                    href={onboarding.url()}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                    <ArrowLeft aria-hidden="true" className="size-3.5" />
+                    {fromOnboarding
+                        ? "Kembali ke langkah memulai"
+                        : "Lihat semua langkah"}
+                </a>
+            </div>
+
+            {trackableCount > 0 && (
+                <div
+                    className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"
+                    aria-hidden="true"
+                >
+                    <div
+                        className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+                        style={{ width: `${progressPercent}%` }}
+                    />
+                </div>
+            )}
+
+            <p className="mt-2.5 text-xs leading-5 text-muted-foreground">
+                {!profileDone
+                    ? editableMissingLabels.length > 0
+                        ? `${missingGuidance} Simpan perubahan di bawah untuk melanjutkan.`
+                        : missingGuidance
+                    : next && next.id !== "profile"
+                      ? `Data profil sudah lengkap. Langkah berikutnya: ${next.title}.`
+                      : "Data profil sudah lengkap."}
+            </p>
+        </section>
+    );
+}
+
+function PostSaveNextStepCard({
+    progress,
+    profile,
+    persisted,
+    testIdentity,
+    isVerified,
+}: {
+    progress: AccountProgress;
+    profile: OwnerProfile;
+    persisted: ProfileValues;
+    testIdentity: string | null;
+    isVerified: boolean;
+}) {
+    const {
+        next,
+        trackableCount,
+        completedCount,
+        missingGuidance,
+        profileDone,
+        canReturnToCv,
+    } = deriveContinuity(progress, profile, persisted, testIdentity, isVerified);
+
+    if (profileDone) {
+        const primaryAction =
+            next?.action && next.id !== "profile"
+                ? {
+                      href: next.action.href,
+                      label:
+                          next.id === "draft"
+                              ? "Buka CV Saya"
+                              : next.action.label,
+                  }
+                : { href: dashboard.url(), label: "Buka dasbor" };
+
+        return (
+            <section
+                role="status"
+                aria-label="Langkah berikutnya"
+                className="rounded-xl border border-primary/25 bg-secondary/55 p-4 text-sm"
+            >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 font-semibold text-primary">
+                        <CheckCircle2
+                            aria-hidden="true"
+                            className="size-4 shrink-0"
+                        />
+                        Data profil sudah lengkap
+                    </p>
+                    {trackableCount > 0 && (
+                        <span className="text-xs font-medium text-muted-foreground">
+                            {completedCount} dari {trackableCount} tahap selesai
+                        </span>
+                    )}
+                </div>
+
+                <p className="mt-2 leading-6 text-foreground">
+                    {next && next.id !== "profile"
+                        ? `Perubahan tersimpan. Langkah berikutnya: ${next.title}. ${next.detail}`
+                        : "Perubahan tersimpan dan persiapan utama akun Anda sudah lengkap."}
+                </p>
+
+                <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+                    <Button asChild size="sm">
+                        <a href={primaryAction.href}>
+                            {primaryAction.label}
+                            <ArrowRight aria-hidden="true" />
+                        </a>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                        <a href={onboarding.url()}>Lihat semua langkah</a>
+                    </Button>
+                    {canReturnToCv && next?.id !== "draft" && (
+                        <a
+                            href={editCv.url()}
+                            className="inline-flex min-h-9 items-center px-2 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                        >
+                            Buka CV Saya
+                        </a>
+                    )}
+                    {next?.action && next.id !== "profile" && (
+                        <a
+                            href={dashboard.url()}
+                            className="inline-flex min-h-9 items-center px-2 text-xs font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                        >
+                            Dasbor
+                        </a>
+                    )}
+                </div>
+            </section>
+        );
+    }
+
+    return (
+        <section
+            role="status"
+            aria-label="Status kelengkapan profil"
+            className="rounded-xl border border-warning-foreground/25 bg-warning/75 p-4 text-sm text-warning-foreground"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">
+                    Perubahan disimpan, data profil belum lengkap
+                </p>
+                {trackableCount > 0 && (
+                    <span className="text-xs font-medium opacity-85">
+                        {completedCount} dari {trackableCount} tahap selesai
+                    </span>
+                )}
+            </div>
+            <p className="mt-1.5 leading-6">{missingGuidance}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+                <a
+                    href={onboarding.url()}
+                    className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold underline underline-offset-4"
+                >
+                    <ArrowLeft aria-hidden="true" className="size-3.5" />
+                    Kembali ke langkah memulai
+                </a>
+                {canReturnToCv && (
+                    <a
+                        href={editCv.url()}
+                        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold underline underline-offset-4"
+                    >
+                        Buka CV Saya
+                    </a>
+                )}
+            </div>
+        </section>
+    );
+}
+
 export default function Profile(props: Props) {
     return (
         <>
@@ -120,12 +410,18 @@ export default function Profile(props: Props) {
     );
 }
 
-function ProfileForm({ profile, testIdentity }: Props) {
-    const { auth } = usePage().props;
+function ProfileForm({ profile, progress, testIdentity }: Props) {
+    const page = usePage<{ auth: Auth }>();
+    const { auth } = page.props;
     const accountContext = useAccountContext();
     const persisted = profileValues(profile, auth.user.email);
     const form = useForm(persisted);
     const identity = useForm({ test_gender: "" });
+    const [origin] = useState<"onboarding" | null>(() =>
+        readOriginFromUrl(page.url),
+    );
+    const [justSaved, setJustSaved] = useState(false);
+
     const role = profile?.role;
     const roleLabel =
         role === "candidate"
@@ -159,8 +455,10 @@ function ProfileForm({ profile, testIdentity }: Props) {
         return {
             name,
             value: form.data[name],
-            onChange: (event: ChangeEvent<HTMLInputElement>) =>
-                form.setData(name, event.target.value),
+            onChange: (event: ChangeEvent<HTMLInputElement>) => {
+                setJustSaved(false);
+                form.setData(name, event.target.value);
+            },
             requiredForProfile: profile?.required_fields.includes(name),
             error: form.errors[name],
         };
@@ -188,14 +486,32 @@ function ProfileForm({ profile, testIdentity }: Props) {
                     const saved = profileValues(updated, updated.email);
                     form.setData(saved);
                     form.setDefaults(saved);
+                    setJustSaved(true);
                 }
             },
         });
     }
 
+    const showTopProgress = Boolean(
+        progress &&
+            profile &&
+            (origin === "onboarding" || progress.profileComplete === false),
+    );
+
     return (
         <>
             <div className="space-y-6">
+                {showTopProgress && progress && profile && (
+                    <OnboardingProgressStrip
+                        progress={progress}
+                        profile={profile}
+                        persisted={persisted}
+                        testIdentity={testIdentity}
+                        isVerified={Boolean(auth.user?.is_verified)}
+                        fromOnboarding={origin === "onboarding"}
+                    />
+                )}
+
                 <Heading
                     variant="small"
                     title={profile ? "Profil" : "Koreksi alamat email"}
@@ -305,32 +621,79 @@ function ProfileForm({ profile, testIdentity }: Props) {
                         )}
                     </div>
                 </form>
+
+                {justSaved && progress && profile && (
+                    <PostSaveNextStepCard
+                        progress={progress}
+                        profile={profile}
+                        persisted={persisted}
+                        testIdentity={testIdentity}
+                        isVerified={Boolean(auth.user?.is_verified)}
+                    />
+                )}
             </div>
 
             {testIdentity && (
                 <section className="grid gap-3">
-                    <Heading title="Verifikasi identitas uji" description="Simulasi untuk tim. Jangan kirim dokumen atau data identitas asli." />
+                    <Heading
+                        title="Verifikasi identitas uji"
+                        description="Simulasi untuk tim. Jangan kirim dokumen atau data identitas asli."
+                    />
                     {testIdentity === "approved" ? (
                         <p>Identitas uji disetujui moderator.</p>
                     ) : testIdentity === "pending" ? (
                         <p>Menunggu peninjauan moderator.</p>
                     ) : (
-                        <form className="grid gap-2" onSubmit={(event) => {
-                            event.preventDefault();
-                            identity.submit(ProfileController.submitTestIdentity(), accountContext.visitOptions);
-                        }}>
-                            {testIdentity !== "new" && <p>Pengajuan sebelumnya belum disetujui. Silakan ajukan kembali.</p>}
-                            <Label htmlFor="test_gender">Jenis kelamin untuk simulasi</Label>
-                            <select id="test_gender" className="rounded-md border p-2" required
+                        <form
+                            className="grid gap-2"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                identity.submit(
+                                    ProfileController.submitTestIdentity(),
+                                    accountContext.visitOptions,
+                                );
+                            }}
+                        >
+                            {testIdentity !== "new" && (
+                                <p>
+                                    Pengajuan sebelumnya belum disetujui.
+                                    Silakan ajukan kembali.
+                                </p>
+                            )}
+                            <Label htmlFor="test_gender">
+                                Jenis kelamin untuk simulasi
+                            </Label>
+                            <select
+                                id="test_gender"
+                                className="rounded-md border p-2"
+                                required
                                 value={identity.data.test_gender}
-                                onChange={(event) => identity.setData("test_gender", event.target.value)}>
+                                onChange={(event) =>
+                                    identity.setData(
+                                        "test_gender",
+                                        event.target.value,
+                                    )
+                                }
+                            >
                                 <option value="">Pilih jenis kelamin</option>
                                 <option value="male">Laki-laki</option>
                                 <option value="female">Perempuan</option>
                             </select>
                             <InputError message={identity.errors.test_gender} />
-                            {canSave && <p>Simpan perubahan profil terlebih dahulu.</p>}
-                            <Button disabled={canSave || form.processing || identity.processing}>Ajukan verifikasi uji</Button>
+                            {canSave && (
+                                <p>
+                                    Simpan perubahan profil terlebih dahulu.
+                                </p>
+                            )}
+                            <Button
+                                disabled={
+                                    canSave ||
+                                    form.processing ||
+                                    identity.processing
+                                }
+                            >
+                                Ajukan verifikasi uji
+                            </Button>
                         </form>
                     )}
                 </section>

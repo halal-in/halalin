@@ -8,6 +8,7 @@ use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Http\Responses\PrivateInertiaPage;
 use App\Models\PendampingAssociation;
 use App\Models\User;
+use App\Support\AccountProgress;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,7 @@ class ProfileController extends Controller
 
         return PrivateInertiaPage::render($request, 'settings/profile', [
             'profile' => $profile,
+            'progress' => AccountProgress::for($user),
             'testIdentity' => $user->testIdentityStatus(),
             'mustVerifyEmail' => true,
             'status' => $request->session()->get('status'),
