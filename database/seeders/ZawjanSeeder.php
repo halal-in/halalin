@@ -11,14 +11,14 @@ class ZawjanSeeder extends Seeder
 {
     // Keep the login aliases used by the authentication suite.
     private const ACCOUNTS = [
-        'zayd' => ['candidate', 'Akh Zayd', '081200000002', 26, 'Jakarta Selatan'],
-        'khadijah' => ['candidate', 'Ukh Khadijah', '081200000003', 24, 'Depok'],
-        'wali.zayd' => ['guardian', 'Bpk. Sulaiman (Wali Zayd)', '081200000004', 54, 'Jakarta Selatan'],
-        'wali.khadijah' => ['guardian', 'Bpk. Ibrahim (Wali Khadijah)', '081200000005', 52, 'Depok'],
-        'umar' => ['candidate', 'Akh Umar', '081200000006', 27, 'Bandung'],
-        'fathimah' => ['candidate', 'Ukh Fathimah A.', '081200000007', 25, 'Cimahi'],
-        'wali.umar' => ['guardian', 'Bpk. Hendra', '081200000008', 55, 'Bandung'],
-        'wali.fathimah' => ['guardian', 'Bpk. Ahmad', '081200000009', 53, 'Cimahi'],
+        'zayd' => ['candidate', 'Akh Zayd', '081200000002', 26, 'Jakarta Selatan', 'male'],
+        'khadijah' => ['candidate', 'Ukh Khadijah', '081200000003', 24, 'Depok', 'female'],
+        'wali.zayd' => ['guardian', 'Bpk. Sulaiman (Wali Zayd)', '081200000004', 54, 'Jakarta Selatan', 'male'],
+        'wali.khadijah' => ['guardian', 'Bpk. Ibrahim (Wali Khadijah)', '081200000005', 52, 'Depok', 'male'],
+        'umar' => ['candidate', 'Akh Umar', '081200000006', 27, 'Bandung', 'male'],
+        'fathimah' => ['candidate', 'Ukh Fathimah A.', '081200000007', 25, 'Cimahi', 'female'],
+        'wali.umar' => ['guardian', 'Bpk. Hendra', '081200000008', 55, 'Bandung', 'male'],
+        'wali.fathimah' => ['guardian', 'Bpk. Ahmad', '081200000009', 53, 'Cimahi', 'male'],
     ];
 
     public function run(): void
@@ -51,7 +51,7 @@ class ZawjanSeeder extends Seeder
         $roles = DB::table('roles')->pluck('id', 'name');
         $users = [];
 
-        foreach (self::ACCOUNTS as $key => [$role, $name, $phone, $age, $city]) {
+        foreach (self::ACCOUNTS as $key => [$role, $name, $phone, $age, $city, $gender]) {
             // Fail on a collision instead of attaching a demo case to an existing account.
             $id = DB::table('users')->insertGetId([
                 'role_id' => $roles[$role],
@@ -64,6 +64,7 @@ class ZawjanSeeder extends Seeder
                 'age' => (string) $age,
                 'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow($age)->toDateString(),
                 'location' => $city,
+                'gender' => $gender,
                 'is_blocked' => false,
                 'created_at' => $now,
                 'updated_at' => $now,

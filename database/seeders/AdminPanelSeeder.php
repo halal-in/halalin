@@ -206,6 +206,7 @@ class AdminPanelSeeder extends Seeder
             'age' => '52',
             'date_of_birth' => User::ageCalendarDate()->subYearsNoOverflow(52)->toDateString(),
             'location' => 'Bandung',
+            'gender' => 'male',
         ]);
         // Upstream schema: a guardian row links the wali to one ward (the first pair's akhwat).
         Guardian::firstOrCreate(['user_id' => $wali->id, 'ward_user_id' => $this->people[self::INTERESTS[0][1]]->id]);

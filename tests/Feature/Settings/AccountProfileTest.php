@@ -17,11 +17,13 @@ test('a confirmed owner sees only their profile and role requirements', function
         'date_of_birth' => '1996-05-17',
         'phone_number' => '081234567890',
         'location' => 'Bandung',
+        'gender' => 'male',
     ]);
     $other = User::factory()->create([
         'date_of_birth' => '1993-04-21',
         'phone_number' => '089999999999',
         'location' => 'Other account city',
+        'gender' => 'female',
     ]);
 
     $this->actingAs($owner)->get(route('profile.edit', ['id' => $other->id]))
@@ -34,10 +36,11 @@ test('a confirmed owner sees only their profile and role requirements', function
             ->where('profile.date_of_birth', '1996-05-17')
             ->where('profile.phone_number', '081234567890')
             ->where('profile.location', 'Bandung')
+            ->where('profile.gender', 'male')
             ->where('profile.required_fields', $required)
             ->where('profile.can_edit_date_of_birth', true)
-            ->missing('profile.gender')
             ->missing('profile.is_verified')
+            ->missing('auth.user.gender')
             ->missing('auth.user.date_of_birth')
             ->missing('auth.user.phone_number')
             ->missing('auth.user.location'));
@@ -45,6 +48,7 @@ test('a confirmed owner sees only their profile and role requirements', function
     $this->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->missing('profile')
+            ->missing('auth.user.gender')
             ->missing('auth.user.date_of_birth')
             ->missing('auth.user.phone_number')
             ->missing('auth.user.location'));
