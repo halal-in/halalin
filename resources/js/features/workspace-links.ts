@@ -21,6 +21,12 @@ export function workspaceLinks(role?: string) {
                 icon: ShieldCheck,
                 description: 'Pantau proses peserta dampingan dan berikan arahan.',
             },
+            {
+                title: 'Pengajuan',
+                href: pengajuan.url(),
+                icon: Inbox,
+                description: 'Tinjau undangan pendampingan yang masuk.',
+            },
             conversation,
         ];
     }

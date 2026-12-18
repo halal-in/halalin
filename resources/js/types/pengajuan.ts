@@ -1,4 +1,4 @@
-export type PengajuanTab = 'masuk' | 'terkirim';
+export type PengajuanTab = 'masuk' | 'terkirim' | 'wali';
 export type ViewerRole = 'sender' | 'receiver';
 export type PengajuanMode = 'incoming' | 'sent' | 'ended';
 export type InterestStatus = 'JEDA' | 'LANJUT' | 'BERHENTI';
@@ -7,6 +7,7 @@ export type InterestEndType =
     | 'cancelled'
     | 'terminated'
     | 'expired';
+export type GuardianInvitationStatus = 'pending' | 'accepted' | 'declined';
 
 export interface InterestCounterpart {
     displayName: string;
@@ -38,13 +39,64 @@ export interface LastMessage {
     sentAt: string;
 }
 
+export interface LinkedGuardian {
+    id: number;
+    name: string;
+    email: string;
+    source: 'pendamping' | 'guardian';
+    acceptedAt: string | null;
+}
+
+export interface SentGuardianInvitation {
+    id: number;
+    guardianId: number;
+    guardianName: string;
+    guardianEmail: string | null;
+    status: GuardianInvitationStatus;
+    message: string | null;
+    createdAt: string | null;
+    respondedAt: string | null;
+}
+
+export interface GuardianSearchResult {
+    id: number;
+    name: string;
+    email: string;
+    invitationStatus: GuardianInvitationStatus | null;
+    isLinked: boolean;
+}
+
+export interface IncomingGuardianInvitation {
+    id: number;
+    candidateName: string;
+    candidateLocation: string | null;
+    status: GuardianInvitationStatus;
+    message: string | null;
+    createdAt: string | null;
+    respondedAt: string | null;
+}
+
+export interface GuardianCapacity {
+    used: number;
+    limit: number;
+    available: number;
+}
+
 export interface PengajuanIndexProps {
     [key: string]: unknown;
+    role: 'candidate' | 'guardian';
     tab: PengajuanTab;
     incoming: InterestCard[];
     sent: InterestCard[];
     hasActiveProcess: boolean;
     hasGuardian: boolean;
+    linkedGuardian: LinkedGuardian | null;
+    guardianInvitations: SentGuardianInvitation[];
+    guardianSearchResults: GuardianSearchResult[];
+    guardianQuery: string;
+    incomingGuardianInvitations: IncomingGuardianInvitation[];
+    guardianCapacity: GuardianCapacity | null;
+    accountContext: string;
 }
 
 export interface PengajuanShowProps {

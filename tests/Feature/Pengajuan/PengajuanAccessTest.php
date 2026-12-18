@@ -42,12 +42,31 @@ test('guests are redirected to login', function (string $method, string $name) {
     $this->{$method}(($this->urlFor)($name))->assertRedirect(route('login'));
 })->with('endpoints');
 
-test('guardians are forbidden even for their own ward', function (string $method, string $name) {
+test('guardians can access pengajuan index as their inbox', function () {
+    $guardian = User::factory()->guardian()->create();
+    Guardian::create(['user_id' => $guardian->id, 'ward_user_id' => $this->receiver->id]);
+
+    $this->actingAs($guardian)->get(route('pengajuan.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('pengajuan/index')
+            ->where('role', 'guardian')
+            ->has('incomingGuardianInvitations', 0));
+});
+
+test('guardians are forbidden on candidate taaruf endpoints even for their own ward', function (string $method, string $name) {
     $guardian = User::factory()->guardian()->create();
     Guardian::create(['user_id' => $guardian->id, 'ward_user_id' => $this->receiver->id]);
 
     $this->actingAs($guardian)->{$method}(($this->urlFor)($name))->assertForbidden();
-})->with('endpoints');
+})->with([
+    ['get', 'create'],
+    ['get', 'show'],
+    ['post', 'store'],
+    ['post', 'accept'],
+    ['post', 'decline'],
+    ['post', 'cancel'],
+]);
 
 test('other candidates are forbidden', function (string $method, string $name) {
     $other = User::factory()->candidate()->create();

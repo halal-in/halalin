@@ -75,10 +75,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereNumber('interest')->name('interests.terminate');
     });
 
+    Route::controller(PengajuanController::class)->prefix('pengajuan')->name('pengajuan.')->group(function () {
+        Route::get('/', 'index')->middleware('role:candidate,guardian')->name('index');
+        Route::get('/{interest}', 'show')->middleware('role:candidate')->whereNumber('interest')->name('show');
+        Route::post('/wali', 'inviteGuardian')->middleware('role:candidate')->name('wali.store');
+        Route::delete('/wali/{invitation}', 'cancelGuardianInvitation')->middleware('role:candidate')->whereNumber('invitation')->name('wali.cancel');
+        Route::post('/wali/{invitation}/accept', 'acceptGuardianInvitation')->middleware('role:guardian')->whereNumber('invitation')->name('wali.accept');
+        Route::post('/wali/{invitation}/decline', 'declineGuardianInvitation')->middleware('role:guardian')->whereNumber('invitation')->name('wali.decline');
+    });
+
     Route::middleware('role:candidate')->prefix('pengajuan')->name('pengajuan.')->group(function () {
-        Route::get('/', [PengajuanController::class, 'index'])->name('index');
         Route::get('/konfirmasi/{publication}', [SentInterestController::class, 'create'])->whereNumber('publication')->name('create');
-        Route::get('/{interest}', [PengajuanController::class, 'show'])->whereNumber('interest')->name('show');
         Route::post('/', [SentInterestController::class, 'store'])->name('store');
         Route::post('/{interest}/accept', [IncomingInterestController::class, 'accept'])->whereNumber('interest')->name('accept');
         Route::post('/{interest}/decline', [IncomingInterestController::class, 'decline'])->whereNumber('interest')->name('decline');

@@ -194,6 +194,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(Guardian::class, 'ward_user_id');
     }
 
+    /** @return HasMany<GuardianInvitation, $this> */
+    public function sentGuardianInvitations(): HasMany
+    {
+        return $this->hasMany(GuardianInvitation::class, 'candidate_id');
+    }
+
+    /** @return HasMany<GuardianInvitation, $this> */
+    public function receivedGuardianInvitations(): HasMany
+    {
+        return $this->hasMany(GuardianInvitation::class, 'guardian_id');
+    }
+
     public function reportsSent(): HasMany
     {
         return $this->hasMany(UserReport::class, 'reporter_id');
