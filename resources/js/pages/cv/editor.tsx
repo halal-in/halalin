@@ -7,6 +7,7 @@ import {
     accessDenied,
     changedAnswers,
     DraftReadError,
+    mergeConcurrentAnswers,
     readDraft,
     trimAnswer,
     validateAnswer,
@@ -125,8 +126,9 @@ function PrivateEditor({ owner }: { owner: number }) {
                         Lengkapi CV ta’aruf
                     </h1>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        Anda dapat menyimpan draf meski sebagian jawaban masih
-                        kosong.
+                        Perubahan disimpan otomatis setelah Anda berhenti
+                        mengetik, dan Anda tetap dapat menyimpan draf kapan saja
+                        meski sebagian jawaban masih kosong.
                     </p>
                 </div>
                 {checking && (
@@ -175,6 +177,7 @@ function PrivateEditor({ owner }: { owner: number }) {
 
 const leaveNotice =
     "Perubahan yang belum tersimpan akan hilang jika Anda meninggalkan halaman ini.";
+const AUTO_SAVE_DELAY_MS = 1200;
 
 function Editor({
     owner,
@@ -192,16 +195,38 @@ function Editor({
     const [preview, setPreview] = useState(false);
     const [errors, setErrors] = useState<Answers>({});
     const [notice, setNotice] = useState("");
-    const [pending, setPending] = useState<"save" | "reload">();
+    const [pending, setPending] = useState<
+        "manual-save" | "auto-save" | "reload"
+    >();
+    const [autoSavePaused, setAutoSavePaused] = useState(false);
     const [recovery, setRecovery] = useState<"conflict" | "unconfirmed">();
     const [latest, setLatest] = useState<DraftPayload>();
     const busy = useRef(false);
+    const answersRef = useRef(answers);
+    const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+    );
     const heading = useRef<HTMLHeadingElement>(null);
     const [focus, setFocus] = useState<{ fieldId: string }>();
     const sections = Object.entries(loaded.schema.sections);
     const [, section] = sections[step];
     const edits = changedAnswers(loaded.draft.answers, answers);
     const dirty = Object.keys(edits).length > 0;
+    const hasInvalidEditedAnswer = sections.some(([, item]) =>
+        Object.entries(item.fields).some(
+            ([id, field]) =>
+                field.source === "answer" &&
+                id in edits &&
+                Boolean(validateAnswer(field, answers[id] ?? "")),
+        ),
+    );
+
+    function cancelAutoSave() {
+        if (autoSaveTimer.current !== undefined) {
+            clearTimeout(autoSaveTimer.current);
+            autoSaveTimer.current = undefined;
+        }
+    }
 
     useEffect(() => {
         if (!dirty) return;
@@ -251,6 +276,7 @@ function Editor({
         payload: DraftPayload,
         nextAnswers = payload.draft.answers,
     ) {
+        answersRef.current = nextAnswers;
         setLoaded(payload);
         setAnswers(nextAnswers);
         setErrors({});
@@ -259,22 +285,30 @@ function Editor({
         setLatest(undefined);
     }
 
-    async function save(next = false) {
+    async function save(
+        next = false,
+        source: "manual" | "auto" = "manual",
+    ) {
+        cancelAutoSave();
         if (busy.current || recovery) return;
         busy.current = true;
-        setPending("save");
-        setNotice("");
-        setErrors({});
+        setPending(source === "auto" ? "auto-save" : "manual-save");
+        if (source === "manual") {
+            setNotice("");
+            setErrors({});
+            setAutoSavePaused(false);
+        }
         try {
+            const snapshot = answersRef.current;
             const editable = Object.fromEntries(
                 sections.flatMap(([, item]) =>
                     Object.entries(item.fields)
                         .filter(
                             ([id, field]) =>
                                 field.source === "answer" &&
-                                answers[id] !== undefined,
+                                snapshot[id] !== undefined,
                         )
-                        .map(([id]) => [id, answers[id]]),
+                        .map(([id]) => [id, snapshot[id]]),
                 ),
             );
             const response = await writeDraft(
@@ -300,8 +334,13 @@ function Editor({
                     setLatest(persisted);
                     return;
                 }
-                acceptDraft(persisted);
-                if (next) {
+                const merged = mergeConcurrentAnswers(
+                    persisted.draft.answers,
+                    snapshot,
+                    answersRef.current,
+                );
+                acceptDraft(persisted, merged);
+                if (next && source === "manual") {
                     setCompleted((steps) =>
                         steps.includes(step) ? steps : [...steps, step],
                     );
@@ -309,6 +348,7 @@ function Editor({
                     else openSection(step + 1);
                 }
             } else if (response.status === 422) {
+                setAutoSavePaused(true);
                 const body: { errors?: Record<string, string[]> } =
                     await response.json();
                 const messages = body.errors ?? {};
@@ -317,7 +357,7 @@ function Editor({
                     for (const [id, field] of Object.entries(item.fields)) {
                         if (messages["answers." + id]?.[0]) {
                             fieldErrors[id] =
-                                validateAnswer(field, answers[id] ?? "") ??
+                                validateAnswer(field, snapshot[id] ?? "") ??
                                 "Periksa kembali jawaban ini.";
                         }
                     }
@@ -335,6 +375,7 @@ function Editor({
             } else if (accessDenied(response.status)) {
                 onDenied();
             } else if (response.status === 503) {
+                setAutoSavePaused(true);
                 setNotice(
                     "Penyimpanan sedang terganggu. Isian Anda masih ada di halaman ini. Coba simpan lagi.",
                 );
@@ -350,6 +391,36 @@ function Editor({
             setPending(undefined);
         }
     }
+
+    useEffect(() => {
+        cancelAutoSave();
+        if (
+            !dirty ||
+            preview ||
+            pending ||
+            recovery ||
+            latest ||
+            autoSavePaused ||
+            hasInvalidEditedAnswer
+        ) {
+            return;
+        }
+        autoSaveTimer.current = setTimeout(() => {
+            autoSaveTimer.current = undefined;
+            void save(false, "auto");
+        }, AUTO_SAVE_DELAY_MS);
+        return cancelAutoSave;
+    }, [
+        answers,
+        autoSavePaused,
+        dirty,
+        hasInvalidEditedAnswer,
+        latest,
+        loaded,
+        pending,
+        preview,
+        recovery,
+    ]);
 
     function advance() {
         if (busy.current || recovery) return;
@@ -402,10 +473,13 @@ function Editor({
 
     function useLatest(keepEdits: boolean) {
         if (!latest) return;
+        cancelAutoSave();
         const reconciled = { ...latest.draft.answers };
         if (keepEdits) {
             for (const id of reviewEdits) reconciled[id] = edits[id];
         }
+        // Applying local edits after a conflict must require explicit manual confirmation.
+        setAutoSavePaused(keepEdits);
         acceptDraft(latest, reconciled);
         setCompleted([]);
         setNotice(
@@ -623,17 +697,24 @@ function Editor({
                                                 : answers[id]) ?? ""
                                         }
                                         error={errors[id]}
-                                        disabled={Boolean(pending || latest)}
+                                        disabled={Boolean(
+                                            pending === "manual-save" ||
+                                                pending === "reload" ||
+                                                latest,
+                                        )}
                                         onChange={(value) => {
+                                            setAutoSavePaused(false);
                                             setCompleted((steps) =>
                                                 steps.filter(
                                                     (index) => index !== step,
                                                 ),
                                             );
-                                            setAnswers((current) => ({
-                                                ...current,
+                                            const nextAnswers = {
+                                                ...answersRef.current,
                                                 [id]: value,
-                                            }));
+                                            };
+                                            answersRef.current = nextAnswers;
+                                            setAnswers(nextAnswers);
                                             setErrors((current) => ({
                                                 ...current,
                                                 [id]: "",
@@ -660,12 +741,16 @@ function Editor({
                         aria-live="polite"
                         className="text-xs text-muted-foreground"
                     >
-                        {pending === "save"
+                        {pending === "manual-save" || pending === "auto-save"
                             ? "Menyimpan…"
                             : recovery
                               ? "Penyimpanan perlu diperiksa"
                               : dirty
-                                ? "Perubahan belum tersimpan"
+                                ? autoSavePaused ||
+                                  preview ||
+                                  hasInvalidEditedAnswer
+                                    ? "Perubahan belum tersimpan"
+                                    : "Perubahan belum tersimpan · menyimpan otomatis…"
                                 : loaded.draft.updated_at
                                   ? "Draf tersimpan"
                                   : "Draf belum disimpan"}
