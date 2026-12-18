@@ -1,4 +1,5 @@
 import { Head, useForm, usePage } from "@inertiajs/react";
+import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import type { ChangeEvent, ComponentProps, FormEvent } from "react";
@@ -488,7 +489,12 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                     form.setData(saved);
                     form.setDefaults(saved);
                     setJustSaved(true);
+                    toast.success("Profil berhasil diperbarui.");
                 }
+            },
+            onError: (errors) => {
+                const firstError = Object.values(errors)[0];
+                toast.error(firstError ?? "Gagal memperbarui profil.");
             },
         });
     }
@@ -684,7 +690,16 @@ function ProfileForm({ profile, progress, testIdentity }: Props) {
                                 event.preventDefault();
                                 identity.submit(
                                     ProfileController.submitTestIdentity(),
-                                    accountContext.visitOptions,
+                                    {
+                                        ...accountContext.visitOptions,
+                                        onSuccess: () => {
+                                            toast.success("Pengajuan identitas berhasil dikirim.");
+                                        },
+                                        onError: (errors) => {
+                                            const firstError = Object.values(errors)[0];
+                                            toast.error(firstError ?? "Gagal mengirim pengajuan identitas.");
+                                        },
+                                    },
                                 );
                             }}
                         >

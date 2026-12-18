@@ -1,4 +1,5 @@
 import { Head, Link } from "@inertiajs/react";
+import { toast } from "sonner";
 import {
     ArrowLeft,
     Clipboard,
@@ -272,6 +273,7 @@ export default function ManageInvitation({
                 setResult(result, response);
                 setEmail("");
                 setNotice("Undangan dibatalkan.");
+                toast.success("Undangan dibatalkan.");
             } else if (
                 operation.kind !== "cancel" &&
                 status === (operation.kind === "issue" ? 201 : 200) &&
@@ -287,6 +289,9 @@ export default function ManageInvitation({
                     setNotice(
                         "Kode diperbarui. Kode sebelumnya sudah tidak berlaku.",
                     );
+                    toast.success("Kode diperbarui. Kode sebelumnya sudah tidak berlaku.");
+                } else {
+                    toast.success("Undangan pendamping berhasil dibuat.");
                 }
             } else if (status === 422) {
                 if (
@@ -374,7 +379,10 @@ export default function ManageInvitation({
         if (accountChanged.current) return;
         try {
             await navigator.clipboard.writeText(code);
-            if (!accountChanged.current) setCopyStatus("Kode disalin.");
+            if (!accountChanged.current) {
+                setCopyStatus("Kode disalin.");
+                toast.success("Kode undangan disalin.");
+            }
         } catch {
             if (accountChanged.current) return;
             setCopyStatus(

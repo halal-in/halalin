@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import {
     ArrowUpRight,
     ChevronRight,
@@ -59,6 +60,11 @@ export function DecisionPanel({
             {},
             {
                 preserveScroll: true,
+                onSuccess: () => toast.success('Tahap ta\'aruf berhasil dilanjutkan.'),
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal melanjutkan tahap ta\'aruf.');
+                },
                 onFinish: () => setAdvancing(false),
             },
         );
@@ -73,6 +79,11 @@ export function DecisionPanel({
             {},
             {
                 preserveScroll: true,
+                onSuccess: () => toast.success('Status jeda ta\'aruf diperbarui.'),
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal memperbarui status jeda.');
+                },
                 onFinish: () => setTogglingPause(false),
             },
         );

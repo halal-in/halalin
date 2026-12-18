@@ -13,6 +13,7 @@ import {
 } from "@/lib/e2ee";
 import { ChatPageProps, Message } from "@/types/chat";
 import { PageHeader } from "@/components/pengajuan/shared/page-header";
+import { toast } from 'sonner';
 
 export default function ChatPage() {
     const { room, partnerName, waliNames, initialMessages, auth } =
@@ -229,6 +230,7 @@ export default function ChatPage() {
             onFinish: () => setIsSending(false),
             onError: () => {
                 setMessages((prev) => prev.filter((m) => m.id !== tempId));
+                toast.error('Gagal mengirim pesan. Periksa koneksi Anda.');
             },
         });
     };

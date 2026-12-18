@@ -1,4 +1,5 @@
 import { Form, Head, router } from "@inertiajs/react";
+import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
@@ -298,6 +299,7 @@ export default function RedeemInvitation({
             ) {
                 setCode("");
                 setResult({ status: "accepted" });
+                toast.success("Undangan pendamping berhasil diterima.");
             } else if (
                 [401, 403, 409, 419, 422, 429].includes(response.status) ||
                 (response.status === 503 &&

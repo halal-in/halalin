@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import {
     HeartHandshake,
     MessageSquare,
@@ -41,7 +42,14 @@ export default function DynamicActionPanel({
         router.post(
             `/taaruf/${interestId}/approve-stage4`,
             {},
-            { onFinish: () => setProcessing(false) },
+            {
+                onSuccess: () => toast.success('Persetujuan tahap 4 berhasil dikirim.'),
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal menyetujui tahap 4.');
+                },
+                onFinish: () => setProcessing(false),
+            },
         );
     };
 
@@ -50,7 +58,14 @@ export default function DynamicActionPanel({
         router.post(
             `/taaruf/${interestId}/pause`,
             {},
-            { onFinish: () => setProcessing(false) },
+            {
+                onSuccess: () => toast.success('Status jeda ta\'aruf diperbarui.'),
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal memperbarui status jeda.');
+                },
+                onFinish: () => setProcessing(false),
+            },
         );
     };
 
@@ -66,6 +81,11 @@ export default function DynamicActionPanel({
                 onSuccess: () => {
                     setShowTerminateForm(false);
                     setReason('');
+                    toast.success('Ta\'aruf telah dihentikan.');
+                },
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal menghentikan ta\'aruf.');
                 },
                 onFinish: () => setProcessing(false),
             },

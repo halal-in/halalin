@@ -1,4 +1,5 @@
 import { Form, Head } from "@inertiajs/react";
+import { toast } from "sonner";
 import { useRef } from "react";
 import SecurityController from "@/actions/App/Http/Controllers/Settings/SecurityController";
 import AccountContextBoundary, {
@@ -55,7 +56,12 @@ function SecurityForms(props: Props) {
                         "current_password",
                     ]}
                     resetOnSuccess
+                    onSuccess={() => {
+                        toast.success("Password berhasil diperbarui.");
+                    }}
                     onError={(errors) => {
+                        const firstError = Object.values(errors)[0];
+                        toast.error(firstError ?? "Gagal memperbarui password.");
                         if (errors.password) {
                             passwordInput.current?.focus();
                         }

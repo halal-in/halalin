@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { CheckCircle2, Clock, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { approve, pause } from '@/routes/guardian/interests';
@@ -68,6 +69,11 @@ export function FourPartyApprovalCard({
             {},
             {
                 preserveScroll: true,
+                onSuccess: () => toast.success('Persetujuan berhasil disimpan.'),
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal menyimpan persetujuan.');
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
@@ -80,6 +86,11 @@ export function FourPartyApprovalCard({
             {},
             {
                 preserveScroll: true,
+                onSuccess: () => toast.success('Status jeda berhasil diperbarui.'),
+                onError: (errors) => {
+                    const firstError = Object.values(errors)[0];
+                    toast.error(firstError ?? 'Gagal memperbarui status jeda.');
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
