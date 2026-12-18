@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     // Panel Moderator
     'category', 'urgency', 'status', 'chat_room_id', 'evidence_url',
     'sanction', 'sanction_days', 'resolution_note', 'handled_by', 'resolved_at',
-    // BrandyKeun
     'other_reason', 'evidence_messages',
 ])]
 class UserReport extends Model

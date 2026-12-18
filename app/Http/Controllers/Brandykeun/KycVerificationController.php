@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Brandykeun;
 
+use App\Events\AdminModerationAlert;
 use App\Http\Controllers\Controller;
 use App\Models\KycVerification;
 use App\Models\User;
@@ -207,6 +208,18 @@ class KycVerificationController extends Controller
         ]);
 
         $user->update(['is_verified' => $evaluation['status'] === 'approved']);
+
+        if ($evaluation['status'] === 'pending') {
+            rescue(
+                fn () => broadcast(new AdminModerationAlert(
+                    type: 'kyc',
+                    title: 'Pengajuan KYC Baru',
+                    body: "{$user->name} menunggu verifikasi identitas.",
+                    url: route('admin.kyc', [], false),
+                )),
+                report: false,
+            );
+        }
 
         $message = match ($evaluation['status']) {
             'approved' => 'Verifikasi identitas otomatis berhasil. Akun Anda kini terverifikasi.',

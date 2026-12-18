@@ -17,7 +17,6 @@ import {
     EmptyState,
 } from '@/components/admin/admin-ui';
 import { GrowthChart } from '@/components/admin/growth-chart';
-import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
 import { kyc, reports } from '@/routes/admin';
 import type { DashboardProps, DashboardStat, TaarufStage } from '@/types';
@@ -101,7 +100,10 @@ export default function AdminDashboard({
             <Head title="Dashboard Moderator" />
 
             {/* Stat cards */}
-            <section className="grid grid-cols-4 gap-5" aria-label="Ringkasan">
+            <section
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:gap-5"
+                aria-label="Ringkasan"
+            >
                 {stats.map((stat) => {
                     const Icon = statIcons[stat.icon];
 
@@ -123,7 +125,7 @@ export default function AdminDashboard({
                                     {stat.label}
                                 </p>
                                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                                    <span className="text-3xl font-bold text-slate-900">
+                                    <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
                                         {stat.value}
                                     </span>
                                     <span
@@ -146,10 +148,10 @@ export default function AdminDashboard({
                 })}
             </section>
 
-            <div className="mt-6 grid grid-cols-2 gap-6">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* Growth chart */}
-                <Card className="flex flex-col p-6">
-                    <div className="flex items-start justify-between gap-4">
+                <Card className="flex min-w-0 flex-col p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h2 className="font-display text-xl font-semibold text-brand-deep">
                                 Grafik Pertumbuhan Pengguna
@@ -224,36 +226,23 @@ export default function AdminDashboard({
                         />
                     </div>
 
-                    <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+                    <div className="mt-6 border-t border-slate-100 pt-4">
                         <p className="text-sm text-slate-500">
                             Rata-rata {range.average.toLocaleString('id-ID')}{' '}
                             pendaftar per hari
                         </p>
-                        <FooterLink
-                            onClick={() =>
-                                demoAction('Halaman analitik belum tersedia')
-                            }
-                        >
-                            Lihat Detail Analitik
-                        </FooterLink>
                     </div>
                 </Card>
 
                 {/* Ta'aruf stages */}
-                <Card className="flex flex-col p-6">
-                    <div className="flex items-start justify-between gap-4">
-                        <div>
-                            <h2 className="font-display text-xl font-semibold text-brand-deep">
-                                Chart Aktivitas Ta'aruf
-                            </h2>
-                            <p className="mt-0.5 text-sm text-slate-500">
-                                Status dan tahapan {totalPairs} pasangan saat
-                                ini
-                            </p>
-                        </div>
-                        <AdminBadge tone="mint" className="rounded-md">
-                            Syar'i Guided
-                        </AdminBadge>
+                <Card className="flex min-w-0 flex-col p-6">
+                    <div>
+                        <h2 className="font-display text-xl font-semibold text-brand-deep">
+                            Chart Aktivitas Ta'aruf
+                        </h2>
+                        <p className="mt-0.5 text-sm text-slate-500">
+                            Status dan tahapan {totalPairs} pasangan saat ini
+                        </p>
                     </div>
 
                     <ul className="mt-6 space-y-5">
@@ -302,52 +291,33 @@ export default function AdminDashboard({
                         })}
                     </ul>
 
-                    {taarufSummary.akadThisMonth > 0 && (
-                        <div className="mt-6 flex items-center gap-3 rounded-xl border border-brand/15 bg-mint/70 px-4 py-3 text-sm text-brand">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-deep text-white">
-                                <Heart className="size-4" />
-                            </span>
-                            <p>
-                                Alhamdulillah,{' '}
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-sm text-slate-500">
+                        <p>
+                            Rerata durasi:{' '}
+                            <strong className="text-slate-800">
+                                {taarufSummary.averageDays} hari
+                            </strong>
+                        </p>
+                        {taarufSummary.akadThisMonth > 0 && (
+                            <p className="text-brand-deep">
+                                Akad bulan ini:{' '}
                                 <strong>
                                     {taarufSummary.akadThisMonth} pasangan
-                                </strong>{' '}
-                                telah resmi melangsungkan Akad Nikah pada bulan
-                                ini.
+                                </strong>
                             </p>
-                        </div>
-                    )}
-
-                    <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4">
-                        <p className="text-sm text-slate-500">
-                            Rerata durasi proses: {taarufSummary.averageDays}{' '}
-                            Hari
-                        </p>
-                        <FooterLink
-                            onClick={() =>
-                                demoAction('Jadwal Nadhor belum tersedia')
-                            }
-                        >
-                            Buka Jadwal Nadhor
-                        </FooterLink>
+                        )}
                     </div>
                 </Card>
 
                 {/* Recent activity */}
-                <Card className="flex flex-col p-6">
-                    <div className="flex items-start justify-between gap-4">
-                        <div>
-                            <h2 className="font-display text-xl font-semibold text-brand-deep">
-                                Aktivitas Terbaru
-                            </h2>
-                            <p className="mt-0.5 text-sm text-slate-500">
-                                Log interaksi sistem & pendampingan moderator
-                            </p>
-                        </div>
-                        <span className="flex items-center gap-1.5 text-sm font-medium text-brand">
-                            <span className="size-2 rounded-full bg-brand" />
-                            Live Update
-                        </span>
+                <Card className="flex min-w-0 flex-col p-6">
+                    <div>
+                        <h2 className="font-display text-xl font-semibold text-brand-deep">
+                            Aktivitas Terbaru
+                        </h2>
+                        <p className="mt-0.5 text-sm text-slate-500">
+                            Riwayat tindakan moderator terbaru
+                        </p>
                     </div>
 
                     {activities.length === 0 ? (
@@ -402,22 +372,15 @@ export default function AdminDashboard({
                         </ol>
                     )}
 
-                    <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4">
+                    <div className="mt-auto border-t border-slate-100 pt-4">
                         <p className="text-sm text-slate-500">
                             Tersimpan di audit log server
                         </p>
-                        <FooterLink
-                            onClick={() =>
-                                demoAction('Riwayat lengkap belum tersedia')
-                            }
-                        >
-                            Lihat Riwayat Lengkap
-                        </FooterLink>
                     </div>
                 </Card>
 
                 {/* Pending KYC & reports */}
-                <Card className="flex flex-col p-6">
+                <Card className="flex min-w-0 flex-col p-6">
                     <div className="flex items-start justify-between gap-4">
                         <div>
                             <h2 className="font-display text-xl font-semibold text-brand-deep">

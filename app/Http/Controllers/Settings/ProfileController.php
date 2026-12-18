@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Events\AdminModerationAlert;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -79,6 +80,16 @@ class ProfileController extends Controller
                 'status' => 'pending',
             ]);
         });
+
+        rescue(
+            fn () => broadcast(new AdminModerationAlert(
+                type: 'kyc',
+                title: 'Pengajuan KYC Uji Baru',
+                body: "{$request->user()->name} mengajukan verifikasi identitas uji.",
+                url: route('admin.kyc', [], false),
+            )),
+            report: false,
+        );
 
         return to_route('profile.edit');
     }

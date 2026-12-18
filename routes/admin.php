@@ -20,6 +20,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('pengguna/export', [UserController::class, 'export'])->middleware('admin.can:dashboard')->name('users.export');
         Route::post('pengguna/{user}/teguran', [UserController::class, 'warn'])->middleware('admin.can:sanctions')->name('users.warn');
         Route::post('pengguna/{user}/tangguhkan', [UserController::class, 'suspend'])->middleware('admin.can:sanctions')->name('users.suspend');
+        Route::post('pengguna/{user}/blokir', [UserController::class, 'ban'])->middleware('admin.can:sanctions')->name('users.ban');
+        Route::post('pengguna/{user}/pulihkan', [UserController::class, 'restore'])->middleware('admin.can:sanctions')->name('users.restore');
         Route::get('verifikasi-kyc', [KycController::class, 'index'])->middleware('admin.can:kyc_view')->name('kyc');
         Route::post('verifikasi-kyc/{kyc}/keputusan', [KycController::class, 'decide'])->middleware('admin.can:kyc_decide')->name('kyc.decide');
         Route::post('verifikasi-kyc/{kyc}/catatan', [KycController::class, 'note'])->middleware('admin.can:kyc_view')->name('kyc.note');

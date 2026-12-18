@@ -12,7 +12,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 <AdminSidebar />
                 <div className="pl-66">
                     <AdminHeader />
-                    <main className="mx-auto max-w-[1440px] px-8 py-7">
+                    <main className="mx-auto max-w-[1440px] px-5 py-6 xl:px-8 xl:py-7">
                         {children}
                     </main>
                 </div>

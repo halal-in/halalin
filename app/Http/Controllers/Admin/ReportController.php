@@ -5,9 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\ChatRoom;
+use App\Models\Guardian;
+use App\Models\Interest;
 use App\Models\Message;
+use App\Models\PendampingAssociation;
 use App\Models\User;
 use App\Models\UserReport;
+use App\Notifications\AccountModerationNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,11 +91,35 @@ class ReportController extends Controller
         abort_unless($reported->isParticipant(), 403, "Sanksi hanya dapat diberikan kepada peserta ta'aruf.");
 
         $days = $data['sanction'] === 'suspend' ? (int) $data['days'] : null;
+        $until = $days !== null ? now()->addDays($days) : null;
         match ($data['sanction']) {
             'warning' => $reported->increment('warning_count'),
-            'suspend' => $reported->update(['suspended_until' => now()->addDays($days)]),
+            'suspend' => $reported->update(['suspended_until' => $until]),
             'ban' => $reported->update(['is_blocked' => true]),
         };
+
+        if ($data['sanction'] === 'suspend') {
+            Interest::query()
+                ->active()
+                ->where(fn ($q) => $q->where('sender_id', $reported->id)->orWhere('receiver_id', $reported->id))
+                ->where('status', Interest::STATUS_LANJUT)
+                ->update(['status' => Interest::STATUS_JEDA]);
+        } elseif ($data['sanction'] === 'ban') {
+            $activeIds = Interest::query()
+                ->active()
+                ->where(fn ($q) => $q->where('sender_id', $reported->id)->orWhere('receiver_id', $reported->id))
+                ->pluck('id');
+            if ($activeIds->isNotEmpty()) {
+                Interest::query()->whereIn('id', $activeIds)->update([
+                    'status' => Interest::STATUS_BERHENTI,
+                    'end_type' => Interest::END_TERMINATED,
+                    'end_reason' => 'Akun diblokir oleh moderator.',
+                    'ended_by' => $actor->id,
+                    'ended_at' => now(),
+                ]);
+                ChatRoom::query()->whereIn('interest_id', $activeIds)->update(['status' => 'blocked']);
+            }
+        }
 
         $report->update([
             'status' => 'resolved', 'sanction' => $data['sanction'], 'sanction_days' => $days,
@@ -101,6 +130,18 @@ class ReportController extends Controller
         AuditLog::record($actor, 'report.resolved', "menutup laporan #REP-{$report->id} dengan sanksi {$label} untuk", $reported, [
             'sanction' => $data['sanction'], 'days' => $days, 'note' => $data['note'],
         ]);
+
+        $reported->notify(new AccountModerationNotification(
+            category: 'sanction',
+            action: "user.{$data['sanction']}",
+            title: match ($data['sanction']) {
+                'warning' => 'Peringatan Resmi (SP)',
+                'suspend' => "Akun Ditangguhkan ({$days} Hari)",
+                'ban' => 'Akun Diblokir Permanen',
+            },
+            body: "Moderator menindaklanjuti pelanggaran adab: {$data['note']}",
+            url: route('brandykeun.safety.index', [], false),
+        ));
 
         return $this->toastBack(ucfirst($label)." untuk {$reported->name}, tiket #REP-{$report->id} ditutup.");
     }
@@ -197,7 +238,7 @@ class ReportController extends Controller
                     null => 'Belum Mengirim KYC',
                     default => 'KYC Belum Valid',
                 },
-                'waliContact' => 'Belum tercatat',
+                'waliContact' => $this->waliContactFor($report->reported),
             ],
             'chronology' => $report->reason,
             'transcript' => $transcript,
@@ -207,5 +248,23 @@ class ReportController extends Controller
                 : null,
             'resolution' => $report->resolution_note,
         ];
+    }
+
+    private function waliContactFor(User $user): string
+    {
+        $wali = PendampingAssociation::with('pendamping:id,name,phone_number')
+            ->where('participant_id', $user->id)
+            ->first()?->pendamping
+            ?? Guardian::with('user:id,name,phone_number')
+                ->where('ward_user_id', $user->id)
+                ->first()?->user;
+
+        if (! $wali) {
+            return 'Belum tercatat';
+        }
+
+        return $wali->phone_number
+            ? "{$wali->name} ({$wali->phone_number})"
+            : $wali->name;
     }
 }

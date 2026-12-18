@@ -8,10 +8,11 @@ use App\Models\AuditLog;
 use App\Models\Interest;
 use App\Models\KycVerification;
 use App\Models\User;
+use App\Notifications\AccountModerationNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -42,7 +43,7 @@ class KycController extends Controller
     {
         $pending = KycVerification::forPanel()->with('user')
             ->where('status', 'pending')
-            ->orderByDesc('is_priority')->orderBy('created_at')->orderBy('id')
+            ->latest('created_at')->latest('id')
             ->get();
 
         $approved = KycVerification::forPanel()->with('user')
@@ -110,6 +111,22 @@ class KycController extends Controller
                 'reupload' => $kyc->test_gender !== null ? 'meminta pengajuan uji ulang' : 'meminta unggah ulang dokumen',
             ][$status];
             AuditLog::record($request->user(), "kyc.{$status}", $description, $kyc->user, ['kyc_id' => $kyc->id, 'note' => $data['note'] ?? null]);
+
+            $user->notify(new AccountModerationNotification(
+                category: 'kyc',
+                action: "kyc.{$status}",
+                title: match ($status) {
+                    'approved' => 'Verifikasi KYC Disetujui',
+                    'rejected' => 'Verifikasi KYC Ditolak',
+                    'reupload' => 'Diminta Unggah Ulang KYC',
+                },
+                body: match ($status) {
+                    'approved' => 'Selamat, identitas Anda telah diverifikasi oleh moderator.',
+                    'rejected' => 'Pengajuan KYC Anda ditolak.'.($data['note'] ? " Catatan: {$data['note']}" : ''),
+                    'reupload' => 'Moderator meminta Anda mengunggah ulang dokumen KYC.'.($data['note'] ? " Catatan: {$data['note']}" : ''),
+                },
+                url: route('brandykeun.kyc.show', [], false),
+            ));
 
             return $this->toastBack(ucfirst($description)." untuk {$kyc->user->name}.");
         });

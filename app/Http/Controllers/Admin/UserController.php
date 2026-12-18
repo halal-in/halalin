@@ -5,8 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\ChatRoom;
+use App\Models\Guardian;
 use App\Models\Interest;
+use App\Models\PendampingAssociation;
 use App\Models\User;
+use App\Notifications\AccountModerationNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +68,14 @@ class UserController extends Controller
         $user->increment('warning_count');
         AuditLog::record($request->user(), 'user.warned', 'memberi teguran resmi (SP) kepada', $user, ['reason' => $data['reason']]);
 
+        $user->notify(new AccountModerationNotification(
+            category: 'sanction',
+            action: 'user.warned',
+            title: 'Peringatan Resmi (SP)',
+            body: "Anda menerima teguran moderator: {$data['reason']}",
+            url: route('brandykeun.safety.index', [], false),
+        ));
+
         return $this->toastBack("Teguran (SP) dikirim ke {$user->name}.");
     }
 
@@ -75,12 +87,87 @@ class UserController extends Controller
             'days' => ['required', 'integer', 'min:1', 'max:90'],
         ], $this->messages());
 
-        $user->update(['suspended_until' => now()->addDays((int) $data['days'])]);
+        $until = now()->addDays((int) $data['days']);
+        $user->update(['suspended_until' => $until]);
+
+        Interest::query()
+            ->active()
+            ->where(fn (Builder $q) => $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id))
+            ->where('status', Interest::STATUS_LANJUT)
+            ->update(['status' => Interest::STATUS_JEDA]);
+
         AuditLog::record($request->user(), 'user.suspended', "menangguhkan akun selama {$data['days']} hari:", $user, [
             'reason' => $data['reason'], 'days' => (int) $data['days'],
         ]);
 
+        $user->notify(new AccountModerationNotification(
+            category: 'sanction',
+            action: 'user.suspended',
+            title: "Akun Ditangguhkan ({$data['days']} Hari)",
+            body: "Akun Anda ditangguhkan hingga {$until->locale('id')->translatedFormat('d M Y')}. Alasan: {$data['reason']}",
+            url: route('brandykeun.safety.index', [], false),
+        ));
+
         return $this->toastBack("Akun {$user->name} ditangguhkan {$data['days']} hari.");
+    }
+
+    public function ban(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureParticipant($user);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']], $this->messages());
+
+        $user->update(['is_blocked' => true]);
+
+        $activeIds = Interest::query()
+            ->active()
+            ->where(fn (Builder $q) => $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id))
+            ->pluck('id');
+
+        if ($activeIds->isNotEmpty()) {
+            Interest::query()->whereIn('id', $activeIds)->update([
+                'status' => Interest::STATUS_BERHENTI,
+                'end_type' => Interest::END_TERMINATED,
+                'end_reason' => 'Akun diblokir oleh moderator.',
+                'ended_by' => $request->user()->id,
+                'ended_at' => now(),
+            ]);
+            ChatRoom::query()->whereIn('interest_id', $activeIds)->update(['status' => 'blocked']);
+        }
+
+        AuditLog::record($request->user(), 'user.banned', 'memblokir permanen akun', $user, ['reason' => $data['reason']]);
+
+        $user->notify(new AccountModerationNotification(
+            category: 'sanction',
+            action: 'user.banned',
+            title: 'Akun Diblokir Permanen',
+            body: "Akun Anda diblokir oleh moderator. Alasan: {$data['reason']}",
+            url: route('brandykeun.safety.index', [], false),
+        ));
+
+        return $this->toastBack("Akun {$user->name} telah diblokir permanen.");
+    }
+
+    public function restore(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureParticipant($user);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']], $this->messages());
+
+        $user->update([
+            'is_blocked' => false,
+            'suspended_until' => null,
+        ]);
+
+        AuditLog::record($request->user(), 'user.restored', 'memulihkan akses akun', $user, ['reason' => $data['reason']]);
+
+        $user->notify(new AccountModerationNotification(
+            category: 'sanction',
+            action: 'user.restored',
+            title: 'Akun Dipulihkan',
+            body: "Sanksi pada akun Anda telah dicabut. Catatan moderator: {$data['reason']}",
+            url: '/dashboard',
+        ));
+
+        return $this->toastBack("Akses akun {$user->name} telah dipulihkan.");
     }
 
     /* ------------------------------------------------------------------ */
@@ -121,10 +208,20 @@ class UserController extends Controller
             ->when($filters['status'] === 'warning', fn (Builder $q) => $notSanctioned($q)->where('is_verified', true)->where('warning_count', '>', 0))
             ->when($filters['status'] === 'active', fn (Builder $q) => $notSanctioned($q)->where('is_verified', true)->where('warning_count', 0))
             ->when($filters['wali'] !== 'all', function (Builder $q) use ($filters) {
-                $method = $filters['wali'] === 'verified' ? 'whereExists' : 'whereNotExists';
-                $q->{$method}(fn ($sub) => $sub->selectRaw('1')->from('interests')
-                    ->where(fn ($w) => $w->whereColumn('interests.sender_id', 'users.id')->whereNotNull('interests.sender_guardian_approved_at'))
-                    ->orWhere(fn ($w) => $w->whereColumn('interests.receiver_id', 'users.id')->whereNotNull('interests.receiver_guardian_approved_at')));
+                $hasWali = fn (Builder $query) => $query
+                    ->whereExists(fn ($sub) => $sub->selectRaw('1')->from('interests')
+                        ->where(fn ($w) => $w->whereColumn('interests.sender_id', 'users.id')->whereNotNull('interests.sender_guardian_approved_at'))
+                        ->orWhere(fn ($w) => $w->whereColumn('interests.receiver_id', 'users.id')->whereNotNull('interests.receiver_guardian_approved_at')))
+                    ->orWhereExists(fn ($sub) => $sub->selectRaw('1')->from('guardians')
+                        ->whereColumn('guardians.ward_user_id', 'users.id'))
+                    ->orWhereExists(fn ($sub) => $sub->selectRaw('1')->from('pendamping_associations')
+                        ->whereColumn('pendamping_associations.participant_id', 'users.id'));
+
+                if ($filters['wali'] === 'verified') {
+                    $q->where($hasWali);
+                } else {
+                    $q->whereNot($hasWali);
+                }
             });
     }
 
@@ -166,7 +263,9 @@ class UserController extends Controller
             ->where(fn ($q) => $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id))
             ->latest('id')->first();
         $isSender = $interest?->sender_id === $user->id;
-        $waliOk = $interest && ($isSender ? $interest->sender_guardian_approved_at : $interest->receiver_guardian_approved_at);
+        $waliOk = ($interest && ($isSender ? $interest->sender_guardian_approved_at : $interest->receiver_guardian_approved_at))
+            || Guardian::where('ward_user_id', $user->id)->exists()
+            || PendampingAssociation::where('participant_id', $user->id)->exists();
 
         $status = $user->accountStatus();
         $account = match ($status) {

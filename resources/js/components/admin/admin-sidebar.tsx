@@ -3,7 +3,6 @@ import {
     Flag,
     LayoutGrid,
     LogOut,
-    Settings,
     ShieldCheck,
     ShieldHalf,
     Users,
@@ -59,8 +58,6 @@ export function AdminSidebar() {
             href: access().url,
             permission: 'rbac',
         },
-        // Not designed yet: rendered as unavailable, not as a dead link.
-        { label: 'Pengaturan', icon: Settings, href: null },
     ];
 
     return (

@@ -8,7 +8,6 @@ import {
     Flag,
     Lock,
     Mail,
-    ShieldCheck,
     TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -49,39 +48,28 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
         <>
             <Head title="Masuk Moderator" />
 
-            <div className="grid min-h-screen grid-cols-[1.05fr_1fr]">
+            <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
                 {/* Brand panel */}
-                <section className="relative flex flex-col overflow-hidden bg-gradient-to-br from-brand-deep via-brand-deep to-[#0b2a3a] p-12 text-white">
-                    <div className="pointer-events-none absolute -top-32 -right-32 size-[420px] rounded-full bg-brand/30 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-40 -left-24 size-[380px] rounded-full bg-brand/20 blur-3xl" />
+                <section className="flex flex-col bg-brand-deep p-10 text-white xl:p-12">
+                    <AdminLogo light sizeClassName="h-10" />
 
-                    <AdminLogo
-                        light
-                        className="relative"
-                        sizeClassName="h-10"
-                    />
-
-                    <div className="relative my-auto max-w-lg pt-8">
-                        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-semibold tracking-wider text-mint uppercase">
-                            <ShieldCheck className="size-4" /> Akses Khusus
-                            Moderator
-                        </span>
-                        <h1 className="mt-6 font-display text-4xl leading-tight font-semibold xl:text-[2.6rem]">
+                    <div className="my-auto max-w-lg py-10">
+                        <h1 className="font-display text-4xl leading-tight font-semibold xl:text-[2.6rem]">
                             Menjaga setiap ikhtiar ta'aruf tetap aman &amp;
                             beradab.
                         </h1>
-                        <p className="mt-4 text-[0.95rem] leading-relaxed text-white/70">
+                        <p className="mt-4 text-[0.95rem] leading-relaxed text-white/75">
                             Verifikasi identitas pendaftar, tangani laporan
                             pengguna, dan pastikan seluruh interaksi berada
                             dalam koridor syariah.
                         </p>
 
-                        <ul className="mt-10 space-y-4">
+                        <ul className="mt-10 space-y-3.5">
                             {highlights.map(
                                 ({ icon: Icon, title, description }) => (
                                     <li
                                         key={title}
-                                        className="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm"
+                                        className="flex gap-4 rounded-xl border border-white/15 bg-white/5 p-4"
                                     >
                                         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-mint">
                                             <Icon
@@ -103,9 +91,9 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
                         </ul>
                     </div>
 
-                    <p className="relative text-xs text-white/50">
-                        Zawjan © {new Date().getFullYear()} · Platform Ta'aruf
-                        &amp; Penjodohan Syariah Terpercaya
+                    <p className="text-xs text-white/60">
+                        Zawjan © {new Date().getFullYear()} · Panel Moderasi
+                        Ta'aruf
                     </p>
                 </section>
 

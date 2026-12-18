@@ -7,18 +7,16 @@ import {
     CircleCheck,
     CircleX,
     Download,
-    EllipsisVertical,
     Gavel,
     Heart,
     Hourglass,
+    Mars,
     MessagesSquare,
-    PersonStanding,
     Phone,
     Search,
-    SlidersHorizontal,
     TriangleAlert,
-    UserPlus,
     UsersRound,
+    Venus,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -31,17 +29,12 @@ import {
     PageHeader,
 } from '@/components/admin/admin-ui';
 import { UserSummarySheet } from '@/components/admin/user-summary-sheet';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { demoAction } from '@/lib/admin-demo';
 import { cn } from '@/lib/utils';
 import { kyc, users as usersRoute } from '@/routes/admin';
 import {
+    ban as banRoute,
     exportMethod as exportRoute,
+    restore as restoreRoute,
     suspend as suspendRoute,
     warn as warnRoute,
 } from '@/routes/admin/users';
@@ -55,8 +48,8 @@ import type {
 
 const statIcons = {
     users: UsersRound,
-    male: PersonStanding,
-    female: PersonStanding,
+    male: Mars,
+    female: Venus,
     check: CircleCheck,
     chat: MessagesSquare,
     gavel: Gavel,
@@ -222,36 +215,72 @@ export default function AdminUsers({
             { preserveScroll: true, onError: showErrors },
         );
 
+    const ban = (user: ManagedUser, reason: string) =>
+        router.post(
+            banRoute(user.id).url,
+            { reason },
+            { preserveScroll: true, onError: showErrors },
+        );
+
+    const restore = (user: ManagedUser, reason: string) =>
+        router.post(
+            restoreRoute(user.id).url,
+            { reason },
+            { preserveScroll: true, onError: showErrors },
+        );
+
     return (
         <>
             <Head title="Manajemen Pengguna" />
 
+            <PageHeader
+                title="Manajemen Pengguna"
+                description="Daftar akun terdaftar, status KYC, wali, dan penegakan sanksi."
+                actions={
+                    <AdminButton
+                        variant="secondary"
+                        icon={Download}
+                        disabled={pagination.total === 0}
+                        onClick={() =>
+                            window.location.assign(
+                                exportRoute({ query: params() }).url,
+                            )
+                        }
+                    >
+                        Export CSV
+                    </AdminButton>
+                }
+            />
+
             {/* Stats */}
-            <section className="grid grid-cols-6 gap-3" aria-label="Ringkasan">
+            <section
+                className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+                aria-label="Ringkasan"
+            >
                 {stats.map((stat) => {
                     const Icon = statIcons[stat.icon];
 
                     return (
-                        <Card key={stat.label} className="px-4 py-3.5">
+                        <Card key={stat.label} className="min-w-0 px-4 py-3.5">
                             <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs font-semibold tracking-[0.06em] text-slate-600 uppercase">
+                                <p className="truncate text-xs font-semibold tracking-[0.06em] text-slate-600 uppercase">
                                     {stat.label}
                                 </p>
                                 <Icon
                                     className={cn(
-                                        'size-4',
+                                        'size-4 shrink-0',
                                         statTones[stat.tone].icon,
                                         stat.icon === 'female' && 'text-honor',
                                     )}
                                 />
                             </div>
-                            <div className="mt-2 flex items-end justify-between gap-2">
-                                <span className="font-display text-2xl font-semibold text-brand-deep">
+                            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-1.5">
+                                <span className="text-2xl font-bold tracking-tight text-brand-deep tabular-nums">
                                     {stat.value}
                                 </span>
                                 <span
                                     className={cn(
-                                        'rounded-full px-2 py-0.5 text-xs whitespace-nowrap',
+                                        'max-w-full truncate rounded-full px-2 py-0.5 text-xs',
                                         statTones[stat.tone].pill,
                                     )}
                                 >
@@ -263,84 +292,40 @@ export default function AdminUsers({
                 })}
             </section>
 
-            <div className="mt-5">
-                <PageHeader
-                    title="Manajemen Pengguna"
-                    badge="Master Data"
-                    description="Direktori master seluruh akun terdaftar, audit kepatuhan syar'i, pantauan ruang ta'aruf berpasangan, dan kontrol administratif."
-                    actions={
-                        <>
-                            <AdminButton
-                                variant="secondary"
-                                icon={Download}
-                                disabled={pagination.total === 0}
-                                onClick={() =>
-                                    window.location.assign(
-                                        exportRoute({ query: params() }).url,
-                                    )
-                                }
-                            >
-                                Export Data CSV
-                            </AdminButton>
-                            <AdminButton
-                                variant="primary"
-                                icon={UserPlus}
-                                onClick={() =>
-                                    demoAction(
-                                        'Form tambah pengguna belum tersedia',
-                                    )
-                                }
-                            >
-                                Tambah Pengguna Manual
-                            </AdminButton>
-                        </>
-                    }
-                />
-            </div>
-
-            {/* Filters */}
-            <Card className="mt-5 flex flex-wrap items-center gap-3 p-3">
-                <label className="relative min-w-56 flex-1">
-                    <span className="sr-only">Cari pengguna</span>
-                    <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-500" />
-                    <input
-                        type="search"
-                        value={query}
-                        onChange={(e) => onSearch(e.target.value)}
-                        placeholder="Cari nama, ID, atau kota…"
-                        className="h-11 w-full rounded-lg border border-slate-200 bg-porcelain pr-3 pl-10 text-[0.95rem] placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-mint focus:outline-none"
-                    />
-                </label>
-                <Select
-                    label="Status akun"
-                    value={filters.status}
-                    options={statusOptions}
-                    onChange={(status) => visit({ status })}
-                />
-                <Select
-                    label="Kategori gender"
-                    value={filters.gender}
-                    options={genderOptions}
-                    onChange={(gender) => visit({ gender })}
-                />
-                <Select
-                    label="Verifikasi wali"
-                    value={filters.wali}
-                    options={waliOptions}
-                    onChange={(wali) => visit({ wali })}
-                />
-                <AdminButton
-                    variant="secondary"
-                    icon={SlidersHorizontal}
-                    className="h-11"
-                    onClick={() => demoAction('Filter lanjutan belum tersedia')}
-                >
-                    Filter Lanjutan
-                </AdminButton>
-            </Card>
-
-            {/* Table */}
+            {/* Table + integrated filter toolbar */}
             <Card className="mt-5 overflow-hidden">
+                <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-porcelain/50 p-3.5">
+                    <label className="relative min-w-56 flex-1">
+                        <span className="sr-only">Cari pengguna</span>
+                        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-500" />
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => onSearch(e.target.value)}
+                            placeholder="Cari nama, ID, atau kota…"
+                            className="h-10 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-10 text-sm placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-mint focus:outline-none"
+                        />
+                    </label>
+                    <Select
+                        label="Status akun"
+                        value={filters.status}
+                        options={statusOptions}
+                        onChange={(status) => visit({ status })}
+                    />
+                    <Select
+                        label="Kategori gender"
+                        value={filters.gender}
+                        options={genderOptions}
+                        onChange={(gender) => visit({ gender })}
+                    />
+                    <Select
+                        label="Verifikasi wali"
+                        value={filters.wali}
+                        options={waliOptions}
+                        onChange={(wali) => visit({ wali })}
+                    />
+                </div>
+
                 {users.length === 0 ? (
                     <EmptyState
                         icon={Search}
@@ -353,7 +338,8 @@ export default function AdminUsers({
                         }
                     />
                 ) : (
-                    <table className="w-full text-left">
+                    <div className="overflow-x-auto">
+                    <table className="w-full min-w-[820px] text-left">
                         <thead className="border-b border-slate-200 bg-porcelain text-xs font-semibold tracking-[0.06em] text-slate-600 uppercase">
                             <tr>
                                 <th scope="col" className="px-5 py-4">
@@ -410,6 +396,9 @@ export default function AdminUsers({
                                                                 'suspended' ||
                                                                 user.account
                                                                     .status ===
+                                                                    'banned' ||
+                                                                user.account
+                                                                    .status ===
                                                                     'warning'
                                                                 ? 'bg-red-500'
                                                                 : 'bg-emerald-500',
@@ -456,11 +445,7 @@ export default function AdminUsers({
                                                     {user.kyc.label}
                                                 </AdminBadge>
                                                 <AdminBadge
-                                                    tone={
-                                                        waliOk
-                                                            ? 'neutral'
-                                                            : 'neutral'
-                                                    }
+                                                    tone="neutral"
                                                     icon={waliOk ? Phone : Ban}
                                                     className={cn(
                                                         'rounded-lg py-1 whitespace-normal',
@@ -535,7 +520,7 @@ export default function AdminUsers({
                                             </p>
                                         </td>
                                         <td className="px-5 py-4">
-                                            <div className="flex items-center justify-end gap-1">
+                                            <div className="flex items-center justify-end gap-2">
                                                 {user.action === 'review' ? (
                                                     <Link
                                                         href={kyc().url}
@@ -553,45 +538,9 @@ export default function AdminUsers({
                                                             )
                                                         }
                                                     >
-                                                        Detail Profil
+                                                        Detail
                                                     </AdminButton>
                                                 )}
-                                                {/* Non-modal so focus can move into the summary panel it opens. */}
-                                                <DropdownMenu modal={false}>
-                                                    <DropdownMenuTrigger
-                                                        aria-label={`Tindakan lain untuk ${user.name}`}
-                                                        className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-porcelain"
-                                                    >
-                                                        <EllipsisVertical className="size-4" />
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent
-                                                        align="end"
-                                                        className="bg-white font-jakarta"
-                                                    >
-                                                        <DropdownMenuItem
-                                                            onSelect={() =>
-                                                                setSelectedId(
-                                                                    user.id,
-                                                                )
-                                                            }
-                                                        >
-                                                            Ringkasan Pengguna
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem
-                                                            onSelect={() =>
-                                                                setSelectedId(
-                                                                    user.id,
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                !canSanction
-                                                            }
-                                                            className="text-red-700"
-                                                        >
-                                                            Beri Sanksi…
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
                                             </div>
                                         </td>
                                     </tr>
@@ -599,9 +548,10 @@ export default function AdminUsers({
                             })}
                         </tbody>
                     </table>
+                    </div>
                 )}
 
-                <div className="flex items-center justify-between border-t border-slate-200 px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-4">
                     <p className="text-[0.95rem] text-slate-600">
                         {pagination.total === 0 ? (
                             'Tidak ada data'
@@ -613,7 +563,7 @@ export default function AdminUsers({
                                 </strong>{' '}
                                 dari{' '}
                                 <strong className="text-slate-800">
-                                    {pagination.total.toLocaleString('en-US')}
+                                    {pagination.total.toLocaleString('id-ID')}
                                 </strong>{' '}
                                 {filtering
                                     ? 'pengguna yang cocok dengan filter'
@@ -695,6 +645,8 @@ export default function AdminUsers({
                 canSanction={canSanction}
                 onWarn={warn}
                 onSuspend={suspend}
+                onBan={ban}
+                onRestore={restore}
             />
         </>
     );

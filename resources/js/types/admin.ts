@@ -16,11 +16,21 @@ export type AdminPermission =
     | 'sanctions'
     | 'rbac';
 
+export type AdminNotificationItem = {
+    id: string;
+    type: 'kyc' | 'report';
+    title: string;
+    body: string;
+    url: string;
+    createdAt: string;
+};
+
 export type SharedAdmin = {
     name: string;
     role: string;
     permissions: AdminPermission[];
     badges: { kyc: number; reports: number };
+    notifications?: AdminNotificationItem[];
 };
 
 export type AdminNavItem = {

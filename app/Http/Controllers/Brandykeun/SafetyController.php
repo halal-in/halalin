@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Brandykeun;
 
+use App\Events\AdminModerationAlert;
 use App\Http\Controllers\Controller;
 use App\Models\ChatRoom;
 use App\Models\Interest;
@@ -221,6 +222,16 @@ class SafetyController extends Controller
         );
 
         $ticket = 'REP-'.$report->id;
+
+        rescue(
+            fn () => broadcast(new AdminModerationAlert(
+                type: 'report',
+                title: "Laporan #{$ticket} ({$report->category})",
+                body: 'Laporan baru masuk menunggu tinjauan moderator.',
+                url: route('admin.reports', [], false),
+            )),
+            report: false,
+        );
 
         Inertia::flash('toast', [
             'type' => 'success',
