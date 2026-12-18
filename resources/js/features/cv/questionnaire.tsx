@@ -1,19 +1,25 @@
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { isShown } from './draft';
 import type { DraftPayload, Field, Section } from './draft';
 
 export function SectionProgress({
     titles,
     current,
     completed,
+    onSelect,
+    disabled,
 }: {
     titles: string[];
     current: number;
     completed: number[];
+    onSelect: (index: number) => void;
+    disabled: boolean;
 }) {
     return (
         <div className="space-y-2">
@@ -27,34 +33,42 @@ export function SectionProgress({
                         aria-current={index === current ? 'step' : undefined}
                         className="min-w-8 flex-1"
                     >
-                        <span
-                            className={cn(
-                                'flex size-8 items-center justify-center rounded-full border-2 text-sm font-bold',
-                                completed.includes(index) &&
-                                    index !== current &&
-                                    'border-emerald-800 bg-emerald-800 text-white dark:border-emerald-300 dark:bg-emerald-300 dark:text-emerald-950',
-                                index === current &&
-                                    'border-emerald-800 text-emerald-900 dark:border-emerald-300 dark:text-emerald-200',
-                                !completed.includes(index) &&
-                                    index !== current &&
-                                    'border-border text-muted-foreground',
-                            )}
+                        <button
+                            type="button"
+                            onClick={() => onSelect(index)}
+                            disabled={disabled}
+                            className="flex w-full flex-col items-center rounded-md text-center outline-offset-4 focus-visible:outline-2 focus-visible:outline-current enabled:cursor-pointer enabled:hover:text-primary disabled:opacity-60"
                         >
-                            {completed.includes(index) && index !== current ? (
-                                <Check className="size-4" aria-hidden />
-                            ) : (
-                                index + 1
-                            )}
-                        </span>
-                        <span className="sr-only mt-2 text-sm leading-snug font-medium md:not-sr-only">
-                            {title}
-                        </span>
-                        {completed.includes(index) && index !== current && (
-                            <span className="sr-only">
-                                {' '}
-                                (Bagian telah diperiksa dan disimpan)
+                            <span
+                                className={cn(
+                                    'flex size-8 items-center justify-center rounded-full border-2 text-sm font-bold',
+                                    completed.includes(index) &&
+                                        index !== current &&
+                                        'border-emerald-800 bg-emerald-800 text-white dark:border-emerald-300 dark:bg-emerald-300 dark:text-emerald-950',
+                                    index === current &&
+                                        'border-emerald-800 text-emerald-900 dark:border-emerald-300 dark:text-emerald-200',
+                                    !completed.includes(index) &&
+                                        index !== current &&
+                                        'border-border text-muted-foreground',
+                                )}
+                            >
+                                {completed.includes(index) &&
+                                index !== current ? (
+                                    <Check className="size-4" aria-hidden />
+                                ) : (
+                                    index + 1
+                                )}
                             </span>
-                        )}
+                            <span className="sr-only text-sm leading-snug font-medium md:not-sr-only md:mt-2">
+                                {title}
+                            </span>
+                            {completed.includes(index) && index !== current && (
+                                <span className="sr-only">
+                                    {' '}
+                                    (Bagian telah diperiksa dan disimpan)
+                                </span>
+                            )}
+                        </button>
                     </li>
                 ))}
             </ol>
@@ -90,7 +104,8 @@ export function FieldControl({
     const fromProfile = field.source === 'profile';
     const limit =
         field.kind !== 'select' && !fromProfile ? field.max_length : undefined;
-    const hasHint = Boolean(field.help || limit || fromProfile);
+    const hasHint = Boolean(field.help || limit);
+    const length = Array.from(value).length;
     const describedBy =
         [hasHint && helpId, error && errorId].filter(Boolean).join(' ') ||
         undefined;
@@ -129,19 +144,31 @@ export function FieldControl({
                     className="h-10 bg-muted dark:aria-invalid:border-red-400"
                 />
             ) : field.kind === 'select' ? (
-                <select {...control} className={cn(controlClass, 'min-h-10')}>
-                    <option value="">Pilih…</option>
-                    {field.options.map((option) => (
-                        <option key={option} value={option}>
-                            {option}
-                        </option>
-                    ))}
-                </select>
+                <div className="relative">
+                    <select
+                        {...control}
+                        className={cn(
+                            controlClass,
+                            'min-h-10 appearance-none pr-10',
+                        )}
+                    >
+                        <option value="">Pilih…</option>
+                        {field.options.map((option) => (
+                            <option key={option} value={option}>
+                                {option}
+                            </option>
+                        ))}
+                    </select>
+                    <ChevronDown
+                        aria-hidden
+                        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                </div>
             ) : field.kind === 'textarea' ? (
-                <textarea
+                <Textarea
                     {...control}
                     rows={4}
-                    className={cn(controlClass, 'resize-y')}
+                    className="min-w-0 resize-y bg-background"
                 />
             ) : (
                 <Input
@@ -155,8 +182,18 @@ export function FieldControl({
                     className="text-xs leading-relaxed text-muted-foreground"
                 >
                     {field.help && <span className="block">{field.help}</span>}
-                    {fromProfile && 'Diambil dari profil Anda.'}
-                    {limit && 'Maksimal ' + limit + ' karakter.'}
+                    {limit !== undefined && (
+                        <span
+                            className={cn(
+                                'block text-right tabular-nums',
+                                length > limit &&
+                                    'text-red-700 dark:text-red-300',
+                            )}
+                        >
+                            {length}/{limit}
+                            <span className="sr-only"> karakter</span>
+                        </span>
+                    )}
                 </p>
             )}
             {error && (
@@ -200,16 +237,17 @@ export function DraftPreview({
                     aria-labelledby={'review-' + id}
                     className="min-w-0 rounded-xl border border-border p-4"
                 >
-                    <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <div className="flex items-center justify-between gap-x-2">
                         <h3
                             id={'review-' + id}
-                            className="font-semibold text-emerald-900 dark:text-emerald-200"
+                            className="min-w-0 font-semibold text-emerald-900 dark:text-emerald-200"
                         >
                             {section.title}
                         </h3>
                         <Button
                             variant="ghost"
                             size="sm"
+                            className="shrink-0"
                             onClick={() => onEdit(index)}
                             aria-label={'Ubah bagian ' + section.title}
                         >
@@ -217,8 +255,9 @@ export function DraftPreview({
                         </Button>
                     </div>
                     <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-                        {Object.entries(section.fields).map(
-                            ([fieldId, field]) => (
+                        {Object.entries(section.fields)
+                            .filter(([, field]) => isShown(field, answers))
+                            .map(([fieldId, field]) => (
                                 <div
                                     key={fieldId}
                                     className={cn(
@@ -240,8 +279,7 @@ export function DraftPreview({
                                         />
                                     </dd>
                                 </div>
-                            ),
-                        )}
+                            ))}
                     </dl>
                 </section>
             ))}

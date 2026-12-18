@@ -15,6 +15,7 @@ export type Field = {
     source: 'profile' | 'answer';
     required: boolean;
     help?: string;
+    show_when?: { field: string; value: string };
 } & (
     | { kind: 'select'; options: string[] }
     | { kind: 'text' | 'textarea'; max_length: number }
@@ -35,6 +36,14 @@ export type DraftPayload = {
         updated_at: string | null;
     };
 };
+
+/** A follow-up input only applies while its parent holds the matching option. */
+export function isShown(field: Field, answers: Answers) {
+    return (
+        !field.show_when ||
+        answers[field.show_when.field] === field.show_when.value
+    );
+}
 
 export class DraftReadError extends Error {
     constructor(public readonly status: number) {

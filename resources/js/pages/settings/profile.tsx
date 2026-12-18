@@ -151,8 +151,14 @@ function deriveContinuity(
 ) {
     const steps = progressSteps(progress, isVerified, testIdentity);
     const next = suggestedNextStep(progress, steps, testIdentity);
+    // Pendamping steps do not count toward a participant's onboarding.
     const trackable = steps.filter(
-        (step) => step.id !== "publication" && step.tone !== "unavailable",
+        (step) =>
+            step.tone !== "unavailable" &&
+            !(
+                progress.role === "candidate" &&
+                (step.id === "invitation" || step.id === "association")
+            ),
     );
     const completedCount = trackable.filter((step) => step.complete).length;
     const progressPercent =

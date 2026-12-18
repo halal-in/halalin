@@ -15,6 +15,7 @@ export type Preferences = Record<string, Audience>;
 export type VisibilityField = {
     label: string;
     required: boolean;
+    hideable: boolean;
     maximum_visibility: Audience;
     options: Audience[];
     desired_visibility: Audience;
@@ -28,6 +29,9 @@ export type VisibilityView = {
     state_token: string | null;
     publication_version: number;
     status: 'unpublished' | 'published' | 'withdrawn';
+    listed: boolean;
+    identity: 'approved' | 'pending' | 'missing' | 'action_needed';
+    published_at: string | null;
     restriction_only: boolean;
     preferences: Preferences;
     fields: Record<string, VisibilityField>;

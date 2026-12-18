@@ -21,6 +21,8 @@ const json = { Accept: 'application/json' };
 const field = (page, id) => page.locator('#cv-' + id);
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const shown = (page, text) => page.getByText(text, { exact: true }).first().waitFor();
+const savedStatus = /^Tersimpan · \d/;
+const saved = page => page.getByText(savedStatus).first().waitFor();
 const section = (page, name) => page.getByRole('heading', { name, exact: true }).waitFor();
 const packet = (page, method) => page.waitForResponse(r => r.url() === draftUrl && r.request().method() === method);
 const save = page => button(page, 'Simpan draf');
@@ -34,7 +36,7 @@ async function context(viewport, dark) {
     await ctx.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.origin === origin.origin || url.protocol === 'data:') {
-            if (/^\/cv\/(?!draft$)/.test(url.pathname)) unexpectedRequests.push(url.pathname);
+            if (/^\/cv\/(?!(draft|visibility|publication)$)/.test(url.pathname)) unexpectedRequests.push(url.pathname);
             return route.continue();
         }
         const documentUrl = new URL(route.request().frame().url());
@@ -157,7 +159,7 @@ async function runScenarios() {
         assert.equal(await noOverflow(page), 320);
         assert.equal(await field(page, 'displayName').getAttribute('readonly'), '');
         assert.equal(await field(page, 'city').inputValue(), '');
-        assert.equal(await page.getByRole('link', { name: 'Pengaturan profil' }).getAttribute('href'), '/settings/profile');
+        assert.equal(await page.getByRole('link', { name: 'Pengaturan profil' }).count(), 0);
         assert.equal(await page.getByLabel('Nama tampilan', { exact: true }).inputValue(), 'Profil Sintetis Partial');
         assert.equal((await draft(page)).draft.lock_version, 0);
         const csrf = await page.request.put(draftUrl, { headers: json, data: { answers: {}, lock_version: 0 } });
@@ -169,7 +171,7 @@ async function runScenarios() {
         assert.equal(await field(page, 'maritalStatus').evaluate(el => el === document.activeElement), true);
         await field(page, 'occupation').fill('Aktivitas sintetis');
         assert.deepEqual(await saveAs(page, 204), { answers: { occupation: 'Aktivitas sintetis' }, lock_version: 0 });
-        await shown(page, 'Draf tersimpan');
+        await saved(page);
         await button(page, 'Bagian berikutnya').click();
         await shown(page, 'Lengkapi data ini di Pengaturan profil untuk melanjutkan.');
         assert.equal(await field(page, 'city').evaluate(el => el === document.activeElement), true);
@@ -179,8 +181,8 @@ async function runScenarios() {
         await section(page, 'Pratinjau draf pribadi');
         assert.equal(await page.getByRole('list', { name: 'Bagian CV' }).locator('svg').count(), 0);
         assert.equal(await noOverflow(page), 320);
-        await shown(page, 'Hanya Anda yang dapat melihat draf ini.');
-        await shown(page, 'Draf tersimpan');
+        await shown(page, 'CV perlu persetujuan Anda untuk dipublikasikan');
+        await saved(page);
         assert.equal(await page.getByText('Pratinjau memuat perubahan yang belum tersimpan.').count(), 0);
         return { width: 320, latestVersion: (await draft(page)).draft.lock_version, csrf: csrf.status() };
     }, mobile, true);
@@ -245,8 +247,8 @@ async function runScenarios() {
         await field(page, 'values').fill('Nilai sintetis.');
         await field(page, 'communication').fill('Komunikasi sintetis.');
         await next(page, 'Pratinjau draf pribadi', 5);
-        await shown(page, 'Hanya Anda yang dapat melihat draf ini.');
-        await shown(page, 'Draf tersimpan');
+        await shown(page, 'CV perlu persetujuan Anda untuk dipublikasikan');
+        await saved(page);
         assert.equal(await page.getByText('Pratinjau memuat perubahan yang belum tersimpan.').count(), 0);
         await shown(page, 'Ilustrator sintetis');
         await shown(page, 'Kabupaten Sintetis');
@@ -260,7 +262,7 @@ async function runScenarios() {
         assert.equal(change.answers.hobbies, '');
         assert.equal(change.answers.education, 'Sarjana');
         assert.equal(change.answers.values, 'Nilai sintetis.');
-        await shown(page, 'Draf tersimpan');
+        await saved(page);
         await page.reload();
         await section(page, 'Data dasar');
         assert.equal(await field(page, 'occupation').inputValue(), 'Ilustrator sintetis');
@@ -298,7 +300,7 @@ async function runScenarios() {
         await field(page, 'education').selectOption('Sarjana');
         await field(page, 'occupation').fill('Versi tersimpan');
         await saveAs(page, 204);
-        await shown(page, 'Draf tersimpan');
+        await saved(page);
         await field(second, 'occupation').fill('Versi tab kedua');
         assert.equal((await saveAs(second, 409)).lock_version, 0);
         assert.equal(await field(second, 'occupation').inputValue(), 'Versi tab kedua');
@@ -312,13 +314,14 @@ async function runScenarios() {
         assert.equal((await draft(second)).draft.lock_version, 1);
         assert.equal(await field(second, 'education').inputValue(), 'Sarjana');
         assert.deepEqual(await saveAs(second, 204), { answers: { occupation: 'Versi tab kedua', education: 'Sarjana' }, lock_version: 1 });
-        await shown(second, 'Draf tersimpan');
+        await saved(second);
         return { staleResponse: 409, version: (await draft(second)).draft.lock_version, unrelatedAnswerPreserved: true };
     });
 
     await scenario('Real SQLite storage failure holds the section and allows retry', async page => {
         await editor(page, 'storage');
         await field(page, 'maritalStatus').selectOption('Cerai hidup');
+        await field(page, 'education').selectOption('Sarjana');
         await field(page, 'occupation').fill('fixture-storage-block');
         await saveAs(page, 503, 'Bagian berikutnya');
         await shown(page, 'Penyimpanan sedang terganggu. Isian Anda masih ada di halaman ini. Coba simpan lagi.');
@@ -354,7 +357,7 @@ async function runScenarios() {
         await button(page, 'Periksa draf tersimpan').click();
         await shown(page, 'Draf tersimpan sudah memuat perubahan Anda.');
         await button(page, 'Gunakan draf tersimpan').click();
-        await shown(page, 'Draf tersimpan');
+        await saved(page);
         return { beforeCommitVersion: 0, committedHttp: 204, afterRecoveryVersion: 1 };
     });
 
@@ -380,11 +383,11 @@ async function runScenarios() {
         assert.equal((await sent).status(), 204);
         await button(page, 'Periksa draf tersimpan').waitFor();
         assert.equal(count, 1);
-        assert.equal(await page.getByText('Draf tersimpan', { exact: true }).count(), 0);
+        assert.equal(await page.getByText(savedStatus).count(), 0);
         assert.equal(await field(page, 'occupation').inputValue(), 'Nilai kirim sekali');
         await button(page, 'Periksa draf tersimpan').click();
         await button(page, 'Gunakan draf tersimpan').click();
-        await shown(page, 'Draf tersimpan');
+        await saved(page);
         return { putCount: count, followUpReadFailed: reloadAborted, version: (await draft(page)).draft.lock_version };
     });
 
@@ -397,7 +400,7 @@ async function runScenarios() {
         assert.equal((await draft(page)).draft.lock_version, 0);
         await button(page, 'Kembali mengedit').click();
         assert.equal(await field(page, 'occupation').inputValue(), 'Belum disimpan saat pratinjau');
-        const leave = page.getByRole('link', { name: 'Kembali ke dasbor' });
+        const leave = page.getByRole('link', { name: 'Kembali', exact: true });
         let prompted = 0;
         let discard = false;
         page.on('dialog', async dialog => {
@@ -410,15 +413,15 @@ async function runScenarios() {
         await page.waitForFunction(() => location.pathname === '/cv/draft');
         assert.equal(prompted, 1);
         await saveAs(page, 204);
-        await shown(page, 'Draf tersimpan');
+        await saved(page);
         await leave.click();
-        await page.waitForURL(/\/dashboard$/);
+        await page.waitForURL(/\/(onboarding|directory)$/);
         assert.equal(prompted, 1);
         await page.goBack({ waitUntil: 'domcontentloaded' });
         await field(page, 'occupation').fill('Isian yang dibuang');
         discard = true;
         await leave.click();
-        await page.waitForURL(/\/dashboard$/);
+        await page.waitForURL(/\/(onboarding|directory)$/);
         discard = false;
         await page.goBack({ waitUntil: 'domcontentloaded' });
         await field(page, 'occupation').waitFor();
@@ -447,14 +450,14 @@ async function runScenarios() {
         });
         assert.doesNotMatch(historyEvidence.serialized, /Synthetic private marker|Kabupaten Sintetis/);
         assert.equal(historyEvidence.encryption, true);
-        await page.getByRole('link', { name: 'Kembali ke dasbor' }).click();
-        await page.waitForURL(/\/dashboard$/);
+        await page.getByRole('link', { name: 'Kembali', exact: true }).click();
+        await page.waitForURL(/\/(onboarding|directory)$/);
         await page.goBack({ waitUntil: 'domcontentloaded' });
         await section(page, 'Data dasar');
         await preview(page);
         await shown(page, 'Synthetic private marker owner');
-        await page.getByRole('link', { name: 'Kembali ke dasbor' }).click();
-        await page.waitForURL(/\/dashboard$/);
+        await page.getByRole('link', { name: 'Kembali', exact: true }).click();
+        await page.waitForURL(/\/(onboarding|directory)$/);
         await logout(page);
         await page.goBack({ waitUntil: 'domcontentloaded' });
         await page.waitForURL(/\/login$/);
@@ -483,8 +486,10 @@ async function runScenarios() {
         assert.equal((await draft(second)).draft.answers.about, 'Synthetic private marker other');
         const resume = button(page, 'Kembali mengedit');
         if (await resume.isVisible()) {
+            // Autosave and a manual click race here; either write must be refused.
+            const rejected = packet(page, 'PUT');
             await resume.click();
-            await saveAs(page, 403);
+            assert.equal((await rejected).status(), 403);
         }
         await shown(page, 'Akses ke draf berakhir. Masuk kembali dengan akun pemilik yang memenuhi syarat.');
         assert.equal(await page.getByText('Synthetic private marker owner').count(), 0);

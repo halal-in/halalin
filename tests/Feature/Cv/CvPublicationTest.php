@@ -34,6 +34,7 @@ function cvPublicationAnswers(): array
         'readiness' => 'Siap berdiskusi',
         'criteria' => 'Saling menghormati',
         'relocation' => 'Didiskusikan bersama',
+        'education' => 'Sarjana', 'occupation' => 'Arsitek',
     ];
 }
 
@@ -48,11 +49,11 @@ function cvPublicationState(User $owner): CvPublication
 test('publication content validation uses the questionnaire and authoritative profile values', function () {
     $owner = new User(['name' => '  Nama Profil ', 'location' => ' Bandung ', 'is_verified' => false]);
     $content = CvPublicationContentValidator::validate($owner, [
-        ...cvPublicationAnswers(), 'about' => ' Perkenalan ', 'occupation' => ' ', 'education' => 'Sarjana',
+        ...cvPublicationAnswers(), 'about' => ' Perkenalan ', 'values' => ' ',
     ], cvPublicationMaximums(), ['hobbies' => 'protected']);
 
     expect($content['profile'])->toBe(['displayName' => 'Nama Profil', 'city' => 'Bandung'])
-        ->and($content['answers'])->toBe([...cvPublicationAnswers(), 'education' => 'Sarjana'])
+        ->and($content['answers'])->toBe(cvPublicationAnswers())
         ->and($content['authorized_visibility']['maritalStatus'])->toBe('protected')
         ->and($content['authorized_visibility']['hobbies'])->toBe('protected')
         ->and(array_keys($content))->toBe(['answers', 'profile', 'authorized_visibility']);

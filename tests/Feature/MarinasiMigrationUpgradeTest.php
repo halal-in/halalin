@@ -124,6 +124,7 @@ class MarinasiMigrationUpgradeTest extends TestCase
             'readiness' => 'Siap berdiskusi',
             'criteria' => 'Saling menghormati',
             'relocation' => 'Didiskusikan bersama',
+            'education' => 'Sarjana', 'occupation' => 'Arsitek',
             'hobbies' => 'Membaca',
         ];
         $owner->cvDraft()->create(['answers' => $answers, 'lock_version' => 2]);

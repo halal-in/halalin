@@ -29,6 +29,13 @@ const icons = {
     assignments: UsersRound,
 };
 
+// Pendamping steps for participants live outside this page.
+const hiddenForCandidate: Step['id'][] = [
+    'publication',
+    'invitation',
+    'association',
+];
+
 function StepList({ title, steps }: { title: string; steps: Step[] }) {
     return (
         <section>
@@ -116,70 +123,92 @@ export default function Onboarding({
         testIdentity,
     );
     const next = suggestedNextStep(progress, steps, testIdentity);
-    const account = steps.filter((step) =>
-        ['email', 'profile', 'identity'].includes(step.id),
-    );
-    const preparation = steps.filter(
-        (step) => !account.includes(step) && step.id !== 'publication',
-    );
     const candidate = progress.role === 'candidate';
-    const action = next?.action
-        ? {
-              ...next.action,
-              href:
-                  next.id === 'profile'
-                      ? editProfile.url({ query: { from: 'onboarding' } })
-                      : next.action.href,
-          }
-        : {
-              label: candidate ? 'Buka Direktori' : 'Buka Portal Pendamping',
-              href: candidate ? directory.url() : guardianPortal.url(),
-          };
+    const identity = steps.filter((step) =>
+        candidate
+            ? !hiddenForCandidate.includes(step.id) &&
+              (progress.emailConfirmed || step.id !== 'draft')
+            : ['email', 'profile', 'identity'].includes(step.id),
+    );
+    const assistance = candidate
+        ? []
+        : steps.filter((step) =>
+              ['assignments', 'invitation'].includes(step.id),
+          );
+    const awaitingIdentity =
+        !next &&
+        steps.some((step) => step.id === 'identity' && !step.complete);
+    // The CV row in the list is the way into the editor, not this card.
+    const action =
+        next?.id === 'draft' ||
+        next?.id === 'publication' ||
+        awaitingIdentity
+            ? null
+            : next?.action
+              ? {
+                    ...next.action,
+                    href:
+                        next.id === 'profile'
+                            ? editProfile.url({
+                                  query: { from: 'onboarding' },
+                              })
+                            : next.action.href,
+                }
+              : {
+                    label: candidate
+                        ? 'Buka Direktori'
+                        : 'Buka Portal Pendamping',
+                    href: candidate ? directory.url() : guardianPortal.url(),
+                };
 
     return (
         <>
             <Head title="Langkah memulai" />
-            <div className="mx-auto grid max-w-xl items-start gap-8 text-foreground md:max-w-5xl md:grid-cols-[0.92fr_1.08fr] lg:gap-16">
-                <section className="overflow-hidden rounded-2xl bg-feature text-[#f8f6e8]">
+            <div
+                data-center-page
+                className="mx-auto grid w-full max-w-xl items-start gap-8 text-foreground md:max-w-5xl md:grid-cols-[0.92fr_1.08fr] md:items-stretch lg:gap-16"
+            >
+                <section className="flex h-full flex-col overflow-hidden rounded-2xl bg-feature text-[#f8f6e8]">
                     <div className="px-6 pt-7 lg:px-9 lg:pt-10">
                         <h1 className="font-serif text-[clamp(1.625rem,8vw,2rem)] leading-tight font-semibold text-balance md:text-3xl lg:text-[2.5rem]">
                             Langkah memulai
                         </h1>
                         <p className="mt-4 max-w-md text-base leading-7 text-[#deece1]">
                             {next?.detail ??
-                                (candidate
-                                    ? 'Persiapan utama Anda sudah lengkap. Silakan buka direktori calon.'
-                                    : 'Persiapan utama Anda sudah lengkap. Pantau peserta dampingan di portal pendamping.')}
+                                (awaitingIdentity
+                                    ? 'Menunggu verifikasi KYC. Status terbaru tampil pada daftar Verifikasi Identitas.'
+                                    : candidate
+                                      ? 'Persiapan utama Anda sudah lengkap. Silakan buka direktori calon.'
+                                      : 'Persiapan utama Anda sudah lengkap. Pantau peserta dampingan di portal pendamping.')}
                         </p>
-                        <a
-                            href={action.href}
-                            className="mt-6 inline-flex min-h-12 max-w-full items-center gap-3 rounded-xl bg-[#f9f3d9] px-5 py-3 text-sm font-bold text-[#113e32] outline-offset-4 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
-                        >
-                            {action.label}{' '}
-                            <ArrowRight
-                                aria-hidden
-                                className="size-4 shrink-0"
-                            />
-                        </a>
+                        {action && (
+                            <a
+                                href={action.href}
+                                className="mt-6 inline-flex min-h-12 max-w-full items-center gap-3 rounded-xl bg-[#f9f3d9] px-5 py-3 text-sm font-bold text-[#113e32] outline-offset-4 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
+                            >
+                                {action.label}{' '}
+                                <ArrowRight
+                                    aria-hidden
+                                    className="size-4 shrink-0"
+                                />
+                            </a>
+                        )}
                     </div>
                     <img
                         src="/zawjan-journey.svg"
                         alt=""
                         width="480"
                         height="245"
-                        className="mt-5 h-auto w-full md:mt-8"
+                        className="mt-auto h-auto w-full pt-5 md:pt-8"
                     />
                 </section>
 
-                <div className="min-w-0 space-y-8">
-                    <StepList title="Akun dan identitas" steps={account} />
+                <div className="min-w-0 space-y-8 md:flex md:flex-col md:justify-center">
+                    <StepList title="Verifikasi Identitas" steps={identity} />
                     {progress.emailConfirmed ? (
-                        <StepList
-                            title={
-                                candidate ? 'Persiapan ta’aruf' : 'Pendampingan'
-                            }
-                            steps={preparation}
-                        />
+                        !candidate && (
+                            <StepList title="Pendampingan" steps={assistance} />
+                        )
                     ) : (
                         <p className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
                             <LockKeyhole
@@ -187,7 +216,7 @@ export default function Onboarding({
                                 className="mt-1 size-4 shrink-0"
                             />
                             {candidate
-                                ? 'Setelah email dikonfirmasi, Anda bisa melengkapi profil, menyiapkan CV, dan mengundang Pendamping.'
+                                ? 'Setelah email dikonfirmasi, Anda bisa melengkapi profil dan menyiapkan CV.'
                                 : 'Setelah email dikonfirmasi, Anda bisa melengkapi profil dan memeriksa undangan pendampingan.'}
                         </p>
                     )}
@@ -199,8 +228,7 @@ export default function Onboarding({
                                     aria-hidden
                                     className="mt-1 size-4 shrink-0"
                                 />
-                                Hanya Anda yang bisa melihat draf. Penerbitan CV
-                                perlu persetujuan Anda di editor.
+                                CV perlu persetujuan Anda untuk dipublikasikan
                             </p>
                         )}
                 </div>

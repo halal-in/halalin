@@ -31,6 +31,7 @@ function lifecycleAnswers(): array
         'readiness' => 'Siap berdiskusi',
         'criteria' => 'Saling menghormati',
         'relocation' => 'Didiskusikan bersama',
+        'education' => 'Sarjana', 'occupation' => 'Arsitek',
         'hobbies' => 'Membaca',
     ];
 }

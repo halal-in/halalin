@@ -27,8 +27,8 @@ test('each CV field retains its approved label, input, requiredness, and limit o
         'displayName' => ['Nama tampilan', 'text', true, 40],
         'city' => ['Kota domisili', 'text', true, 40],
         'maritalStatus' => ['Status perkawinan (dinyatakan)', 'select', true, ['Belum pernah menikah', 'Cerai hidup', 'Cerai mati']],
-        'education' => ['Pendidikan terakhir', 'select', false, ['SMA/sederajat', 'Diploma', 'Sarjana', 'Magister', 'Doktor', 'Lainnya']],
-        'occupation' => ['Pekerjaan / aktivitas', 'text', false, 60],
+        'education' => ['Pendidikan terakhir', 'select', true, ['SMA/sederajat', 'Diploma', 'Sarjana', 'Magister', 'Doktor', 'Lainnya']],
+        'occupation' => ['Pekerjaan / aktivitas', 'text', true, 60],
         'about' => ['Perkenalan singkat', 'textarea', true, 600],
         'hobbies' => ['Kegiatan yang disukai', 'text', false, 120],
         'readiness' => ['Kesiapan menikah', 'textarea', true, 500],
@@ -76,7 +76,7 @@ test('CV definitions contain only consistent questionnaire metadata', function (
             $keys = ['label', 'kind', 'source', 'required', $detail];
 
             expect($field)->toHaveKeys($keys)
-                ->and(array_diff_key($field, array_flip($keys)))->toBeEmpty();
+                ->and(array_diff_key($field, array_flip([...$keys, 'hideable', 'other'])))->toBeEmpty();
 
             if ($isSelect) {
                 $options = $field['options'];

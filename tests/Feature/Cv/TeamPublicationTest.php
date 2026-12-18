@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->draft = $this->owner->cvDraft()->create(['lock_version' => 1, 'answers' => [
         'maritalStatus' => 'Belum pernah menikah', 'about' => 'Perkenalan awal',
         'readiness' => 'Siap berdiskusi', 'criteria' => 'Saling menghormati',
-        'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana',
+        'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek',
     ]]);
     $this->payload = [
         'action' => 'publish', 'state_token' => null, 'lock_version' => 1,
@@ -53,10 +53,8 @@ test('publication requires an enabled environment and current owner context', fu
     $this->assertDatabaseEmpty('cv_publications');
 });
 
-test('publication rechecks latest approval, age and saved content', function () {
+test('publication does not wait for identity approval but rechecks age and saved content', function () {
     $this->kyc->update(['status' => 'pending']);
-    $this->putJson(route('cv.publication'), $this->payload)->assertForbidden();
-    $this->kyc->update(['status' => 'approved']);
     $this->owner->update(['date_of_birth' => null]);
     $this->putJson(route('cv.publication'), $this->payload)->assertForbidden();
     $this->owner->update(['date_of_birth' => '1998-06-01', 'location' => 'Depok']);

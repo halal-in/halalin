@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import type { DraftPayload } from './draft';
+import { publicationStatus } from './publication-status';
 import { audienceLabels, changePublication, readVisibility, saveVisibility } from './visibility';
 import type {
     Audience,
@@ -47,13 +49,19 @@ type VisibilityProps = {
     owner: number;
     disabled?: boolean;
     draft?: DraftPayload;
+    onView?: (view: VisibilityView) => void;
 };
 
 export function VisibilitySettings(props: VisibilityProps) {
     return <OwnerVisibilityDialog key={props.owner} {...props} />;
 }
 
-function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
+function OwnerVisibilityDialog({
+    owner,
+    disabled,
+    draft,
+    onView,
+}: VisibilityProps) {
     const [open, setOpen] = useState(false);
     const [view, setView] = useState<VisibilityView>();
     const [edits, setEdits] = useState<Preferences>({});
@@ -71,6 +79,7 @@ function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
     const dirty = Object.keys(edits).length > 0;
 
     function useView(payload: VisibilityView, nextEdits: Preferences = {}) {
+        onView?.(payload);
         setView(payload);
         setEdits(nextEdits);
         setRecovery(undefined);
@@ -95,7 +104,7 @@ function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
             const choicesChanged = Object.entries(edits).some(
                 ([id, choice]) =>
                     !payload.fields[id]?.options.includes(choice) ||
-                    payload.fields[id].required,
+                    !payload.fields[id].hideable,
             );
             if (view.state_token !== payload.state_token || choicesChanged) {
                 setRecovery({ reason: 'conflict', latest: payload });
@@ -243,17 +252,36 @@ function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
             const response = action
                 ? await changePublication(owner, view, action, draft)
                 : await saveVisibility(owner, view, edits);
+            if (response.status !== 200) {
+                toast.error(
+                    action === 'publish'
+                        ? 'Gagal mempublikasikan CV.'
+                        : action === 'withdraw'
+                          ? 'Gagal menarik publikasi CV.'
+                          : 'Gagal menyimpan preferensi visibilitas.',
+                    { id: action ? 'cv-publication' : 'cv-visibility' },
+                );
+            }
             if (response.status === 200) {
                 useView(await response.json());
                 if (action) {
                     setNotice(action === 'publish' ? 'CV uji diterbitkan.' : 'Publikasi CV ditarik.');
+                    toast.success(
+                        action === 'publish'
+                            ? 'CV berhasil dipublikasikan.'
+                            : 'Publikasi CV berhasil ditarik.',
+                        { id: 'cv-publication' },
+                    );
                 } else {
                     setSaved(true);
+                    toast.success('Preferensi visibilitas berhasil disimpan.', {
+                        id: 'cv-visibility',
+                    });
                 }
             } else if (action && response.status === 422) {
                 setNotice('Lengkapi profil dan semua jawaban wajib, lalu simpan draf.');
             } else if (action && response.status === 403) {
-                setNotice('Periksa akun dan persetujuan identitas uji di pengaturan profil.');
+                setNotice('Lengkapi data profil (tanggal lahir, telepon, domisili) sebelum menerbitkan CV.');
             } else if (action && response.status === 409) {
                 setNotice('Profil, draf, atau preferensi berubah. Muat ulang halaman dan tinjau kembali.');
             } else if (response.status === 422) {
@@ -289,6 +317,9 @@ function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
             }
         } catch {
             setRecovery({ reason: 'unconfirmed' });
+            toast.error('Koneksi bermasalah. Perubahan belum dapat dipastikan.', {
+                id: 'cv-visibility',
+            });
         } finally {
             busy.current = false;
             setSaving(false);
@@ -374,7 +405,7 @@ function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
                                                         {view.status === 'published' ? 'Terbitkan ulang CV uji' : 'Terbitkan CV uji'}
                                                     </Button>
                                                 ) : !view.restriction_only && (
-                                                    <p>Buka editor dan simpan draf untuk menerbitkan CV.</p>
+                                                    <p>Simpan draf terlebih dahulu untuk menerbitkan CV.</p>
                                                 )}
                                                 {view.status === 'published' && (
                                                     <Button variant="outline" disabled={saving} onClick={() => void save('withdraw')}>
@@ -485,6 +516,8 @@ function OwnerVisibilityDialog({ owner, disabled, draft }: VisibilityProps) {
 }
 
 function VisibilitySummary({ view }: { view: VisibilityView }) {
+    const status = publicationStatus(view);
+
     return (
         <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3 text-sm">
             <p className="font-semibold">
@@ -494,6 +527,11 @@ function VisibilitySummary({ view }: { view: VisibilityView }) {
                       ? 'Publikasi telah ditarik'
                       : 'CV diterbitkan · Versi ' + view.publication_version}
             </p>
+            {view.status === 'published' && (
+                <p className="font-medium">
+                    {status.label}. {status.detail}
+                </p>
+            )}
             {view.status === 'unpublished' ? (
                 <p>Preferensi disimpan untuk penerbitan mendatang.</p>
             ) : (
@@ -543,7 +581,7 @@ function VisibilityRow({
 }) {
     const controlId = 'visibility-' + id;
     const errorId = controlId + '-error';
-    const editable = !field.required && field.options.length > 1;
+    const editable = field.hideable && field.options.length > 1;
 
     return (
         <section
@@ -561,7 +599,11 @@ function VisibilityRow({
                     </h3>
                 )}
                 <span className="text-xs text-muted-foreground">
-                    {field.required ? 'Wajib · Tetap' : 'Opsional'}
+                    {!field.hideable
+                        ? 'Wajib · Tetap'
+                        : field.required
+                          ? 'Wajib diisi · Boleh disembunyikan'
+                          : 'Opsional'}
                 </span>
             </div>
             {editable ? (
@@ -661,7 +703,7 @@ function ReviewChanges({
               differences.filter(
                   ([id, choice]) =>
                       latest.fields[id]?.options.includes(choice) &&
-                      !latest.fields[id].required,
+                      latest.fields[id].hideable,
               ),
           )
         : {};

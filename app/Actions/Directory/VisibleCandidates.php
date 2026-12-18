@@ -184,7 +184,8 @@ final class VisibleCandidates
      */
     private function matches(array $card, string $keyword, array $educations): bool
     {
-        return ($educations === [] || in_array($card['education'] ?? null, $educations, true))
+        // The query already matched the stored options; the card may show free text instead.
+        return ($educations === [] || isset($card['education']))
             && ($keyword === ''
                 || mb_stripos($card['city'] ?? '', $keyword) !== false
                 || mb_stripos($card['occupation'] ?? '', $keyword) !== false);

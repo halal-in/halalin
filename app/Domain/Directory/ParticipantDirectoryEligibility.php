@@ -42,7 +42,7 @@ final class ParticipantDirectoryEligibility implements DirectoryEligibility
         $cutoff = User::ageCalendarDate()->subYearsNoOverflow(User::MINIMUM_AGES_BY_ROLE['candidate']);
         $genderExpr = "COALESCE(review.test_gender, CASE WHEN users.is_verified = 1 AND users.gender IN ('male', 'female') THEN users.gender END)";
 
-        return User::query()->participants()
+        $query = User::query()->participants()
             ->join('kyc_verifications as review', 'review.user_id', '=', 'users.id')
             ->join('cv_publications as cv', 'cv.user_id', '=', 'users.id')
             ->whereNotNull('users.email_verified_at')
@@ -52,14 +52,14 @@ final class ParticipantDirectoryEligibility implements DirectoryEligibility
             ->where('users.phone_number', '!=', '')
             ->where('users.location', '!=', '')
             ->where('review.id', $latestReview)
-            ->where('review.status', 'approved')
-            ->whereNotNull('review.reviewed_by')
             ->whereRaw("{$genderExpr} IN ('male', 'female')")
-            ->whereColumn('cv.published_at', '>=', 'review.reviewed_at')
             ->where('cv.publication_version', '>', 0)
             ->whereNull('cv.withdrawn_at')
             ->whereIn('cv.snapshot->answers->maritalStatus', CvPublicationContentValidator::fields()['maritalStatus']['options'])
             ->where('cv.snapshot->authorized_visibility->displayName', 'catalog');
+
+        // A CV published before the approval becomes visible once the latest review is final.
+        return KycVerification::whereFinallyApproved($query, 'review');
     }
 
     public function catalogIdentity(User $viewer, CvPublication $publication): ?string

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Cv;
 
 use App\Actions\Cv\SaveCvDraft;
+use App\Domain\Cv\CvPublicationContentValidator;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cv\SaveCvDraftRequest;
 use App\Http\Responses\PrivateInertiaPage;
@@ -11,7 +12,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
@@ -34,7 +34,7 @@ class CvDraftController extends Controller
         $draft = $user->cvDraft()->first();
 
         return response()->json([
-            'schema' => ['sections' => Config::array('taaruf_cv.sections')],
+            'schema' => ['sections' => CvPublicationContentValidator::editorSections()],
             'profile' => ['displayName' => $user->name, 'city' => $user->location],
             'draft' => [
                 'answers' => (object) ($draft->answers ?? []),

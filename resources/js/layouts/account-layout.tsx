@@ -11,7 +11,8 @@ export default function AccountLayout({
     return (
         <div className="flex min-h-dvh w-full flex-col bg-background text-foreground">
             <Navbar />
-            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+            {/* A page marked data-center-page is centred in the remaining height. */}
+            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 has-data-center-page:flex has-data-center-page:flex-col has-data-center-page:justify-center sm:px-6 sm:py-12">
                 {children}
             </main>
             <Footer />

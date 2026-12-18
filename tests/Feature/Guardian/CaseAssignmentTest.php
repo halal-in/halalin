@@ -29,7 +29,7 @@ beforeEach(function () {
         if ($role === 'candidate') {
             $user->cvDraft()->create(['lock_version' => 1, 'answers' => [
                 'maritalStatus' => 'Belum pernah menikah', 'about' => 'Halo',
-                'readiness' => 'Siap', 'criteria' => 'Baik', 'relocation' => 'Didiskusikan bersama',
+                'readiness' => 'Siap', 'criteria' => 'Baik', 'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek',
             ]]);
             $authority = new TestCvPublicationAuthority(['displayName' => $user->name, 'city' => 'Solo']);
             (new CvPublicationLifecycle($authority))->publish($user, 1, null);

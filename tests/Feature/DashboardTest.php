@@ -29,6 +29,7 @@ test('an unconfirmed participant can view onboarding without unlocking protected
             'emailConfirmed' => false,
             'profileComplete' => null,
             'privateCv' => 'unavailable',
+            'cvPublished' => false,
             'invitation' => 'unavailable',
             'association' => 'unavailable',
         ]));
@@ -75,6 +76,7 @@ test('participant summaries reflect owner data without exposing private module d
                 'emailConfirmed' => true,
                 'profileComplete' => true,
                 'privateCv' => 'saved',
+                'cvPublished' => false,
                 'invitation' => 'none',
                 'association' => 'pending_eligibility',
             ])

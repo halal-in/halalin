@@ -5,8 +5,10 @@ namespace App\Actions\Cv;
 use App\Domain\Cv\CvAudience;
 use App\Domain\Cv\CvPublicationContentValidator;
 use App\Domain\Cv\TestCvPublicationAuthority;
+use App\Domain\Directory\DirectoryEligibility;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
 use App\Models\CvPublication;
+use App\Models\KycVerification;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +18,8 @@ use RuntimeException;
 /** @phpstan-import-type AudienceMap from CvPublicationContentValidator */
 final class CvVisibilityPreferences
 {
+    public function __construct(private readonly DirectoryEligibility $directory) {}
+
     public function canRestrictExisting(User $owner): bool
     {
         return $this->isConfirmedParticipant($owner)
@@ -30,7 +34,7 @@ final class CvVisibilityPreferences
         $publication = CvPublication::query()->whereBelongsTo($owner, 'user')->first();
         $restrictionOnly = $this->restrictionOnly($owner, $publication);
 
-        return $this->view($publication, $this->maximums(), $restrictionOnly);
+        return $this->view($owner, $publication, $this->maximums(), $restrictionOnly);
     }
 
     /**
@@ -67,7 +71,7 @@ final class CvVisibilityPreferences
                 throw new RuntimeException('The CV visibility preferences could not be saved.');
             }
 
-            return $this->view($publication, $maximums, $restrictionOnly);
+            return $this->view($owner, $publication, $maximums, $restrictionOnly);
         });
     }
 
@@ -108,7 +112,7 @@ final class CvVisibilityPreferences
      * @param  AudienceMap  $maximums
      * @return array<string, mixed>
      */
-    private function view(?CvPublication $publication, array $maximums, bool $restrictionOnly): array
+    private function view(User $owner, ?CvPublication $publication, array $maximums, bool $restrictionOnly): array
     {
         $preferences = CvPublicationContentValidator::normalizeStoredPreferences($publication->desired_visibility ?? [], $maximums);
         $fields = [];
@@ -123,8 +127,9 @@ final class CvVisibilityPreferences
             $fields[$id] = [
                 'label' => $field['label'],
                 'required' => $field['required'],
+                'hideable' => CvPublicationContentValidator::isHideable($field),
                 'maximum_visibility' => $maximum->value,
-                'options' => $field['required'] ? [$maximum->value] : array_values(array_map(static fn (CvAudience $choice): string => $choice->value, $options)),
+                'options' => ! CvPublicationContentValidator::isHideable($field) ? [$maximum->value] : array_values(array_map(static fn (CvAudience $choice): string => $choice->value, $options)),
                 'desired_visibility' => $desired->value,
                 'authorized_visibility' => $publication->snapshot['authorized_visibility'][$id] ?? null,
                 'effective_visibility' => $effective?->value,
@@ -132,15 +137,27 @@ final class CvVisibilityPreferences
             ];
         }
 
+        $status = match (true) {
+            $publication?->snapshot === null => 'unpublished',
+            $publication->withdrawn_at !== null => 'withdrawn',
+            default => 'published',
+        };
+        $review = KycVerification::query()->whereBelongsTo($owner, 'user')->latest('id')->first();
+
         return [
             'test_publication' => TestCvPublicationAuthority::enabled(),
             'state_token' => $publication?->stateToken(),
             'publication_version' => $publication->publication_version ?? 0,
-            'status' => match (true) {
-                $publication?->snapshot === null => 'unpublished',
-                $publication->withdrawn_at !== null => 'withdrawn',
-                default => 'published',
+            'status' => $status,
+            // Publication and visibility are separate: published CVs stay hidden until identity is approved.
+            'listed' => $status === 'published' && $this->directory->canView($owner),
+            'identity' => match (true) {
+                $review === null => 'missing',
+                $review->isFinallyApproved() => 'approved',
+                $review->status === 'pending' => 'pending',
+                default => 'action_needed',
             },
+            'published_at' => $publication?->published_at?->toISOString(),
             'restriction_only' => $restrictionOnly,
             'preferences' => (object) $preferences,
             'fields' => $fields,

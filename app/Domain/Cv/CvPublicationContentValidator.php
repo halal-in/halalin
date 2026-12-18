@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * @phpstan-type AudienceMap array<string, value-of<CvAudience>>
  * @phpstan-type Snapshot array{answers: array<string, string>, profile: array{displayName: string, city: string}, authorized_visibility: AudienceMap}
- * @phpstan-type CvField array{label: string, source: 'answer'|'profile', required: bool, kind: 'select', options: list<string>}|array{label: string, source: 'answer'|'profile', required: bool, kind: 'text'|'textarea', max_length: int}
+ * @phpstan-type CvOther array{id: string, when: string, label: string, max_length: int}
+ * @phpstan-type CvField array{label: string, source: 'answer'|'profile', required: bool, hideable?: bool, kind: 'select', options: list<string>, other?: CvOther}|array{label: string, source: 'answer'|'profile', required: bool, hideable?: bool, kind: 'text'|'textarea', max_length: int}
  */
 final class CvPublicationContentValidator
 {
@@ -39,6 +40,20 @@ final class CvPublicationContentValidator
         }
 
         $trim = static fn (mixed $value): mixed => is_string($value) ? Str::trim($value) : $value;
+
+        foreach ($answerFields as $parent => $field) {
+            $other = $field['other'] ?? null;
+            if ($other === null) {
+                continue;
+            }
+
+            $rules['answers'] = ['present', $rules['answers'][1].','.$other['id']];
+            if ($trim($answers[$parent] ?? null) === $other['when']) {
+                $rules['answers.'.$other['id']] = ['bail', 'required', 'string', 'encoding:UTF-8', 'max:'.$other['max_length']];
+            } else {
+                unset($answers[$other['id']]);
+            }
+        }
 
         /** @var array{answers: array<string, string>, profile: array{displayName: string, city: string}} $content */
         $content = Validator::make([
@@ -112,7 +127,7 @@ final class CvPublicationContentValidator
     private static function validateVisibilityShape(array $systemMaximums, array $preferences): array
     {
         $fields = self::fields();
-        $optionalFields = array_filter($fields, static fn (array $field): bool => ! $field['required']);
+        $optionalFields = array_filter($fields, static fn (array $field): bool => self::isHideable($field));
         $audienceRule = ['bail', 'required', 'string', Rule::enum(CvAudience::class)];
         $rules = [
             'maximum_visibility' => ['present', 'array:'.implode(',', array_keys($fields))],
@@ -131,6 +146,44 @@ final class CvPublicationContentValidator
         ], $rules)->validate();
 
         return $visibility;
+    }
+
+    /**
+     * Whether the owner may narrow the audience. Separate from being required.
+     *
+     * @param  CvField  $field
+     */
+    public static function isHideable(array $field): bool
+    {
+        return $field['hideable'] ?? ! $field['required'];
+    }
+
+    /**
+     * Sections as the editor renders them, with each free-text follow-up as its own input.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function editorSections(): array
+    {
+        /** @var array<string, array{title: string, fields: array<string, CvField>}> $sections */
+        $sections = Config::array('taaruf_cv.sections');
+
+        foreach ($sections as $sectionId => $section) {
+            $fields = [];
+            foreach ($section['fields'] as $id => $field) {
+                $fields[$id] = $field;
+                if (isset($field['other'])) {
+                    $fields[$field['other']['id']] = [
+                        'label' => $field['other']['label'], 'kind' => 'text', 'source' => 'answer',
+                        'required' => true, 'max_length' => $field['other']['max_length'],
+                        'show_when' => ['field' => $id, 'value' => $field['other']['when']],
+                    ];
+                }
+            }
+            $sections[$sectionId]['fields'] = $fields;
+        }
+
+        return $sections;
     }
 
     /** @return array<string, CvField> */

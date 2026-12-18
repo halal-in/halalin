@@ -62,6 +62,7 @@ function directoryFixturePublication(User $owner, array $answers = []): CvPublic
             'maritalStatus' => 'Belum pernah menikah',
             'about' => 'Perkenalan yang disetujui',
             'education' => 'Sarjana',
+            'occupation' => 'Arsitek',
             'readiness' => 'Kesiapan pribadi',
             'criteria' => 'Kriteria pribadi',
             'relocation' => 'Didiskusikan bersama',
@@ -157,6 +158,7 @@ test('the directory returns only approved snapshot fields and a minimal viewer i
                 'city' => 'Bandung',
                 'summary' => 'Perkenalan yang disetujui',
                 'education' => 'Sarjana',
+                'occupation' => 'Arsitek',
             ]])
             ->where('auth.user.id', $this->viewer->id)
             ->missing('auth.user.email')
@@ -208,7 +210,7 @@ test('the directory excludes self, ineligible targets, drafts, withdrawn and unp
 test('owner restrictions and current maximums hide fields without exposing contact text', function () {
     $owner = User::factory()->candidate()->create(['name' => 'Nama Disetujui', 'location' => 'Kota Terbatas']);
     $publication = directoryFixturePublication($owner, ['about' => 'Hubungi hidden@example.test atau 0812-3456-7890']);
-    $publication->setVisibilityPreferences(['education' => 'owner_only'], directoryFixtureMaximums());
+    $publication->setVisibilityPreferences(['education' => 'owner_only', 'occupation' => 'owner_only'], directoryFixtureMaximums());
     $publication->save();
     config(['taaruf_cv_visibility.maximum_visibility.city' => 'protected']);
 

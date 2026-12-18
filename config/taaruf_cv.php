@@ -30,14 +30,19 @@ return [
                     'label' => 'Pendidikan terakhir',
                     'kind' => 'select',
                     'source' => 'answer',
-                    'required' => false,
+                    'required' => true,
+                    // Required to publish, but the owner may still hide it.
+                    'hideable' => true,
                     'options' => ['SMA/sederajat', 'Diploma', 'Sarjana', 'Magister', 'Doktor', 'Lainnya'],
+                    // Free text asked for one option. It shares education's audience.
+                    'other' => ['id' => 'educationOther', 'when' => 'Lainnya', 'label' => 'Sebutkan pendidikan Anda', 'max_length' => 60],
                 ],
                 'occupation' => [
                     'label' => 'Pekerjaan / aktivitas',
                     'kind' => 'text',
                     'source' => 'answer',
-                    'required' => false,
+                    'required' => true,
+                    'hideable' => true,
                     'max_length' => 60,
                 ],
             ],

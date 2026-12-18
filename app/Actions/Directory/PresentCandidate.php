@@ -40,6 +40,11 @@ final class PresentCandidate
         ] as $key => [$section, $field]) {
             if ($this->isCatalog($publication, $maximums, $field)) {
                 $value = data_get($publication->snapshot, "{$section}.{$field}");
+                if ($field === 'education' && $value === 'Lainnya') {
+                    // Owner free text, shown only if it carries no contact details.
+                    $other = data_get($publication->snapshot, 'answers.educationOther');
+                    $value = $this->safeText($other) ? $other : $value;
+                }
                 if ($this->safeText($value)) {
                     $card[$key] = trim($value);
                 }

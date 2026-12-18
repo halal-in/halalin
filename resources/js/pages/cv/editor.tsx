@@ -1,7 +1,9 @@
 import { BrandLogo } from '@/components/brand-logo';
 import { Head, usePage } from "@inertiajs/react";
-import { ArrowLeft, Eye, LockKeyhole } from "lucide-react";
+import { Eye, LockKeyhole } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -9,6 +11,7 @@ import {
     checkDraftAccess,
     changedAnswers,
     DraftReadError,
+    isShown,
     mergeConcurrentAnswers,
     readDraft,
     trimAnswer,
@@ -22,9 +25,12 @@ import {
     FieldControl,
     SectionProgress,
 } from "@/features/cv/questionnaire";
+import { CvBreadcrumbs } from "@/features/cv/breadcrumbs";
+import { publicationStatus } from "@/features/cv/publication-status";
+import { changePublication, readVisibility } from "@/features/cv/visibility";
+import type { VisibilityView } from "@/features/cv/visibility";
 import { VisibilitySettings } from "@/features/cv/visibility-settings";
 import { onboarding } from "@/routes";
-import { edit as editProfile } from "@/routes/profile";
 import type { Auth } from "@/types";
 
 export default function CvEditorPage() {
@@ -38,6 +44,7 @@ function PrivateEditor({ owner, backHref }: { owner: number; backHref: string })
     const [checking, setChecking] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
     const [loadAttempt, setLoadAttempt] = useState(0);
+    const [currentSection, setCurrentSection] = useState<string>();
     const content = useRef<HTMLDivElement>(null);
     const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -131,16 +138,20 @@ function PrivateEditor({ owner, backHref }: { owner: number; backHref: string })
             <header className="border-b border-border bg-card">
                 <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-8">
                     <BrandLogo className="h-7 sm:h-8" />
-                    <Button asChild variant="ghost" className="min-h-10">
-                        <a href={backHref}>
-                            <ArrowLeft aria-hidden /> Kembali
-                        </a>
-                    </Button>
                 </div>
             </header>
             <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-8 sm:py-10">
+                <CvBreadcrumbs
+                    backHref={backHref}
+                    parentLabel={
+                        backHref.startsWith("/directory")
+                            ? "Direktori"
+                            : "Langkah memulai"
+                    }
+                    current={initial && !denied ? currentSection : undefined}
+                />
                 <div>
-                    <h1 className="font-serif text-3xl font-semibold text-emerald-950 sm:text-4xl dark:text-emerald-100">
+                    <h1 className="font-serif text-3xl font-semibold text-heading sm:text-4xl">
                         Lengkapi CV ta’aruf
                     </h1>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -193,6 +204,7 @@ function PrivateEditor({ owner, backHref }: { owner: number; backHref: string })
                                 owner={owner}
                                 checking={checking || loadFailed}
                                 initial={initial}
+                                onSection={setCurrentSection}
                                 onDenied={() => {
                                     setInitial(undefined);
                                     setDenied(true);
@@ -215,11 +227,13 @@ function Editor({
     checking,
     initial,
     onDenied,
+    onSection,
 }: {
     owner: number;
     checking: boolean;
     initial: DraftPayload;
     onDenied: () => void;
+    onSection: (title: string) => void;
 }) {
     const [loaded, setLoaded] = useState(initial);
     const [answers, setAnswers] = useState(initial.draft.answers);
@@ -234,6 +248,9 @@ function Editor({
     const [autoSavePaused, setAutoSavePaused] = useState(false);
     const [recovery, setRecovery] = useState<"conflict" | "unconfirmed">();
     const [latest, setLatest] = useState<DraftPayload>();
+    const [saveFailed, setSaveFailed] = useState(false);
+    const [publication, setPublication] = useState<VisibilityView>();
+    const [publishing, setPublishing] = useState(false);
     const busy = useRef(false);
     const answersRef = useRef(answers);
     const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -253,6 +270,64 @@ function Editor({
                 Boolean(validateAnswer(field, answers[id] ?? "")),
         ),
     );
+
+    const sectionTitle = preview ? "Tinjau" : section.title;
+    useEffect(() => onSection(sectionTitle), [onSection, sectionTitle]);
+
+    async function loadPublication(signal: AbortSignal) {
+        try {
+            const response = await readVisibility(owner, signal);
+            if (response.ok) setPublication(await response.json());
+        } catch {
+            // The status badge stays hidden; the visibility dialog reports errors.
+        }
+    }
+
+    useEffect(() => {
+        const request = new AbortController();
+        void loadPublication(request.signal);
+        return () => request.abort();
+    }, [owner]);
+
+    async function publish() {
+        if (!publication || dirty || publishing || busy.current) return;
+        setPublishing(true);
+        const id = "cv-publication";
+        try {
+            const response = await changePublication(
+                owner,
+                publication,
+                "publish",
+                loaded,
+            );
+            if (response.status === 200) {
+                setPublication(await response.json());
+                toast.success("CV berhasil dipublikasikan.", { id });
+                return;
+            }
+            toast.error(
+                response.status === 422
+                    ? "Gagal mempublikasikan. Lengkapi semua jawaban wajib, lalu simpan draf."
+                    : response.status === 403
+                      ? "Gagal mempublikasikan. Lengkapi data profil Anda."
+                      : response.status === 409
+                        ? "Data telah berubah. Tinjau kembali, lalu coba lagi."
+                        : "Gagal mempublikasikan CV. Coba lagi.",
+                { id },
+            );
+            if (response.status === 409)
+                await loadPublication(new AbortController().signal);
+        } catch {
+            toast.error("Koneksi bermasalah. Periksa status publikasi.", { id });
+        } finally {
+            setPublishing(false);
+        }
+    }
+
+    function failSave(message: string) {
+        setSaveFailed(true);
+        toast.error(message, { id: "cv-save" });
+    }
 
     function cancelAutoSave() {
         if (autoSaveTimer.current !== undefined) {
@@ -293,6 +368,7 @@ function Editor({
     }
 
     function showErrors(fieldErrors: Answers) {
+
         setErrors(fieldErrors);
         const index = sections.findIndex(([, item]) =>
             Object.keys(item.fields).some((id) => fieldErrors[id]),
@@ -316,6 +392,7 @@ function Editor({
         setNotice("");
         setRecovery(undefined);
         setLatest(undefined);
+        setSaveFailed(false);
     }
 
     async function save(
@@ -326,6 +403,7 @@ function Editor({
         if (busy.current || recovery) return;
         busy.current = true;
         setPending(source === "auto" ? "auto-save" : "manual-save");
+        setSaveFailed(false);
         if (source === "manual") {
             setNotice("");
             setErrors({});
@@ -365,6 +443,7 @@ function Editor({
                 ) {
                     setRecovery("conflict");
                     setLatest(persisted);
+                    failSave("Draf gagal disimpan karena telah berubah.");
                     return;
                 }
                 const merged = mergeConcurrentAnswers(
@@ -373,6 +452,9 @@ function Editor({
                     answersRef.current,
                 );
                 acceptDraft(persisted, merged);
+                if (source === "manual" && (!next || dirty))
+                    toast.success("Draf berhasil disimpan.", { id: "cv-save" });
+                else toast.dismiss("cv-save");
                 if (next && source === "manual") {
                     setCompleted((steps) =>
                         steps.includes(step) ? steps : [...steps, step],
@@ -396,6 +478,7 @@ function Editor({
                     }
                 }
                 showErrors(fieldErrors);
+                failSave("Draf gagal disimpan. Periksa isian Anda.");
                 setNotice(
                     Object.keys(fieldErrors).length
                         ? "Draf gagal disimpan. Periksa jawaban yang ditandai, lalu simpan kembali."
@@ -405,20 +488,26 @@ function Editor({
                     setRecovery("unconfirmed");
             } else if (response.status === 409) {
                 setRecovery("conflict");
+                failSave("Draf gagal disimpan karena telah berubah.");
             } else if (accessDenied(response.status)) {
                 onDenied();
             } else if (response.status === 503) {
                 setAutoSavePaused(true);
+                failSave("Server sedang terganggu. Draf belum tersimpan.");
                 setNotice(
                     "Penyimpanan sedang terganggu. Isian Anda masih ada di halaman ini. Coba simpan lagi.",
                 );
             } else {
                 setRecovery("unconfirmed");
+                failSave("Server bermasalah. Penyimpanan belum dapat dipastikan.");
             }
         } catch (error) {
             if (error instanceof DraftReadError && accessDenied(error.status))
                 onDenied();
-            else setRecovery("unconfirmed");
+            else {
+                setRecovery("unconfirmed");
+                failSave("Koneksi bermasalah. Penyimpanan belum dapat dipastikan.");
+            }
         } finally {
             busy.current = false;
             setPending(undefined);
@@ -461,6 +550,7 @@ function Editor({
         if (busy.current || recovery) return;
         const sectionErrors: Answers = {};
         for (const [id, field] of Object.entries(section.fields)) {
+            if (!isShown(field, answers)) continue;
             const value =
                 (field.source === "profile"
                     ? loaded.profile[id]
@@ -475,8 +565,10 @@ function Editor({
                 if (error) sectionErrors[id] = error;
             }
         }
-        if (Object.keys(sectionErrors).length) showErrors(sectionErrors);
-        else void save(true);
+        if (Object.keys(sectionErrors).length) {
+            showErrors(sectionErrors);
+            toast.error("Periksa jawaban yang ditandai.", { id: "cv-save" });
+        } else void save(true);
     }
 
     async function loadLatest() {
@@ -524,12 +616,40 @@ function Editor({
         );
     }
 
+    const status = publication && publicationStatus(publication);
+    const unpublishedChanges =
+        publication?.status === "published" &&
+        Boolean(loaded.draft.updated_at && publication.published_at) &&
+        Date.parse(loaded.draft.updated_at!) >
+            Date.parse(publication.published_at!);
+
     return (
         <div className="space-y-4">
+            {status && (
+                <div role="status" className="flex flex-wrap items-center gap-2">
+                    <Badge
+                        variant={publication.listed ? "default" : "secondary"}
+                        className="whitespace-normal"
+                    >
+                        {status.label}
+                    </Badge>
+                    <p className="text-sm text-muted-foreground">
+                        {unpublishedChanges
+                            ? "Perubahan terbaru belum dipublikasikan."
+                            : status.detail}
+                    </p>
+                </div>
+            )}
             <SectionProgress
                 titles={[...sections.map(([, item]) => item.title), "Tinjau"]}
                 current={preview ? sections.length : step}
                 completed={completed}
+                disabled={Boolean(pending)}
+                onSelect={(index) =>
+                    index === sections.length
+                        ? setPreview(true)
+                        : openSection(index)
+                }
             />
             <Card className="min-w-0 gap-0 border-border bg-card py-0">
                 <CardContent className="space-y-5 p-4 sm:p-6">
@@ -549,7 +669,7 @@ function Editor({
                                     className="size-4 shrink-0"
                                     aria-hidden
                                 />{" "}
-                                Hanya Anda yang dapat melihat draf ini.
+                                CV perlu persetujuan Anda untuk dipublikasikan
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -563,11 +683,18 @@ function Editor({
                                     <Eye aria-hidden /> Pratinjau
                                 </Button>
                             )}
-                            <VisibilitySettings
-                                owner={owner}
-                                draft={dirty || recovery || latest ? undefined : loaded}
-                                disabled={Boolean(pending)}
-                            />
+                            {preview && (
+                                <VisibilitySettings
+                                    owner={owner}
+                                    draft={
+                                        dirty || recovery || latest
+                                            ? undefined
+                                            : loaded
+                                    }
+                                    disabled={Boolean(pending)}
+                                    onView={setPublication}
+                                />
+                            )}
                         </div>
                     </div>
                     {notice && (
@@ -720,8 +847,9 @@ function Editor({
                                     {section.description}
                                 </p>
                             )}
-                            {Object.entries(section.fields).map(
-                                ([id, field]) => (
+                            {Object.entries(section.fields)
+                                .filter(([, field]) => isShown(field, answers))
+                                .map(([id, field]) => (
                                     <FieldControl
                                         key={id}
                                         id={id}
@@ -739,6 +867,7 @@ function Editor({
                                         )}
                                         onChange={(value) => {
                                             setAutoSavePaused(false);
+                                            setSaveFailed(false);
                                             setCompleted((steps) =>
                                                 steps.filter(
                                                     (index) => index !== step,
@@ -748,6 +877,19 @@ function Editor({
                                                 ...answersRef.current,
                                                 [id]: value,
                                             };
+                                            // Drop free text that no longer applies.
+                                            for (const [
+                                                other,
+                                                { show_when },
+                                            ] of Object.entries(
+                                                section.fields,
+                                            )) {
+                                                if (
+                                                    show_when?.field === id &&
+                                                    show_when.value !== value
+                                                )
+                                                    nextAnswers[other] = "";
+                                            }
                                             answersRef.current = nextAnswers;
                                             setAnswers(nextAnswers);
                                             setErrors((current) => ({
@@ -756,18 +898,7 @@ function Editor({
                                             }));
                                         }}
                                     />
-                                ),
-                            )}
-                            {Object.values(section.fields).some(
-                                (field) => field.source === "profile",
-                            ) && (
-                                <a
-                                    className="inline-block text-sm font-medium text-emerald-900 underline underline-offset-4 dark:text-emerald-200"
-                                    href={editProfile.url()}
-                                >
-                                    Pengaturan profil
-                                </a>
-                            )}
+                                ))}
                         </>
                     )}
                 </CardContent>
@@ -778,17 +909,23 @@ function Editor({
                     >
                         {pending === "manual-save" || pending === "auto-save"
                             ? "Menyimpan…"
-                            : recovery
-                              ? "Penyimpanan perlu diperiksa"
+                            : saveFailed || recovery
+                              ? "Gagal Menyimpan"
                               : dirty
-                                ? autoSavePaused ||
-                                  preview ||
-                                  hasInvalidEditedAnswer
-                                    ? "Perubahan belum tersimpan"
-                                    : "Perubahan belum tersimpan · menyimpan otomatis…"
+                                ? hasInvalidEditedAnswer
+                                    ? "Belum Disimpan · periksa jawaban yang tidak valid"
+                                    : autoSavePaused || preview
+                                      ? "Belum Disimpan"
+                                      : "Belum Disimpan · menyimpan otomatis…"
                                 : loaded.draft.updated_at
-                                  ? "Draf tersimpan"
-                                  : "Draf belum disimpan"}
+                                  ? "Tersimpan · " +
+                                    new Date(
+                                        loaded.draft.updated_at,
+                                    ).toLocaleString("id-ID", {
+                                        dateStyle: "medium",
+                                        timeStyle: "short",
+                                    })
+                                  : "Belum ada draf"}
                     </p>
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         {preview ? (
@@ -821,13 +958,32 @@ function Editor({
                             <Button
                                 onClick={advance}
                                 disabled={Boolean(pending || recovery)}
-                                className="bg-emerald-800 text-white hover:bg-emerald-900 dark:bg-emerald-200 dark:text-emerald-950 dark:hover:bg-emerald-300"
                             >
                                 {step === sections.length - 1
                                     ? "Tinjau"
                                     : "Bagian berikutnya"}
                             </Button>
                         )}
+                        {preview &&
+                            publication?.test_publication &&
+                            !publication.restriction_only && (
+                                <Button
+                                    onClick={() => void publish()}
+                                    disabled={Boolean(
+                                        pending ||
+                                            recovery ||
+                                            publishing ||
+                                            dirty ||
+                                            !loaded.draft.lock_version,
+                                    )}
+                                >
+                                    {publishing
+                                        ? "Mempublikasikan…"
+                                        : publication.status === "published"
+                                          ? "Publikasikan pembaruan"
+                                          : "Publikasikan CV"}
+                                </Button>
+                            )}
                     </div>
                 </div>
             </Card>

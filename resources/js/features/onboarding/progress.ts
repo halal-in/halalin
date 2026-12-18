@@ -14,6 +14,7 @@ export type AccountProgress = CommonProgress &
         | {
               role: 'candidate';
               privateCv: 'not_started' | 'saved' | 'unavailable';
+          cvPublished: boolean;
               invitation: 'none' | 'outstanding' | 'expired' | 'unavailable';
               association:
                   | 'eligible'
@@ -69,7 +70,7 @@ export function testIdentityStep(status: string | null): Step | null {
 
     return {
         id: 'identity',
-        title: 'Identitas uji',
+        title: 'KYC',
         status:
             status === 'approved'
                 ? 'Simulasi disetujui'
@@ -139,7 +140,7 @@ export function progressSteps(
         },
         testIdentityStep(testIdentity) ?? {
             id: 'identity',
-            title: 'Verifikasi identitas',
+            title: 'KYC',
             status: !progress.emailConfirmed
                 ? 'Menunggu konfirmasi email'
                 : isVerified
@@ -225,7 +226,7 @@ export function progressSteps(
                     : progress.privateCv === 'saved'
                       ? 'complete'
                       : 'attention',
-            detail: 'Tulis perkenalan dan harapan Anda. Hanya Anda yang bisa melihat draf pribadi ini.',
+            detail: 'Tulis perkenalan dan harapan Anda. CV perlu persetujuan Anda untuk dipublikasikan.',
             action:
                 progress.privateCv === 'unavailable'
                     ? undefined
@@ -240,12 +241,21 @@ export function progressSteps(
             status:
                 progress.privateCv === 'unavailable'
                     ? 'Tidak tersedia'
-                    : 'Di editor CV',
+                    : progress.cvPublished
+                      ? 'Sudah dipublikasikan'
+                      : 'Belum dipublikasikan',
+            complete: progress.cvPublished,
             tone:
                 progress.privateCv === 'unavailable'
                     ? 'unavailable'
-                    : 'active',
-            detail: 'Menyimpan draf tidak otomatis menerbitkan CV.',
+                    : progress.cvPublished
+                      ? 'complete'
+                      : 'attention',
+            detail: 'Buka CV Anda, lalu publikasikan. Menyimpan draf tidak otomatis menerbitkan CV.',
+            action:
+                progress.privateCv === 'unavailable'
+                    ? undefined
+                    : { label: 'Publikasikan CV', href: editCv.url() },
         },
         {
             id: 'invitation',
@@ -306,10 +316,5 @@ export function suggestedNextStep(
         return find(progress.assignmentCount ? 'assignments' : 'invitation');
     }
     if (progress.privateCv === 'not_started') return find('draft');
-    if (
-        progress.association === 'none' &&
-        progress.invitation !== 'outstanding'
-    ) {
-        return find('invitation');
-    }
+    if (!progress.cvPublished) return find('publication');
 }

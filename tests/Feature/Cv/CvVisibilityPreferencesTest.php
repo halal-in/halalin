@@ -43,6 +43,7 @@ function cvVisibilityPublish(User $owner): CvPublication
             'readiness' => 'Siap berdiskusi',
             'criteria' => 'Saling menghormati',
             'relocation' => 'Didiskusikan bersama',
+            'education' => 'Sarjana', 'occupation' => 'Arsitek',
             'hobbies' => 'Membaca',
         ],
     ]);

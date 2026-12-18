@@ -30,9 +30,9 @@ final class TestCvPublicationAuthority implements CvPublicationAuthority
     public function authorizePublication(User $owner): array
     {
         $this->authorizeWithdrawal($owner);
+        // Identity approval is not required to publish; it gates visibility in the directory.
         abort_unless($owner->date_of_birth && (int) $owner->age >= User::MINIMUM_AGES_BY_ROLE['candidate']
-            && filled($owner->phone_number) && filled($owner->location)
-            && $owner->kycVerifications()->latest('id')->lockForUpdate()->first()?->approvedTestGender() !== null, 403);
+            && filled($owner->phone_number) && filled($owner->location), 403);
 
         if ($this->reviewedProfile['displayName'] !== $owner->name || $this->reviewedProfile['city'] !== $owner->location) {
             throw new CvPublicationConflict('Profile changed.');

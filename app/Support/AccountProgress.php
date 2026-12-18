@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Domain\Directory\DirectoryEligibility;
 use App\Http\Middleware\EnsurePrivateCvAuthor;
+use App\Models\CvPublication;
 use App\Models\User;
 
 class AccountProgress
@@ -46,6 +47,8 @@ class AccountProgress
                 $owner->cvDraft()->exists() => 'saved',
                 default => 'not_started',
             },
+            'cvPublished' => $canEditCv && CvPublication::query()->whereBelongsTo($owner, 'user')
+                ->whereNotNull('published_at')->whereNull('withdrawn_at')->exists(),
             'invitation' => $canManagePendamping
                 ? ($owner->pendampingInvitation()->first(['expires_at'])?->status() ?? 'none')
                 : 'unavailable',

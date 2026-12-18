@@ -53,6 +53,33 @@ class KycVerification extends Model
         return in_array($userGender, ['male', 'female'], true) ? $userGender : null;
     }
 
+    /**
+     * Final approval: a moderator decision, or the automatic evaluation.
+     * A submission waiting for manual review ('pending') never counts.
+     * Keep in step with whereFinallyApproved().
+     */
+    public function isFinallyApproved(): bool
+    {
+        return $this->status === 'approved' && $this->reviewed_at !== null
+            && ($this->reviewed_by !== null || $this->verification_method === 'auto');
+    }
+
+    /**
+     * Query form of isFinallyApproved() for a kyc_verifications table or alias.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function whereFinallyApproved(Builder $query, string $table): Builder
+    {
+        return $query->where("{$table}.status", 'approved')
+            ->whereNotNull("{$table}.reviewed_at")
+            ->where(fn (Builder $by) => $by->whereNotNull("{$table}.reviewed_by")
+                ->orWhere("{$table}.verification_method", 'auto'));
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

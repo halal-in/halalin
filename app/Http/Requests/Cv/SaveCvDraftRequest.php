@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests\Cv;
 
+use App\Domain\Cv\CvPublicationContentValidator;
 use App\Models\CvDraft;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Validation\Rule;
 
 class SaveCvDraftRequest extends FormRequest
@@ -21,7 +21,7 @@ class SaveCvDraftRequest extends FormRequest
     public function rules(): array
     {
         /** @var array<string, array{fields: array<string, array{source: string, kind: 'select', options: list<string>}|array{source: string, kind: 'text'|'textarea', max_length: int}>}> $sections */
-        $sections = Config::array('taaruf_cv.sections');
+        $sections = CvPublicationContentValidator::editorSections();
         $fields = array_filter(
             array_merge(...array_column($sections, 'fields')),
             static fn (array $field): bool => $field['source'] === 'answer',
