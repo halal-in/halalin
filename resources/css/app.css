@@ -172,6 +172,19 @@
     }
 }
 
+html:has([data-welcome]) {
+    /* Keep fragment targets and keyboard focus clear of the sticky header. */
+    scroll-padding-top: 7.5rem;
+
+    @media (width >= 48rem) {
+        scroll-padding-top: 6rem;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        scroll-behavior: smooth;
+    }
+}
+
 .zawjan-auth input:-webkit-autofill {
     -webkit-text-fill-color: var(--foreground);
     -webkit-box-shadow: 0 0 0 1000px var(--card) inset;

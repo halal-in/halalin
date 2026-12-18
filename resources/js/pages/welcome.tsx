@@ -113,6 +113,28 @@ function ZawjanWordmark({ className }: { className?: string }) {
     );
 }
 
+const sectionLinks = [
+    { href: "#proses", label: "Proses" },
+    { href: "#privasi", label: "Privasi" },
+    { href: "#faq", label: "Tanya Jawab" },
+];
+
+function SectionNav({ className }: { className: string }) {
+    return (
+        <nav aria-label="Navigasi publik" className={className}>
+            {sectionLinks.map(({ href, label }) => (
+                <a
+                    key={href}
+                    href={href}
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-heading focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                    {label}
+                </a>
+            ))}
+        </nav>
+    );
+}
+
 export default function Welcome({ canRegister = true }: Props) {
     const { auth } = usePage().props;
     const isAuthenticated = Boolean(auth.user);
@@ -121,9 +143,9 @@ export default function Welcome({ canRegister = true }: Props) {
         <>
             <Head title="Zawjan — Saling mengenal, dengan tenang" />
 
-            <div className="min-h-dvh bg-background text-foreground">
+            <div data-welcome className="min-h-dvh bg-background text-foreground">
                 <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">
-                    <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+                    <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6 md:gap-8 md:py-3 lg:gap-10 lg:px-8">
                         <Link
                             href={home()}
                             className="inline-flex min-h-11 items-center rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
@@ -131,35 +153,13 @@ export default function Welcome({ canRegister = true }: Props) {
                             <ZawjanWordmark />
                         </Link>
 
-                        <nav
-                            aria-label="Navigasi publik"
-                            className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex"
-                        >
-                            <a
-                                href="#proses"
-                                className="hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
-                            >
-                                Proses
-                            </a>
-                            <a
-                                href="#privasi"
-                                className="hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
-                            >
-                                Privasi
-                            </a>
-                            <a
-                                href="#faq"
-                                className="hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
-                            >
-                                Tanya Jawab
-                            </a>
-                        </nav>
+                        <SectionNav className="hidden items-center md:flex lg:gap-1" />
 
-                        <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="ml-auto flex items-center gap-2 sm:gap-3">
                             {isAuthenticated ? (
                                 <Link
                                     href={dashboard()}
-                                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+                                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-2.5 text-sm font-semibold sm:px-4 text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                 >
                                     Dasbor
                                 </Link>
@@ -167,14 +167,14 @@ export default function Welcome({ canRegister = true }: Props) {
                                 <>
                                     <Link
                                         href={login()}
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-input bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-input bg-card px-2.5 text-sm font-semibold sm:px-4 text-foreground transition-colors hover:border-primary hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none"
                                     >
                                         Masuk
                                     </Link>
                                     {canRegister && (
                                         <Link
                                             href={register()}
-                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-2.5 text-sm font-semibold sm:px-4 text-white shadow-xs transition-colors hover:bg-[#0F5E39] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
                                         >
                                             Daftar
                                         </Link>
@@ -183,6 +183,7 @@ export default function Welcome({ canRegister = true }: Props) {
                             )}
                         </div>
                     </div>
+                    <SectionNav className="flex justify-center gap-2 sm:gap-5 md:hidden" />
                 </header>
 
                 <main id="main">
@@ -279,11 +280,12 @@ export default function Welcome({ canRegister = true }: Props) {
                         </div>
                     </section>
 
-                    <section
-                        id="proses"
-                        className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 md:py-20 lg:px-8"
-                    >
-                        <h2 className="font-serif text-3xl font-semibold text-heading md:text-4xl">
+                    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+                        <h2
+                            id="proses"
+                            tabIndex={-1}
+                            className="font-serif text-3xl font-semibold text-heading md:text-4xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                        >
                             Empat tahap perkenalan yang terjaga
                         </h2>
                         <p className="mt-3 max-w-2xl text-base text-muted-foreground">
@@ -322,12 +324,13 @@ export default function Welcome({ canRegister = true }: Props) {
                         </ol>
                     </section>
 
-                    <section
-                        id="privasi"
-                        className="scroll-mt-20 bg-feature py-14 text-white md:py-20"
-                    >
+                    <section className="bg-feature py-14 text-white md:py-20">
                         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                            <h2 className="font-serif text-3xl font-semibold text-white md:text-4xl">
+                            <h2
+                                id="privasi"
+                                tabIndex={-1}
+                                className="font-serif text-3xl font-semibold text-white md:text-4xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                            >
                                 Privasi yang dibuka secara bertahap
                             </h2>
 
@@ -432,11 +435,12 @@ export default function Welcome({ canRegister = true }: Props) {
                         </div>
                     </section>
 
-                    <section
-                        id="faq"
-                        className="mx-auto max-w-3xl scroll-mt-20 px-4 pb-14 sm:px-6 md:pb-20 lg:px-8"
-                    >
-                        <h2 className="font-serif text-3xl font-semibold text-heading">
+                    <section className="mx-auto max-w-3xl px-4 pb-14 sm:px-6 md:pb-20 lg:px-8">
+                        <h2
+                            id="faq"
+                            tabIndex={-1}
+                            className="font-serif text-3xl font-semibold text-heading focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                        >
                             Pertanyaan yang sering diajukan
                         </h2>
                         <div className="mt-6 divide-y divide-border rounded-2xl border border-border bg-card">
