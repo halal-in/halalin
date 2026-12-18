@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from "@inertiajs/react";
 import { ArrowRight, Plus } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { dashboard, home, login, register } from "@/routes";
 
@@ -29,26 +30,127 @@ const PROCESS_STEPS = [
 
 const FAQ_ITEMS = [
     {
+        id: "eligibility",
         q: "Siapa yang dapat mendaftar?",
         a: "Usia minimum peserta ta’aruf adalah 19 tahun. Pendamping harus berusia minimal 18 tahun. Setiap akun hanya memiliki satu peran.",
     },
     {
-        q: "Apa yang diperiksa saat verifikasi?",
-        a: "Konfirmasi email memeriksa akses ke alamat email Anda. Verifikasi identitas memeriksa identitas dan usia. Saat mendaftar, Anda juga perlu membaca dan menyetujui ketentuan sesuai peran Anda.",
+        id: "verification",
+        q: "Apa perbedaan konfirmasi email dan verifikasi identitas?",
+        a: "Konfirmasi email memeriksa akses ke alamat email Anda. Verifikasi identitas memeriksa kecocokan identitas dan usia. Saat mendaftar, Anda juga perlu membaca dan menyetujui ketentuan sesuai peran Anda.",
     },
     {
+        id: "invitation",
+        q: "Apa yang terjadi setelah undangan pendamping diterima?",
+        a: "Akun pendamping terhubung ke peserta yang mengundang. Setelah terverifikasi, pendamping dapat meninjau pengajuan ta’aruf dan bergabung di ruang percakapan berempat. Penunjukan ini tidak membuktikan hubungan darah maupun kewenangan sebagai wali nikah.",
+    },
+    {
+        id: "profiles",
+        q: "Kapan saya bisa melihat profil calon?",
+        a: "Profil calon hanya terbuka bagi peserta yang memenuhi syarat setelah konfirmasi email, kelengkapan akun, dan publikasi CV aktif. Draf CV pribadi tetap tertutup sampai Anda menerbitkannya, dan foto baru terlihat atas izin pemilik serta konfirmasi pendamping.",
+    },
+    {
+        id: "marital-status",
         q: "Apakah verifikasi menjamin status perkawinan?",
         a: "Tidak. Status perkawinan berasal dari keterangan pengguna. Zawjan tidak memeriksa catatan sipil dan tidak dapat menjamin niat, kecocokan, atau hasil perkenalan.",
     },
     {
-        q: "Apakah pendamping otomatis menjadi wali nikah?",
-        a: "Tidak. Pendamping membantu menilai pengajuan dan mendampingi percakapan. Penunjukan ini tidak membuktikan hubungan darah maupun kewenangan sebagai wali nikah.",
-    },
-    {
+        id: "kua",
         q: "Apakah Zawjan melayani akad nikah?",
         a: "Zawjan membantu proses perkenalan menuju pernikahan. Zawjan tidak melangsungkan akad nikah dan bukan layanan KUA.",
     },
-];
+] as const;
+
+function FaqAccordion() {
+    const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
+    const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+    const toggleItem = (id: string) => {
+        setOpenItems((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    const handleKeyDown = (
+        event: KeyboardEvent<HTMLButtonElement>,
+        index: number,
+    ) => {
+        const count = FAQ_ITEMS.length;
+        let nextIndex: number | null = null;
+
+        if (event.key === "ArrowDown") {
+            nextIndex = (index + 1) % count;
+        } else if (event.key === "ArrowUp") {
+            nextIndex = (index - 1 + count) % count;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else if (event.key === "End") {
+            nextIndex = count - 1;
+        }
+
+        if (nextIndex !== null) {
+            event.preventDefault();
+            triggerRefs.current[nextIndex]?.focus();
+        }
+    };
+
+    return (
+        <div className="divide-y border-y">
+            {FAQ_ITEMS.map((item, index) => {
+                const isOpen = Boolean(openItems[item.id]);
+                const triggerId = `faq-trigger-${item.id}`;
+                const panelId = `faq-panel-${item.id}`;
+
+                return (
+                    <div key={item.id}>
+                        <h3>
+                            <button
+                                ref={(el) => {
+                                    triggerRefs.current[index] = el;
+                                }}
+                                id={triggerId}
+                                type="button"
+                                aria-expanded={isOpen}
+                                aria-controls={panelId}
+                                onClick={() => toggleItem(item.id)}
+                                onKeyDown={(event) =>
+                                    handleKeyDown(event, index)
+                                }
+                                className="flex min-h-12 w-full items-center justify-between gap-4 rounded-lg py-5 text-left font-semibold text-foreground transition-colors hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                                <span>{item.q}</span>
+                                <Plus
+                                    aria-hidden="true"
+                                    className={cn(
+                                        "size-5 shrink-0 text-primary motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none",
+                                        isOpen && "rotate-45",
+                                    )}
+                                />
+                            </button>
+                        </h3>
+                        <div
+                            id={panelId}
+                            role="region"
+                            aria-labelledby={triggerId}
+                            aria-hidden={!isOpen}
+                            inert={!isOpen}
+                            className={cn(
+                                "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none",
+                                isOpen
+                                    ? "grid-rows-[1fr] opacity-100"
+                                    : "grid-rows-[0fr] opacity-0",
+                            )}
+                        >
+                            <div className="overflow-hidden">
+                                <p className="pr-8 pb-5 leading-7 text-muted-foreground">
+                                    {item.a}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
 
 function ZawjanWordmark({ className }: { className?: string }) {
     return (
@@ -281,22 +383,7 @@ export default function Welcome({ canRegister, documents = [] }: Props) {
                         >
                             Pertanyaan yang sering diajukan
                         </h2>
-                        <div className="divide-y border-y">
-                            {FAQ_ITEMS.map((item) => (
-                                <details key={item.q} className="group">
-                                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                                        {item.q}
-                                        <Plus
-                                            aria-hidden="true"
-                                            className="size-5 shrink-0 text-primary group-open:rotate-45 motion-safe:transition-transform"
-                                        />
-                                    </summary>
-                                    <p className="pb-5 leading-7 text-muted-foreground">
-                                        {item.a}
-                                    </p>
-                                </details>
-                            ))}
-                        </div>
+                        <FaqAccordion />
                     </section>
 
                     <section className="bg-secondary">
