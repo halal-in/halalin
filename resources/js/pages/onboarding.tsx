@@ -11,7 +11,7 @@ import {
     UserRound,
     UsersRound,
 } from 'lucide-react';
-import { progressSteps } from '@/features/onboarding/progress';
+import { progressSteps, suggestedNextStep } from '@/features/onboarding/progress';
 import type { AccountProgress, Step } from '@/features/onboarding/progress';
 import { dashboard } from '@/routes';
 import type { Auth } from '@/types';
@@ -26,30 +26,6 @@ const icons = {
     association: UsersRound,
     assignments: UsersRound,
 };
-
-function suggestion(
-    progress: AccountProgress,
-    steps: Step[],
-    testIdentity: string | null,
-) {
-    const find = (id: Step['id']) =>
-        steps.find((step) => step.id === id && step.action);
-    if (!progress.emailConfirmed) return find('email');
-    if (!progress.profileComplete) return find('profile');
-    const identity = find('identity');
-    if (identity && !identity.complete && testIdentity !== 'pending')
-        return identity;
-    if (progress.role === 'guardian') {
-        return find(progress.assignmentCount ? 'assignments' : 'invitation');
-    }
-    if (progress.privateCv === 'not_started') return find('draft');
-    if (
-        progress.association === 'none' &&
-        progress.invitation !== 'outstanding'
-    ) {
-        return find('invitation');
-    }
-}
 
 function StepList({ title, steps }: { title: string; steps: Step[] }) {
     return (
@@ -129,7 +105,7 @@ export default function Onboarding({
         Boolean(auth.user?.is_verified),
         testIdentity,
     );
-    const next = suggestion(progress, steps, testIdentity);
+    const next = suggestedNextStep(progress, steps, testIdentity);
     const account = steps.filter((step) =>
         ['email', 'profile', 'identity'].includes(step.id),
     );

@@ -24,6 +24,8 @@ export type AccountProgress = CommonProgress &
         | { role: 'guardian'; assignmentCount: number | null }
     );
 
+export type StepTone = 'complete' | 'attention' | 'active' | 'unavailable';
+
 export type Step = {
     id:
         | 'email'
@@ -39,6 +41,7 @@ export type Step = {
     detail: string;
     action?: { label: string; href: string };
     complete?: boolean;
+    tone?: StepTone;
 };
 
 const cvStatus = {
@@ -76,6 +79,12 @@ export function testIdentityStep(status: string | null): Step | null {
                     ? 'Belum diajukan'
                     : 'Perlu pengajuan ulang',
         complete: status === 'approved',
+        tone:
+            status === 'approved'
+                ? 'complete'
+                : status === 'pending'
+                  ? 'active'
+                  : 'attention',
         detail: 'Gunakan data simulasi di profil. Jangan unggah dokumen asli. Persetujuan uji tidak memberikan lencana KYC.',
         action: { label: 'Buka identitas uji', href: editProfile.url() },
     };
@@ -97,6 +106,7 @@ export function progressSteps(
                 ? 'Alamat email Anda sudah dikonfirmasi.'
                 : 'Buka tautan yang kami kirim ke email Anda untuk melanjutkan.',
             complete: progress.emailConfirmed,
+            tone: progress.emailConfirmed ? 'complete' : 'attention',
             action: progress.emailConfirmed
                 ? undefined
                 : { label: 'Buka konfirmasi email', href: notice.url() },
@@ -110,6 +120,11 @@ export function progressSteps(
                   ? 'Data dasar lengkap'
                   : 'Perlu dilengkapi',
             complete: progress.profileComplete === true,
+            tone: !progress.emailConfirmed
+                ? 'active'
+                : progress.profileComplete
+                  ? 'complete'
+                  : 'attention',
             detail: progress.emailConfirmed
                 ? progress.profileComplete
                     ? 'Perbarui data profil jika ada perubahan.'
@@ -131,6 +146,11 @@ export function progressSteps(
                   ? 'Terverifikasi'
                   : 'Belum verifikasi',
             complete: isVerified === true,
+            tone: !progress.emailConfirmed
+                ? 'unavailable'
+                : isVerified
+                  ? 'complete'
+                  : 'attention',
             detail: !progress.emailConfirmed
                 ? 'Konfirmasi email sebelum memulai verifikasi.'
                 : isVerified
@@ -162,6 +182,12 @@ export function progressSteps(
                         : count === 0
                           ? 'Belum ada penugasan'
                           : `${count} penugasan`,
+                tone:
+                    count === null
+                        ? 'unavailable'
+                        : count > 0
+                          ? 'active'
+                          : 'attention',
                 detail: 'Periksa siapa yang Anda dampingi dan berapa banyak penugasan yang masih bisa Anda terima.',
                 action:
                     count === null
@@ -178,6 +204,7 @@ export function progressSteps(
                           id: 'invitation' as const,
                           title: 'Undangan Pendamping',
                           status: 'Dapat dibuka dengan kode',
+                          tone: 'active' as const,
                           detail: 'Jika Anda menerima undangan, buka halaman penerimaan untuk memasukkan kode.',
                           action: { label: 'Buka undangan', href: entry.url() },
                       },
@@ -191,6 +218,13 @@ export function progressSteps(
             id: 'draft',
             title: 'CV pribadi',
             status: cvStatus[progress.privateCv],
+            complete: progress.privateCv === 'saved',
+            tone:
+                progress.privateCv === 'unavailable'
+                    ? 'unavailable'
+                    : progress.privateCv === 'saved'
+                      ? 'complete'
+                      : 'attention',
             detail: 'Tulis perkenalan dan harapan Anda. Hanya Anda yang bisa melihat draf pribadi ini.',
             action:
                 progress.privateCv === 'unavailable'
@@ -207,12 +241,24 @@ export function progressSteps(
                 progress.privateCv === 'unavailable'
                     ? 'Tidak tersedia'
                     : 'Di editor CV',
+            tone:
+                progress.privateCv === 'unavailable'
+                    ? 'unavailable'
+                    : 'active',
             detail: 'Menyimpan draf tidak otomatis menerbitkan CV.',
         },
         {
             id: 'invitation',
             title: 'Undangan Pendamping',
             status: invitationStatus[progress.invitation],
+            tone:
+                progress.invitation === 'unavailable'
+                    ? 'unavailable'
+                    : progress.invitation === 'outstanding'
+                      ? 'active'
+                      : progress.association === 'none'
+                        ? 'attention'
+                        : 'active',
             detail: 'Undang orang yang Anda percaya untuk mendampingi proses ta’aruf.',
             action:
                 progress.invitation === 'unavailable'
@@ -223,6 +269,15 @@ export function progressSteps(
             id: 'association',
             title: 'Hubungan Pendamping',
             status: associationStatus[progress.association],
+            complete: progress.association === 'eligible',
+            tone:
+                progress.association === 'unavailable'
+                    ? 'unavailable'
+                    : progress.association === 'eligible'
+                      ? 'complete'
+                      : progress.association === 'pending_eligibility'
+                        ? 'active'
+                        : 'attention',
             detail: 'Periksa kelayakan pendampingan. Akses kasus memerlukan persetujuan terpisah.',
             action:
                 progress.association === 'unavailable'
@@ -233,4 +288,28 @@ export function progressSteps(
                       },
         },
     ];
+}
+
+export function suggestedNextStep(
+    progress: AccountProgress,
+    steps: Step[],
+    testIdentity: string | null,
+): Step | undefined {
+    const find = (id: Step['id']) =>
+        steps.find((step) => step.id === id && step.action);
+    if (!progress.emailConfirmed) return find('email');
+    if (!progress.profileComplete) return find('profile');
+    const identity = find('identity');
+    if (identity && !identity.complete && testIdentity !== 'pending')
+        return identity;
+    if (progress.role === 'guardian') {
+        return find(progress.assignmentCount ? 'assignments' : 'invitation');
+    }
+    if (progress.privateCv === 'not_started') return find('draft');
+    if (
+        progress.association === 'none' &&
+        progress.invitation !== 'outstanding'
+    ) {
+        return find('invitation');
+    }
 }
