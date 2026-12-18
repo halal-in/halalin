@@ -1,16 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    Bell,
-    ChevronDown,
-    User,
-    LogOut,
-    Menu,
-    X,
-} from 'lucide-react';
+import { Bell, ChevronDown, Home, LogOut, Menu, User, X } from 'lucide-react';
 import { useState } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
-import { useAuth } from '@/hooks/use-auth';
 import { workspaceLinks } from '@/features/workspace-links';
+import { useAuth } from '@/hooks/use-auth';
 import { dashboard, logout, onboarding } from '@/routes';
 import { edit } from '@/routes/profile';
 
@@ -22,7 +15,7 @@ export default function Navbar() {
 
     const role = user?.role?.name;
     const member = role === 'candidate' || role === 'guardian';
-    const navItems = workspaceLinks(role);
+    const navItems = user?.emailConfirmed ? workspaceLinks(role) : [];
 
     const isActive = (href: string) => {
         const path = url.split(/[?#]/, 1)[0];
@@ -33,10 +26,7 @@ export default function Navbar() {
         <header className="sticky top-0 z-30 w-full border-b border-border bg-card dark:bg-background">
             <div className="mx-auto flex h-14 items-center justify-between px-4 sm:h-16 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8 xl:px-20">
                 <div className="flex shrink-0 items-center">
-                    <Link
-                        href="/"
-                        className="flex items-center rounded-xl"
-                    >
+                    <Link href="/" className="flex items-center rounded-xl">
                         <BrandLogo className="h-7 sm:h-8" />
                     </Link>
                 </div>
@@ -65,7 +55,7 @@ export default function Navbar() {
                     })}
                 </nav>
 
-                <div className="flex items-center justify-self-end gap-2.5 sm:gap-4">
+                <div className="flex items-center gap-2.5 justify-self-end sm:gap-4">
                     <button
                         type="button"
                         aria-label="Notifikasi"
@@ -79,7 +69,7 @@ export default function Navbar() {
                             type="button"
                             aria-expanded={menuOpen}
                             onClick={() => setMenuOpen((prev) => !prev)}
-                            className="flex max-w-24 min-[380px]:max-w-32.5 cursor-pointer items-center gap-1.5 truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-accent sm:max-w-50 sm:text-sm"
+                            className="flex max-w-24 cursor-pointer items-center gap-1.5 truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-accent min-[380px]:max-w-32.5 sm:max-w-50 sm:text-sm"
                         >
                             <span className="truncate">
                                 {user?.name ?? 'Guest'}
@@ -90,6 +80,20 @@ export default function Navbar() {
                         {menuOpen && (
                             <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-border bg-popover py-1.5 shadow-lg">
                                 <Link
+                                    href={
+                                        member && !user?.emailConfirmed
+                                            ? onboarding.url()
+                                            : dashboard.url()
+                                    }
+                                    onClick={() => setMenuOpen(false)}
+                                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
+                                >
+                                    <Home className="h-4 w-4 text-muted-foreground" />
+                                    {member && !user?.emailConfirmed
+                                        ? 'Langkah memulai'
+                                        : 'Dasbor'}
+                                </Link>
+                                <Link
                                     href={edit.url()}
                                     onClick={() => setMenuOpen(false)}
                                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
@@ -97,9 +101,9 @@ export default function Navbar() {
                                     <User className="h-4 w-4 text-muted-foreground" />
                                     Profil
                                 </Link>
-                                <div className="my-1 border-t border-border" />
-                                {member && (
+                                {member && user?.emailConfirmed && (
                                     <>
+                                        <div className="my-1 border-t border-border" />
                                         <Link
                                             href="/verifikasi"
                                             onClick={() => setMenuOpen(false)}

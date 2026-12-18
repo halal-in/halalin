@@ -1,42 +1,39 @@
-import { Link, router, usePage } from "@inertiajs/react";
-import { useEcho } from "@laravel/echo-react";
-import { Lock, ShieldAlert, Unlock } from "lucide-react";
-import { useEffect, useState } from "react";
-import { ChatHeader } from "@/components/chat/chat-header";
-import { ChatSection } from "@/components/chat/chat-section";
-import { WaliSidebar } from "@/components/chat/wali-section";
+import { Link, router, usePage } from '@inertiajs/react';
+import { useEcho } from '@laravel/echo-react';
+import { Lock, ShieldAlert, Unlock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { ChatHeader } from '@/components/chat/chat-header';
+import { ChatSection } from '@/components/chat/chat-section';
+import { WaliSidebar } from '@/components/chat/wali-section';
 import {
     decryptMessage,
     encryptMessage,
     ensureRoomKey,
     ensureUserKeyPair,
-} from "@/lib/e2ee";
-import { ChatPageProps, Message } from "@/types/chat";
-import { PageHeader } from "@/components/pengajuan/shared/page-header";
-import { toast } from 'sonner';
+} from '@/lib/e2ee';
+import { ChatPageProps, ChatRoomData, Message } from '@/types/chat';
 
-export default function ChatPage() {
-    const { room, partnerName, waliNames, initialMessages, auth } =
-        usePage<ChatPageProps>().props;
+interface ActiveChatRoomProps {
+    room: ChatRoomData;
+    partnerName: string;
+    waliNames: string;
+    initialMessages: Message[];
+    userId: number;
+}
 
+function ActiveChatRoom({
+    room,
+    partnerName,
+    waliNames,
+    initialMessages,
+    userId,
+}: ActiveChatRoomProps) {
     const [messages, setMessages] = useState<Message[]>(initialMessages);
     const [isSending, setIsSending] = useState(false);
     const [e2eeReady, setE2eeReady] = useState(false);
 
-    const roomId = room?.id ?? 0;
-    const userId = auth.user.id;
-
-    if (!room) {
-        return (
-            <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-                <PageHeader
-                    eyebrow="Obrolan"
-                    title="Belum ada ruang obrolan"
-                    subtitle="Ruang obrolan akan tersedia setelah Anda memiliki proses ta&apos;aruf yang aktif."
-                />
-            </div>
-        );
-    }
+    const roomId = room.id;
 
     // Inisialisasi kunci perangkat & kunci ruang E2EE saat komponen dimuat
     useEffect(() => {
@@ -95,7 +92,7 @@ export default function ChatPage() {
                         ...msg,
                         content: result.plaintext,
                     };
-                })
+                }),
             );
 
             if (!cancelled) {
@@ -111,19 +108,16 @@ export default function ChatPage() {
     }, [initialMessages, roomId, userId, e2eeReady]);
 
     // Listener WebSocket resmi @laravel/echo-react
-    // Note: Jika room belum ada, subscribe ke channel dummy agar hook tetap dipanggil konsisten
     useEcho<{ message: Message }>(
-        room?.id ? `chat.room.${room.id}` : 'chat.room.0',
+        `chat.room.${roomId}`,
         '.MessageSent',
         (e) => {
-            if (!room?.id) return;
-
             const incoming = e.message;
-            const isMe = incoming.sender_id === auth.user.id;
+            const isMe = incoming.sender_id === userId;
 
             void (async () => {
                 const decrypted = incoming.isEncrypted
-                    ? await decryptMessage(room.id, auth.user.id, {
+                    ? await decryptMessage(roomId, userId, {
                           content: incoming.content,
                           isEncrypted: incoming.isEncrypted,
                           iv: incoming.iv,
@@ -141,8 +135,8 @@ export default function ChatPage() {
                         ...prev,
                         {
                             id: incoming.id,
-                            sender: isMe ? "me" : "partner",
-                            senderName: isMe ? "Anda" : incoming.senderName,
+                            sender: isMe ? 'me' : 'partner',
+                            senderName: isMe ? 'Anda' : incoming.senderName,
                             senderRole: incoming.senderRole,
                             time: incoming.time,
                             createdAt: incoming.createdAt,
@@ -156,24 +150,8 @@ export default function ChatPage() {
                 });
             })();
         },
-        [room?.id, auth.user.id]
+        [roomId, userId],
     );
-
-    if (!room) {
-        return (
-            <div className="flex h-[calc(100vh-10rem)] w-full flex-col items-center justify-center rounded-2xl border border-border bg-card text-center text-foreground">
-                <p className="text-xs font-bold tracking-wider text-primary uppercase">
-                    OBROLAN TERARAH
-                </p>
-                <h2 className="mt-2 font-serif text-2xl font-bold">
-                    Belum Ada Ruang Taaruf Aktif
-                </h2>
-                <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                    Ruang obrolan akan terbuka otomatis setelah pengajuan taaruf disetujui oleh kedua calon dan wali.
-                </p>
-            </div>
-        );
-    }
 
     const handleSendMessage = async (content: string) => {
         if (!room.canSendMessage || isSending) return;
@@ -206,11 +184,7 @@ export default function ChatPage() {
 
         if (e2eeReady) {
             try {
-                const encrypted = await encryptMessage(
-                    room.id,
-                    auth.user.id,
-                    content
-                );
+                const encrypted = await encryptMessage(roomId, userId, content);
                 payload = {
                     content: encrypted.ciphertext,
                     is_encrypted: true,
@@ -224,7 +198,7 @@ export default function ChatPage() {
             }
         }
 
-        router.post(`/chat/${room.id}/messages`, payload, {
+        router.post(`/chat/${roomId}/messages`, payload, {
             preserveScroll: true,
             preserveState: true,
             onFinish: () => setIsSending(false),
@@ -235,7 +209,7 @@ export default function ChatPage() {
         });
     };
 
-    const reportHref = `/laporan/baru?ruang=${room.id}&subjek=${room.partnerId ?? ""}`;
+    const reportHref = `/laporan/baru?ruang=${roomId}&subjek=${room.partnerId ?? ''}`;
 
     return (
         <div className="flex h-[calc(100vh-10rem)] w-full flex-col text-foreground">
@@ -269,11 +243,12 @@ export default function ChatPage() {
                 </div>
             </div>
 
-            {room.status === "blocked" && (
+            {room.status === 'blocked' && (
                 <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-danger-foreground/30 bg-danger px-4 py-3 text-sm text-danger-foreground">
                     <ShieldAlert className="h-4 w-4 shrink-0 text-danger-foreground" />
                     <p>
-                        Ruang obrolan ini dibekukan. Pengiriman pesan dinonaktifkan demi keamanan dan kenyamanan bersama.
+                        Ruang obrolan ini dibekukan. Pengiriman pesan
+                        dinonaktifkan demi keamanan dan kenyamanan bersama.
                     </p>
                 </div>
             )}
@@ -293,5 +268,38 @@ export default function ChatPage() {
                 />
             </div>
         </div>
+    );
+}
+
+export default function ChatPage() {
+    const { room, partnerName, waliNames, initialMessages, auth } =
+        usePage<ChatPageProps>().props;
+
+    if (!room) {
+        return (
+            <div className="flex h-[calc(100vh-10rem)] w-full flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 text-center text-foreground">
+                <p className="text-xs font-bold tracking-wider text-primary uppercase">
+                    OBROLAN TERARAH
+                </p>
+                <h2 className="mt-2 font-serif text-2xl font-bold">
+                    Belum Ada Ruang Ta&rsquo;aruf Aktif
+                </h2>
+                <p className="mt-1 max-w-md text-sm text-muted-foreground">
+                    Ruang obrolan akan terbuka otomatis setelah pengajuan
+                    ta&rsquo;aruf disetujui oleh kedua calon dan wali.
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <ActiveChatRoom
+            key={room.id}
+            room={room}
+            partnerName={partnerName}
+            waliNames={waliNames}
+            initialMessages={initialMessages}
+            userId={auth.user.id}
+        />
     );
 }
