@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureAccountContext;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
 use App\Http\Responses\PrivateInertiaPage;
+use App\Http\Responses\RegisterResponse;
 use App\Models\User;
 use App\Support\RegistrationPolicies;
 use App\Support\SanctionMessage;
@@ -27,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -46,6 +48,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(LoginResponseContract::class, LoginResponse::class);
         $this->app->bind(TwoFactorLoginResponse::class, LoginResponse::class);
         $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
+        $this->app->bind(RegisterResponseContract::class, RegisterResponse::class);
     }
 
     /**

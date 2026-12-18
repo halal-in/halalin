@@ -101,6 +101,10 @@ class CreateNewUser implements CreatesNewUsers
                 throw ValidationException::withMessages(['invitation_code' => self::INVITATION_UNAVAILABLE]);
             }
 
+            if (config('team_testing.auto_verify_email')) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
+
             $acceptedAt = now();
             foreach ($policies as $identifier => $policy) {
                 $user->policyConsents()->create([
