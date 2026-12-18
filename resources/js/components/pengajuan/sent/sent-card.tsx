@@ -1,62 +1,88 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
-import {
-    counterpartSummary,
-    statusToneClass,
-} from '@/components/pengajuan/incoming/incoming-status';
+import { Check, Clock, Pause, UserRound, X } from 'lucide-react';
 import { sentStatus } from '@/components/pengajuan/sent/sent-status';
+import { formatShortDate } from '@/components/pengajuan/shared/format-date';
+import {
+    StatusBadge,
+    type StatusBadgeTone,
+} from '@/components/pengajuan/shared/status-badge';
 import { show } from '@/routes/pengajuan';
-import { index as taarufStatus } from '@/routes/taaruf';
 import type { InterestCard } from '@/types/pengajuan';
 
 interface SentCardProps {
     interest: InterestCard;
 }
 
-export function SentCard({ interest }: SentCardProps) {
+function resolveSentBadge(interest: InterestCard): {
+    label: string;
+    tone: StatusBadgeTone;
+    icon: typeof Check;
+} {
+    if (interest.status === 'BERHENTI') {
+        if (interest.endType === 'declined') {
+            return { label: 'Ditolak', tone: 'danger', icon: X };
+        }
+        if (interest.endType === 'cancelled') {
+            return { label: 'Dibatalkan', tone: 'neutral', icon: X };
+        }
+        if (interest.endType === 'expired') {
+            return { label: 'Kedaluwarsa', tone: 'neutral', icon: Clock };
+        }
+
+        return { label: 'Selesai', tone: 'success', icon: Check };
+    }
+
     const status = sentStatus(interest);
-    const summary = counterpartSummary(interest);
-    const { displayName, guardianName } = interest.counterpart;
+    if (status.tone === 'waiting') {
+        return { label: 'Menunggu jawaban', tone: 'waiting', icon: Clock };
+    }
+    if (status.tone === 'active') {
+        return {
+            label: `Berjalan · Tahap ${interest.currentStage}`,
+            tone: 'success',
+            icon: Check,
+        };
+    }
+
+    return { label: status.label, tone: 'neutral', icon: Pause };
+}
+
+export function SentCard({ interest }: SentCardProps) {
+    const badge = resolveSentBadge(interest);
+    const { displayName, location } = interest.counterpart;
+    const sentDate = formatShortDate(interest.createdAt);
+
+    const meta = [location, sentDate ? `Diajukan ${sentDate}` : null]
+        .filter(Boolean)
+        .join(' · ');
 
     return (
-        <article className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <p
-                className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
-            >
-                {status.label}
-            </p>
-            <h3 className="mt-4 font-serif text-3xl font-bold text-foreground">
-                {displayName}
-            </h3>
-            {summary && <p className="mt-3 text-sm text-muted-foreground">{summary}</p>}
-            {guardianName && (
-                <p className="mt-3 text-sm text-primary">
-                    Didampingi wali: {guardianName}
-                </p>
-            )}
-            {interest.message && (
-                <blockquote className="mt-5 rounded-xl bg-muted px-5 py-4 text-sm leading-relaxed text-foreground">
-                    “{interest.message}”
-                </blockquote>
-            )}
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Link
-                    href={show(interest.id).url}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#125B44] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39]"
-                >
-                    Lihat detail pengajuan
-                    <ArrowRight className="h-4 w-4" />
-                </Link>
-                {interest.currentStage >= 2 && (
-                    <Link
-                        href={taarufStatus().url}
-                        className="flex items-center justify-center gap-2 rounded-xl border border-primary bg-card px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-secondary"
-                    >
-                        Lanjutkan ta’aruf
-                        <ArrowRight className="h-4 w-4" />
-                    </Link>
-                )}
+        <Link
+            href={show(interest.id).url}
+            className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40 sm:flex-row sm:items-center sm:justify-between"
+        >
+            <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                    <UserRound className="h-5 w-5" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold text-foreground sm:text-base">
+                        {displayName}
+                    </h3>
+                    {meta && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                            {meta}
+                        </p>
+                    )}
+                </div>
             </div>
-        </article>
+            <div className="self-start sm:self-center">
+                <StatusBadge
+                    label={badge.label}
+                    tone={badge.tone}
+                    icon={badge.icon}
+                />
+            </div>
+        </Link>
     );
 }

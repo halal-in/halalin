@@ -1,84 +1,89 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { Check, ChevronRight, Clock, Pause, UserRound } from 'lucide-react';
 import {
-    counterpartSummary,
     incomingStatus,
-    statusToneClass,
+    isAwaitingResponse,
 } from '@/components/pengajuan/incoming/incoming-status';
+import { formatShortDate } from '@/components/pengajuan/shared/format-date';
+import {
+    StatusBadge,
+    type StatusBadgeTone,
+} from '@/components/pengajuan/shared/status-badge';
 import { show } from '@/routes/pengajuan';
 import type { InterestCard } from '@/types/pengajuan';
 
 interface IncomingCardProps {
     interest: InterestCard;
-    featured?: boolean;
 }
 
-export function IncomingCard({
-    interest,
-    featured = false,
-}: IncomingCardProps) {
+export function IncomingCard({ interest }: IncomingCardProps) {
     const status = incomingStatus(interest);
-    const { displayName, age, guardianName } = interest.counterpart;
+    const awaiting = isAwaitingResponse(interest);
+    const { displayName, location } = interest.counterpart;
+    const receivedDate = formatShortDate(interest.createdAt);
 
-    if (!featured) {
-        const { occupation, location } = interest.counterpart;
+    const badgeTone: StatusBadgeTone =
+        status.tone === 'waiting'
+            ? 'waiting'
+            : status.tone === 'active'
+              ? 'success'
+              : 'neutral';
+    const badgeIcon =
+        status.tone === 'waiting'
+            ? Clock
+            : status.tone === 'active'
+              ? Check
+              : Pause;
 
-        return (
-            <article className="rounded-2xl border border-border bg-card p-6">
-                <p
-                    className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
-                >
-                    {status.label}
-                </p>
-                <h3 className="mt-2 text-lg font-semibold text-foreground">
-                    {displayName}
-                    {age !== null && ` · ${age}`}
-                </h3>
-                {(occupation || location) && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {[occupation, location].filter(Boolean).join(' · ')}
-                    </p>
-                )}
-                <Link
-                    href={show(interest.id).url}
-                    className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-                >
-                    Lihat pengajuan
-                    <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-            </article>
-        );
-    }
-
-    const summary = counterpartSummary(interest);
+    const meta = [
+        location,
+        receivedDate ? `Diterima ${receivedDate}` : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
     return (
-        <article className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <p
-                className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
-            >
-                {status.label}
-            </p>
-            <h3 className="mt-4 font-serif text-3xl font-bold text-foreground">
-                {displayName}
-            </h3>
-            {summary && <p className="mt-3 text-sm text-muted-foreground">{summary}</p>}
-            {guardianName && (
-                <p className="mt-3 text-sm text-primary">
-                    Didampingi wali: {guardianName}
-                </p>
-            )}
+        <article className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3.5">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                        <UserRound className="h-5 w-5" strokeWidth={1.8} />
+                    </span>
+                    <div className="min-w-0">
+                        <h3 className="truncate text-sm font-bold text-foreground sm:text-base">
+                            {displayName}
+                        </h3>
+                        {meta && (
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                {meta}
+                            </p>
+                        )}
+                    </div>
+                </div>
+                <div className="self-start">
+                    <StatusBadge
+                        label={awaiting ? 'Menunggu tanggapan' : status.label}
+                        tone={badgeTone}
+                        icon={badgeIcon}
+                    />
+                </div>
+            </div>
+
             {interest.message && (
-                <blockquote className="mt-5 rounded-xl bg-muted px-5 py-4 text-sm leading-relaxed text-foreground">
+                <blockquote className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-foreground/90">
                     “{interest.message}”
                 </blockquote>
             )}
-            <Link
-                href={show(interest.id).url}
-                className="mt-5 flex w-full items-center justify-center rounded-xl bg-[#125B44] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39]"
-            >
-                Tinjau profil &amp; tanggapi
-            </Link>
+
+            <div className="mt-4 flex justify-end">
+                <Link
+                    href={show(interest.id).url}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:text-sm"
+                >
+                    <span>Lihat pengajuan</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </Link>
+            </div>
         </article>
     );
 }
