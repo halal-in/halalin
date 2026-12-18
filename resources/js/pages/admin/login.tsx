@@ -55,9 +55,13 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
                     <div className="pointer-events-none absolute -top-32 -right-32 size-[420px] rounded-full bg-brand/30 blur-3xl" />
                     <div className="pointer-events-none absolute -bottom-40 -left-24 size-[380px] rounded-full bg-brand/20 blur-3xl" />
 
-                    <AdminLogo light className="relative" />
+                    <AdminLogo
+                        light
+                        className="relative"
+                        sizeClassName="h-10"
+                    />
 
-                    <div className="relative my-auto max-w-lg">
+                    <div className="relative my-auto max-w-lg pt-8">
                         <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-semibold tracking-wider text-mint uppercase">
                             <ShieldCheck className="size-4" /> Akses Khusus
                             Moderator

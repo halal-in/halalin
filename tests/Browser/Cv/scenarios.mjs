@@ -72,12 +72,16 @@ async function go(page, path) {
     return page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
 }
 
-async function login(page, account) {
+async function submitLogin(page, account) {
     await go(page, '/login');
     await page.locator('[name=email]').fill(account + '@cv-testing.test');
     await page.locator('[name=password]').fill(password);
     await page.locator('[data-test=login-button]').click();
-    await page.waitForURL(/\/(dashboard|email\/verify|cv\/draft)$/);
+}
+
+async function login(page, account) {
+    await submitLogin(page, account);
+    await page.waitForURL(/\/(onboarding|directory|dashboard|email\/verify|cv\/draft)$/);
 }
 
 async function logout(page) {
@@ -146,6 +150,7 @@ async function noOverflow(page) {
 async function runScenarios() {
     await scenario('Authorized empty draft, incomplete profile, CSRF and keyboard at 320px', async page => {
         await login(page, 'partial');
+        await go(page, '/dashboard');
         await page.getByRole('link', { name: 'CV Saya', exact: true }).click();
         await section(page, 'Data dasar');
         await field(page, 'displayName').waitFor();
@@ -186,18 +191,30 @@ async function runScenarios() {
         await login(page, 'unconfirmed');
         assert.match((await go(page, '/cv/draft')).url(), /\/email\/verify$/);
         const failures = {};
-        for (const account of ['unconfirmed', 'wali', 'blocked', 'underage']) {
-            if (account !== 'unconfirmed') await login(page, account);
+        for (const account of ['unconfirmed', 'wali', 'underage', 'blocked']) {
+            const blocked = account === 'blocked';
+            if (blocked) {
+                await submitLogin(page, account);
+                await page.getByText(/Akun Anda diblokir/).waitFor();
+                assert.equal(new URL(page.url()).pathname, '/login');
+            } else if (account !== 'unconfirmed') {
+                await login(page, account);
+            }
+
+            // Fortify rejects blocked accounts before a session can be established.
+            const expected = blocked ? 401 : 403;
             const denied = await ctx.request.get(draftUrl, { headers: json });
-            assert.equal(denied.status(), 403);
+            assert.equal(denied.status(), expected);
             assert.doesNotMatch(await denied.text(), /Synthetic private marker/);
-            assert.equal((await ctx.request.put(draftUrl, { headers: { ...json, 'Sec-Fetch-Site': 'same-origin' }, data: { answers: {}, lock_version: 1 } })).status(), 403);
+            assert.equal((await ctx.request.put(draftUrl, { headers: { ...json, 'Sec-Fetch-Site': 'same-origin' }, data: { answers: {}, lock_version: 1 } })).status(), expected);
             if (account !== 'unconfirmed') {
                 assert.equal(await page.getByRole('link', { name: 'CV Saya', exact: true }).count(), 0);
-                assert.equal((await go(page, '/cv/draft')).status(), 403);
+                const response = await go(page, '/cv/draft');
+                if (blocked) assert.match(response.url(), /\/login$/);
+                else assert.equal(response.status(), 403);
             }
             failures[account] = denied.status();
-            await logout(page);
+            if (!blocked) await logout(page);
         }
         return failures;
     });
@@ -452,6 +469,9 @@ async function runScenarios() {
         await shown(page, 'Synthetic private marker owner');
         await button(page, 'Kembali mengedit').click();
         await field(page, 'occupation').fill('Isian lama milik akun pertama');
+        // Keep the edit unsaved while the other tab changes the session.
+        await preview(page);
+        await shown(page, 'Pratinjau memuat perubahan yang belum tersimpan.');
         const second = await ctx.newPage();
         await go(second, '/dashboard');
         await logout(second);
@@ -461,7 +481,11 @@ async function runScenarios() {
         await shown(second, 'Synthetic private marker other');
         assert.equal(await second.getByText('Synthetic private marker owner').count(), 0);
         assert.equal((await draft(second)).draft.answers.about, 'Synthetic private marker other');
-        if (await save(page).isVisible()) await saveAs(page, 403);
+        const resume = button(page, 'Kembali mengedit');
+        if (await resume.isVisible()) {
+            await resume.click();
+            await saveAs(page, 403);
+        }
         await shown(page, 'Akses ke draf berakhir. Masuk kembali dengan akun pemilik yang memenuhi syarat.');
         assert.equal(await page.getByText('Synthetic private marker owner').count(), 0);
         const current = await draft(second);

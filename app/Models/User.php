@@ -31,6 +31,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property CarbonImmutable|null $date_of_birth
+ * @property string|null $gender
  */
 #[Fillable([
     'role_id',

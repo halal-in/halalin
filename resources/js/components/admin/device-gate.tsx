@@ -11,7 +11,10 @@ export function DeviceGate() {
             className="admin-device-gate min-h-dvh flex-col items-center justify-center bg-porcelain px-6 py-12 text-center font-jakarta text-ink"
             role="alert"
         >
-            <AdminLogo />
+            <AdminLogo
+                className="flex flex-col items-center"
+                sizeClassName="h-10"
+            />
 
             <div className="mt-12 grid size-20 place-items-center rounded-3xl bg-mint text-brand">
                 <Monitor className="size-10" strokeWidth={1.75} />

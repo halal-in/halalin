@@ -8,6 +8,7 @@ import {
     X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { BrandLogo } from '@/components/brand-logo';
 import { useAuth } from '@/hooks/use-auth';
 import { workspaceLinks } from '@/features/workspace-links';
 import { dashboard, logout, onboarding } from '@/routes';
@@ -34,26 +35,9 @@ export default function Navbar() {
                 <div className="flex shrink-0 items-center">
                     <Link
                         href="/"
-                        className="flex gap-3 items-center font-serif text-xl font-bold tracking-tight text-heading sm:text-2xl"
+                        className="flex items-center rounded-xl"
                     >
-                        <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-                            <rect
-                                width="32"
-                                height="32"
-                                rx="8"
-                                fill="currentColor"
-                                className="text-brand"
-                            />
-                            <path
-                                d="M10 10h12L10 22h12"
-                                stroke="#fff"
-                                strokeWidth="2.6"
-                                fill="none"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
-                        Zawjan
+                        <BrandLogo className="h-7 sm:h-8" />
                     </Link>
                 </div>
 

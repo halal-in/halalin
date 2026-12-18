@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/brand-logo';
 import { Head, usePage } from "@inertiajs/react";
 import { ArrowLeft, Eye, LockKeyhole } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -129,9 +130,7 @@ function PrivateEditor({ owner }: { owner: number }) {
             <Head title="Lengkapi CV ta’aruf" />
             <header className="border-b border-border bg-card">
                 <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-8">
-                    <span className="font-serif text-2xl font-bold text-emerald-900 dark:text-emerald-200">
-                        Zawjan
-                    </span>
+                    <BrandLogo className="h-7 sm:h-8" />
                     <Button asChild variant="ghost" className="min-h-10">
                         <a href={dashboard.url()}>
                             <ArrowLeft aria-hidden /> Kembali ke dasbor

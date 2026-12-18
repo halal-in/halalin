@@ -27,11 +27,12 @@ final class ParticipantDirectoryEligibility implements DirectoryEligibility
         abort_unless($this->isAvailable(), 403);
 
         // Recheck the viewer in the same statement as every list or detail read.
-        $gender = $this->eligibleUsers()->whereKey($viewer->id)->select('review.test_gender');
+        $genderExpr = "COALESCE(review.test_gender, CASE WHEN users.is_verified = 1 AND users.gender IN ('male', 'female') THEN users.gender END)";
+        $gender = $this->eligibleUsers()->whereKey($viewer->id)->selectRaw($genderExpr);
 
         return $this->eligibleUsers()
             ->whereKeyNot($viewer->id)
-            ->where('review.test_gender', '!=', $gender);
+            ->whereRaw("{$genderExpr} != ({$gender->toSql()})", $gender->getBindings());
     }
 
     /** @return Builder<User> */
@@ -39,6 +40,7 @@ final class ParticipantDirectoryEligibility implements DirectoryEligibility
     {
         $latestReview = KycVerification::select('id')->whereColumn('user_id', 'users.id')->latest('id')->limit(1);
         $cutoff = User::ageCalendarDate()->subYearsNoOverflow(User::MINIMUM_AGES_BY_ROLE['candidate']);
+        $genderExpr = "COALESCE(review.test_gender, CASE WHEN users.is_verified = 1 AND users.gender IN ('male', 'female') THEN users.gender END)";
 
         return User::query()->participants()
             ->join('kyc_verifications as review', 'review.user_id', '=', 'users.id')
@@ -52,7 +54,7 @@ final class ParticipantDirectoryEligibility implements DirectoryEligibility
             ->where('review.id', $latestReview)
             ->where('review.status', 'approved')
             ->whereNotNull('review.reviewed_by')
-            ->whereIn('review.test_gender', ['male', 'female'])
+            ->whereRaw("{$genderExpr} IN ('male', 'female')")
             ->whereColumn('cv.published_at', '>=', 'review.reviewed_at')
             ->where('cv.publication_version', '>', 0)
             ->whereNull('cv.withdrawn_at')

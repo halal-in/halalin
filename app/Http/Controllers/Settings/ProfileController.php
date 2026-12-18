@@ -39,6 +39,7 @@ class ProfileController extends Controller
                 'date_of_birth' => $user->date_of_birth?->toDateString(),
                 'phone_number' => $user->phone_number,
                 'location' => $user->location,
+                'gender' => $user->gender,
                 'required_fields' => $role === 'candidate' ? [...$required, 'gender'] : $required,
                 'can_edit_date_of_birth' => isset(User::MINIMUM_AGES_BY_ROLE[$role ?? '']) && ! $user->is_verified,
             ];
