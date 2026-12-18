@@ -174,7 +174,9 @@ async function runScenarios() {
         await section(page, 'Pratinjau draf pribadi');
         assert.equal(await page.getByRole('list', { name: 'Bagian CV' }).locator('svg').count(), 0);
         assert.equal(await noOverflow(page), 320);
-        await shown(page, 'Pratinjau menampilkan draf tersimpan.');
+        await shown(page, 'Hanya Anda yang dapat melihat draf ini.');
+        await shown(page, 'Draf tersimpan');
+        assert.equal(await page.getByText('Pratinjau memuat perubahan yang belum tersimpan.').count(), 0);
         return { width: 320, latestVersion: (await draft(page)).draft.lock_version, csrf: csrf.status() };
     }, mobile, true);
 
@@ -226,7 +228,9 @@ async function runScenarios() {
         await field(page, 'values').fill('Nilai sintetis.');
         await field(page, 'communication').fill('Komunikasi sintetis.');
         await next(page, 'Pratinjau draf pribadi', 5);
-        await shown(page, 'Pratinjau menampilkan draf tersimpan.');
+        await shown(page, 'Hanya Anda yang dapat melihat draf ini.');
+        await shown(page, 'Draf tersimpan');
+        assert.equal(await page.getByText('Pratinjau memuat perubahan yang belum tersimpan.').count(), 0);
         await shown(page, 'Ilustrator sintetis');
         await shown(page, 'Kabupaten Sintetis');
         await shot(page, 'preview-desktop');

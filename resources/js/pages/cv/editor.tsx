@@ -581,13 +581,22 @@ function Editor({
                     )}
                     {preview ? (
                         <>
-                            <p role="status" className="text-sm font-medium">
-                                {dirty
-                                    ? "Pratinjau memuat perubahan yang belum tersimpan."
-                                    : loaded.draft.updated_at
-                                      ? "Pratinjau menampilkan draf tersimpan."
-                                      : "Belum ada draf tersimpan."}
-                            </p>
+                            {dirty ? (
+                                <p
+                                    role="status"
+                                    className="rounded-lg border border-warning-foreground/25 bg-warning px-3.5 py-2.5 text-sm font-medium text-warning-foreground"
+                                >
+                                    Pratinjau memuat perubahan yang belum
+                                    tersimpan.
+                                </p>
+                            ) : !loaded.draft.updated_at ? (
+                                <p
+                                    role="status"
+                                    className="rounded-lg border border-border bg-muted/50 px-3.5 py-2.5 text-sm text-muted-foreground"
+                                >
+                                    Belum ada draf tersimpan.
+                                </p>
+                            ) : null}
                             <DraftPreview
                                 sections={sections}
                                 profile={loaded.profile}
