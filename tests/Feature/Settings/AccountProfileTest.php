@@ -200,10 +200,50 @@ test('an unrelated role retains basic settings without public onboarding fields'
     $this->actingAs($user)->withHeader('X-Account-Context', (string) $user->id)->get(route('profile.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('profile.required_fields', [])
-            ->where('profile.can_edit_date_of_birth', false));
+            ->where('profile.can_edit_date_of_birth', false)
+            ->where('progress', null));
     $this->patch(route('profile.update'), ['name' => 'New display name'])
         ->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
     $this->patchJson(route('profile.update'), ['phone_number' => '081234567891', 'location' => 'Cimahi'])
         ->assertUnprocessable()->assertJsonValidationErrors(['phone_number', 'location']);
     expect($user->refresh()->name)->toBe('New display name');
+});
+
+test('profile settings receives authoritative role progress across partial and complete saves', function () {
+    $owner = User::factory()->create([
+        'role_id' => Role::query()->where('name', 'candidate')->sole()->getKey(),
+        'date_of_birth' => '1996-05-17',
+        'phone_number' => null,
+        'location' => null,
+    ]);
+
+    $this->actingAs($owner)->withHeader('X-Account-Context', (string) $owner->id)
+        ->get(route('profile.edit', ['from' => 'onboarding']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('settings/profile')
+            ->where('progress.role', 'candidate')
+            ->where('progress.emailConfirmed', true)
+            ->where('progress.profileComplete', false)
+            ->where('progress.privateCv', 'not_started'));
+
+    $this->patch(route('profile.update'), ['phone_number' => '081234567890'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    $this->actingAs($owner->refresh())->get(route('profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('progress.profileComplete', false));
+
+    $this->withHeader('X-Account-Context', (string) $owner->id)
+        ->patch(route('profile.update'), ['location' => 'Bandung'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    $this->actingAs($owner->refresh())->get(route('profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('progress.profileComplete', true)
+            ->where('progress.privateCv', 'not_started'));
 });

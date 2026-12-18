@@ -14,6 +14,7 @@ import {
 import { progressSteps, suggestedNextStep } from '@/features/onboarding/progress';
 import type { AccountProgress, Step } from '@/features/onboarding/progress';
 import { dashboard } from '@/routes';
+import { edit as editProfile } from '@/routes/profile';
 import type { Auth } from '@/types';
 
 const icons = {
@@ -74,7 +75,15 @@ function StepList({ title, steps }: { title: string; steps: Step[] }) {
                         <li key={step.id}>
                             {step.action ? (
                                 <a
-                                    href={step.action.href}
+                                    href={
+                                        step.id === 'profile'
+                                            ? editProfile.url({
+                                                  query: {
+                                                      from: 'onboarding',
+                                                  },
+                                              })
+                                            : step.action.href
+                                    }
                                     className="-mx-3 flex items-start gap-4 rounded-xl px-3 py-4 outline-offset-2 transition-colors hover:bg-[#e7efe6] focus-visible:outline-2 focus-visible:outline-current motion-reduce:transition-none dark:hover:bg-white/10"
                                 >
                                     {content}
@@ -113,10 +122,18 @@ export default function Onboarding({
         (step) => !account.includes(step) && step.id !== 'publication',
     );
     const candidate = progress.role === 'candidate';
-    const action = next?.action ?? {
-        label: 'Buka dasbor',
-        href: dashboard.url(),
-    };
+    const action = next?.action
+        ? {
+              ...next.action,
+              href:
+                  next.id === 'profile'
+                      ? editProfile.url({ query: { from: 'onboarding' } })
+                      : next.action.href,
+          }
+        : {
+              label: 'Buka dasbor',
+              href: dashboard.url(),
+          };
 
     return (
         <>
