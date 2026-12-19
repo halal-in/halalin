@@ -6,6 +6,7 @@ import TextLink from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authStyles } from "@/layouts/auth/styles";
 import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
 import { login } from "@/routes";
 import { email } from "@/routes/password";
@@ -15,10 +16,10 @@ export default function ForgotPassword({ status }: { status?: string }) {
         <>
             <Head title="Lupa kata sandi" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-heading">
+            <h1 className={authStyles.title}>
                 Lupa kata sandi
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className={authStyles.description}>
                 Masukkan email Anda untuk menerima tautan pengaturan ulang kata
                 sandi.
             </p>
@@ -59,7 +60,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
+                            className={authStyles.submit}
                             disabled={processing}
                             data-test="email-password-reset-link-button"
                         >
@@ -69,7 +70,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             Kirim tautan atur ulang
                         </Button>
 
-                        <p className="mt-1 text-sm text-muted-foreground">
+                        <p className="text-center text-sm text-muted-foreground">
                             Atau kembali ke{" "}
                             <TextLink
                                 href={login()}

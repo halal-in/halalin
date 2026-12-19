@@ -8,6 +8,7 @@ import TextLink from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
+import { authStyles } from "@/layouts/auth/styles";
 import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
 import { logout, onboarding } from "@/routes";
 import { edit } from "@/routes/profile";
@@ -37,10 +38,10 @@ function VerifyEmailForm({ status }: { status?: string }) {
                 <MailCheck className="size-6" aria-hidden="true" />
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-heading">
+            <h1 className={authStyles.title}>
                 Periksa email Anda
             </h1>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            <p className={authStyles.description}>
                 Buka tautan konfirmasi untuk{" "}
                 <strong className="font-semibold wrap-anywhere text-heading">
                     {auth.user.email}
@@ -76,7 +77,7 @@ function VerifyEmailForm({ status }: { status?: string }) {
                     <Button
                         type="submit"
                         size="lg"
-                        className="min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
+                        className={authStyles.submit}
                         disabled={processing}
                     >
                         {processing && <Spinner />}

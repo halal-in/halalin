@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { authStyles } from "@/layouts/auth/styles";
 import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
 import { cn } from "@/lib/utils";
 import { login } from "@/routes";
@@ -139,11 +140,11 @@ export default function Register({
         <>
             <Head title="Daftar" />
 
-            <h1 className="font-serif text-3xl font-semibold tracking-tight text-heading sm:text-4xl">
+            <h1 className={authStyles.title}>
                 {invited ? "Daftar sebagai Pendamping" : "Buat akun Zawjan"}
             </h1>
             {invited && (
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                <p className={authStyles.description}>
                     Gunakan kode undangan dan email tujuan undangan. Setelah
                     mengonfirmasi email, buka kembali tautan undangan atau
                     masukkan kodenya untuk menerima.
@@ -692,7 +693,7 @@ export default function Register({
                             <Button
                                 type="submit"
                                 size="lg"
-                                className="min-h-12 w-full rounded-xl text-base font-semibold"
+                                className={authStyles.submit}
                                 disabled={processing}
                                 data-test="register-user-button"
                             >

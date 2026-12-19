@@ -8,6 +8,7 @@ import PasswordInput from "@/components/password-input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { authStyles } from "@/layouts/auth/styles";
 import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
 import { store } from "@/routes/password/confirm";
 
@@ -27,10 +28,10 @@ function ConfirmPasswordForm() {
 
     return (
         <>
-            <h1 className="text-2xl font-bold tracking-tight text-heading">
+            <h1 className={authStyles.title}>
                 Konfirmasi kata sandi
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className={authStyles.description}>
                 Ini adalah area aman aplikasi. Harap konfirmasi kata sandi Anda
                 sebelum melanjutkan.
             </p>
@@ -68,7 +69,7 @@ function ConfirmPasswordForm() {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
+                            className={authStyles.submit}
                             disabled={processing}
                             data-test="confirm-password-button"
                         >

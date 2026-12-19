@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { authStyles } from "@/layouts/auth/styles";
 import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
 import { update } from "@/routes/password";
 
@@ -20,10 +21,10 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
         <>
             <Head title="Atur ulang kata sandi" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-heading">
+            <h1 className={authStyles.title}>
                 Atur ulang kata sandi
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className={authStyles.description}>
                 Silakan masukkan kata sandi baru Anda di bawah ini.
             </p>
 
@@ -101,7 +102,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
+                            className={authStyles.submit}
                             disabled={processing}
                             data-test="reset-password-button"
                         >
