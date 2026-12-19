@@ -298,7 +298,7 @@ export default function PrivacyPhotosPage({
             <div className="mx-auto max-w-5xl space-y-6 text-foreground">
                 <ZawjanPageHeader
                     backHref={user?.homeUrl ?? '/'}
-                    backLabel="Dasbor"
+                    backLabel="Kembali"
                     title="Privasi & Foto"
                     description="Foto Anda tersembunyi sampai Anda memberi izin kepada pasangan ta’aruf aktif dan pendamping Anda mengonfirmasinya."
                 />

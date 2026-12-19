@@ -211,7 +211,7 @@ export default function SafetyIndex({
             <div className="mx-auto w-full max-w-4xl space-y-5 text-foreground">
                 <ZawjanPageHeader
                     backHref={user?.homeUrl ?? '/'}
-                    backLabel="Dasbor"
+                    backLabel="Kembali"
                     title="Keamanan"
                     description="Anda dapat melapor, memblokir, atau mengakhiri ta'aruf kapan saja tanpa izin pihak lain."
                 />

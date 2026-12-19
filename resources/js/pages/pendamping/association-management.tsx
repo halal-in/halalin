@@ -227,7 +227,7 @@ export default function AssociationManagement({
                                 />
                                 Kapasitas pendampingan
                             </h2>
-                            <dl className="mt-4 grid grid-cols-3 gap-2">
+                            <dl className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
                                 {(
                                     [
                                         ["Terpakai", view.capacity.used],

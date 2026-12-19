@@ -309,7 +309,7 @@ export default function DirectoryIndex({
                                             </button>
 
                                             {filterOpen && (
-                                                <div className="absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-xl border border-border bg-popover shadow-lg sm:w-80">
+                                                <div className="absolute left-0 z-40 mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-popover shadow-lg sm:right-0 sm:left-auto sm:w-80">
                                                     <div className="max-h-80 space-y-4 overflow-y-auto p-4">
                                                         {options.length > 0 && (
                                                             <div>

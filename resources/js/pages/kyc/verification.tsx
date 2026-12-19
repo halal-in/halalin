@@ -554,7 +554,7 @@ export default function KycVerificationPage({
                                 (kyc.ocrScore !== null ||
                                     kyc.livenessScore !== null ||
                                     kyc.faceMatchScore !== null) && (
-                                    <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+                                    <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-border pt-4 sm:grid-cols-3">
                                         <div className="rounded-xl border border-border bg-muted px-3 py-2 text-center">
                                             <span className="block text-[11px] font-medium text-muted-foreground">
                                                 Skor KTP
