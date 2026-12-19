@@ -291,7 +291,7 @@ export default function SafetyReportNew({
         <>
             <Head title="Buat laporan" />
 
-            <div className="mx-auto w-full max-w-3xl space-y-5 text-foreground">
+            <div className="mx-auto w-full max-w-3xl space-y-5 wrap-anywhere text-foreground">
                 <ZawjanPageHeader
                     backHref={backHref}
                     backLabel={backLabel}
@@ -311,7 +311,7 @@ export default function SafetyReportNew({
                 )}
 
                 {step === 'review' ? (
-                    <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+                    <div className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
                         <h2 className="font-serif text-xl font-semibold text-heading">
                             Tinjau laporan sebelum dikirim
                         </h2>
@@ -391,20 +391,20 @@ export default function SafetyReportNew({
 
                         <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row">
                             <Button
+                                size="touch"
                                 type="button"
                                 variant="outline"
                                 disabled={submitting}
                                 onClick={() => setStep('form')}
-                                className="rounded-xl"
                             >
                                 Kembali ubah
                             </Button>
                             <Button
+                                size="touch"
                                 type="button"
                                 variant="destructive"
                                 disabled={submitting}
                                 onClick={sendReport}
-                                className="cursor-pointer rounded-xl bg-[#B91C1C] hover:bg-[#991B1B]"
                             >
                                 {submitting
                                     ? 'Mengirim laporan…'
@@ -416,7 +416,7 @@ export default function SafetyReportNew({
                     <form
                         onSubmit={toReview}
                         noValidate
-                        className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+                        className="space-y-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
                     >
                         {/* Subject */}
                         <div className="space-y-2">
@@ -439,7 +439,7 @@ export default function SafetyReportNew({
                                 >
                                     <SelectTrigger
                                         id="reported_id"
-                                        className="w-full rounded-xl border-input"
+                                        className="min-h-11 w-full min-w-0 rounded-xl border-input *:data-[slot=select-value]:truncate"
                                     >
                                         <SelectValue placeholder="Pilih pengguna..." />
                                     </SelectTrigger>
@@ -469,7 +469,7 @@ export default function SafetyReportNew({
                                         }));
                                     }}
                                     placeholder="Masukkan ID pengguna"
-                                    className="rounded-xl border-input"
+                                    className="min-h-11 rounded-xl border-input"
                                 />
                             )}
                             {(clientErrors.reported_id ||
@@ -519,7 +519,7 @@ export default function SafetyReportNew({
                                                         setOtherReason('');
                                                     }
                                                 }}
-                                                className="h-4 w-4 accent-[#137547]"
+                                                className="h-4 w-4 accent-primary"
                                             />
                                             <span>{cat}</span>
                                         </label>
@@ -566,7 +566,7 @@ export default function SafetyReportNew({
                                         }
                                     }}
                                     placeholder="Satu baris, maksimal 100 karakter..."
-                                    className="rounded-xl border-input bg-card"
+                                    className="min-h-11 rounded-xl border-input bg-card"
                                 />
                                 {(clientErrors.other_reason ||
                                     errors.other_reason) && (
@@ -713,7 +713,7 @@ export default function SafetyReportNew({
                                     type="file"
                                     accept="image/*"
                                     onChange={handleFileChange}
-                                    className="rounded-xl border-input file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary"
+                                    className="min-h-11 rounded-xl border-input file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary"
                                 />
                                 {attachment && (
                                     <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs text-foreground">
@@ -740,8 +740,9 @@ export default function SafetyReportNew({
                         </div>
 
                         <Button
+                            size="touch"
                             type="submit"
-                            className="min-h-11 w-full cursor-pointer rounded-xl bg-[#137547] text-white hover:bg-[#0F5E39] sm:w-fit sm:px-6"
+                            className="w-full sm:w-fit sm:px-6"
                         >
                             Tinjau laporan
                         </Button>

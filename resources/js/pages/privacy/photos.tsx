@@ -295,7 +295,7 @@ export default function PrivacyPhotosPage({
         <>
             <Head title="Privasi & Foto" />
 
-            <div className="mx-auto max-w-5xl space-y-6 text-foreground">
+            <div className="mx-auto max-w-5xl space-y-6 wrap-anywhere text-foreground">
                 <ZawjanPageHeader
                     backHref={user?.homeUrl ?? '/'}
                     backLabel="Kembali"
@@ -308,7 +308,7 @@ export default function PrivacyPhotosPage({
                     <section className="rounded-2xl border border-primary/20 bg-card p-5 shadow-xs sm:p-6">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 className="flex items-center gap-2 font-serif text-lg font-semibold text-heading">
+                                <h2 className="flex items-center gap-2 font-serif text-xl font-semibold text-heading">
                                     <ShieldCheck className="h-5 w-5 text-primary" />
                                     Konfirmasi Pendamping (Tanpa Pratinjau Foto)
                                 </h2>
@@ -359,6 +359,7 @@ export default function PrivacyPhotosPage({
                                         </div>
 
                                         <Button
+                                            size="touch"
                                             type="button"
                                             disabled={
                                                 !isVerifiedPendamping ||
@@ -368,7 +369,6 @@ export default function PrivacyPhotosPage({
                                             onClick={() =>
                                                 handleConfirmGrant(grant.id)
                                             }
-                                            className="cursor-pointer rounded-xl bg-[#137547] text-white hover:bg-[#0F5E39]"
                                         >
                                             <CheckCircle2 className="h-4 w-4" />
                                             {busyActionId ===
@@ -474,12 +474,13 @@ export default function PrivacyPhotosPage({
                                 </p>
                             )}
                             <Button
+                                size="touch"
                                 type="submit"
                                 disabled={
                                     uploadForm.processing ||
                                     !uploadForm.data.photo
                                 }
-                                className="w-full cursor-pointer rounded-xl bg-[#137547] text-white hover:bg-[#0F5E39]"
+                                className="w-full"
                             >
                                 <Upload className="h-4 w-4" />
                                 {uploadForm.processing
@@ -505,11 +506,10 @@ export default function PrivacyPhotosPage({
                                     Akses foto
                                 </h2>
                                 <Button
+                                    size="touch"
                                     type="button"
-                                    size="sm"
                                     disabled={!canRequestShare}
                                     onClick={() => setShareDialogOpen(true)}
-                                    className="cursor-pointer rounded-xl bg-[#137547] text-white hover:bg-[#0F5E39]"
                                 >
                                     <Share2 className="h-4 w-4" />
                                     Bagikan foto
@@ -596,8 +596,8 @@ export default function PrivacyPhotosPage({
 
                                                 {canRevoke && (
                                                     <Button
+                                                        size="touch"
                                                         type="button"
-                                                        size="sm"
                                                         variant="outline"
                                                         disabled={
                                                             busyActionId ===
@@ -608,7 +608,7 @@ export default function PrivacyPhotosPage({
                                                                 grant,
                                                             )
                                                         }
-                                                        className="cursor-pointer rounded-xl border-danger-foreground/30 text-danger-foreground hover:bg-danger hover:text-danger-foreground"
+                                                        className="border-danger-foreground/30 text-danger-foreground hover:bg-danger hover:text-danger-foreground"
                                                     >
                                                         Cabut akses foto
                                                     </Button>
@@ -625,7 +625,7 @@ export default function PrivacyPhotosPage({
                             <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-xs">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <h2 className="font-serif text-lg font-semibold text-heading">
+                                        <h2 className="font-serif text-xl font-semibold text-heading">
                                             Foto Pasangan yang Dibagikan
                                         </h2>
                                         <p className="text-xs text-muted-foreground sm:text-sm">
@@ -682,7 +682,7 @@ export default function PrivacyPhotosPage({
                     busyActionId !== 'grant-request' && setShareDialogOpen(open)
                 }
             >
-                <DialogContent className="rounded-2xl sm:max-w-lg">
+                <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto rounded-2xl wrap-anywhere sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle className="font-serif text-xl text-heading">
                             Bagikan foto kepada…
@@ -721,22 +721,22 @@ export default function PrivacyPhotosPage({
 
                     <DialogFooter>
                         <Button
+                            size="touch"
                             type="button"
                             variant="outline"
                             disabled={busyActionId === 'grant-request'}
                             onClick={() => setShareDialogOpen(false)}
-                            className="rounded-xl"
                         >
                             Batal
                         </Button>
                         <Button
+                            size="touch"
                             type="button"
                             disabled={
                                 !canRequestShare ||
                                 busyActionId === 'grant-request'
                             }
                             onClick={handleRequestGrant}
-                            className="cursor-pointer rounded-xl bg-[#137547] text-white hover:bg-[#0F5E39]"
                         >
                             {busyActionId === 'grant-request'
                                 ? 'Mengirim…'
@@ -751,7 +751,7 @@ export default function PrivacyPhotosPage({
                 open={revokeTarget !== null}
                 onOpenChange={(open) => !open && setRevokeTarget(null)}
             >
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto rounded-2xl wrap-anywhere sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="font-serif text-xl text-heading">
                             Cabut akses foto?
@@ -769,6 +769,7 @@ export default function PrivacyPhotosPage({
 
                     <DialogFooter>
                         <Button
+                            size="touch"
                             type="button"
                             variant="outline"
                             disabled={
@@ -776,11 +777,11 @@ export default function PrivacyPhotosPage({
                                 busyActionId === `revoke-${revokeTarget.id}`
                             }
                             onClick={() => setRevokeTarget(null)}
-                            className="rounded-xl"
                         >
                             Batal
                         </Button>
                         <Button
+                            size="touch"
                             type="button"
                             variant="destructive"
                             disabled={
@@ -791,7 +792,6 @@ export default function PrivacyPhotosPage({
                                 revokeTarget &&
                                 handleRevokeGrant(revokeTarget.id)
                             }
-                            className="cursor-pointer rounded-xl bg-[#B91C1C] hover:bg-[#991B1B]"
                         >
                             {revokeTarget !== null &&
                             busyActionId === `revoke-${revokeTarget.id}`

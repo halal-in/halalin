@@ -114,15 +114,15 @@ function SafetyCard({
     children?: ReactNode;
 }) {
     return (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-            <div className="flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 sm:gap-x-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <div className="min-w-0 flex-1">
-                    <h2 className="text-base font-semibold text-foreground">
-                        {title}
-                    </h2>
+                <h2 className="font-serif text-xl font-semibold text-heading">
+                    {title}
+                </h2>
+                <div className="col-span-2 mt-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:mt-0">
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                         {body}
                     </p>
@@ -208,7 +208,7 @@ export default function SafetyIndex({
         <>
             <Head title="Keamanan" />
 
-            <div className="mx-auto w-full max-w-4xl space-y-5 text-foreground">
+            <div className="mx-auto w-full max-w-4xl space-y-5 wrap-anywhere text-foreground">
                 <ZawjanPageHeader
                     backHref={user?.homeUrl ?? '/'}
                     backLabel="Kembali"
@@ -230,7 +230,7 @@ export default function SafetyIndex({
                     </ZawjanCallout>
                 )}
 
-                <div className="flex flex-col gap-3.5">
+                <div className="flex flex-col gap-5">
                     {/* 1. Laporkan perilaku (zawjan-1 SafetyCard) */}
                     <SafetyCard
                         icon={Flag}
@@ -239,10 +239,10 @@ export default function SafetyIndex({
                         action={
                             <>
                                 <Button
+                                    size="touch"
                                     asChild
-                                    size="sm"
                                     variant="outline"
-                                    className="rounded-xl border-danger-foreground/30 text-danger-foreground hover:bg-danger hover:text-danger-foreground"
+                                    className="border-danger-foreground/30 text-danger-foreground hover:bg-danger hover:text-danger-foreground"
                                 >
                                     <Link href={reportRoomHref}>
                                         Buat laporan
@@ -251,10 +251,10 @@ export default function SafetyIndex({
                                 {activePartner &&
                                     activePartner.chatRoomId !== null && (
                                         <Button
+                                            size="touch"
                                             asChild
-                                            size="sm"
                                             variant="outline"
-                                            className="rounded-xl border-input text-foreground hover:bg-muted"
+                                            className="border-input text-foreground hover:bg-muted"
                                         >
                                             <Link
                                                 href={`/laporan/baru?subjek=${activePartner.id}`}
@@ -300,11 +300,10 @@ export default function SafetyIndex({
                         action={
                             activePartner && !activePartner.isBlocked ? (
                                 <Button
+                                    size="touch"
                                     type="button"
-                                    size="sm"
                                     variant="destructive"
                                     onClick={() => setBlockDialogOpen(true)}
-                                    className="cursor-pointer rounded-xl bg-[#B91C1C] hover:bg-[#991B1B]"
                                 >
                                     <Ban className="size-3.5" />
                                     Blokir {activePartner.name}
@@ -336,12 +335,12 @@ export default function SafetyIndex({
                                             </p>
                                         </div>
                                         <Button
+                                            size="touch"
                                             type="button"
                                             variant="outline"
-                                            size="sm"
                                             disabled={busy}
                                             onClick={() => handleUnblock(item)}
-                                            className="w-fit cursor-pointer rounded-xl border-input bg-card text-foreground hover:bg-secondary hover:text-primary"
+                                            className="w-fit border-input bg-card text-foreground hover:bg-secondary hover:text-primary"
                                         >
                                             <Unlock className="size-3.5" />
                                             Buka blokir
@@ -491,11 +490,10 @@ export default function SafetyIndex({
                         body="Permintaan unduh atau hapus data akan tersedia setelah kebijakan retensi disetujui. Penghapusan mungkin tidak langsung mencakup bukti laporan yang wajib disimpan."
                         action={
                             <Button
+                                size="touch"
                                 type="button"
-                                size="sm"
                                 variant="outline"
                                 disabled
-                                className="rounded-xl"
                             >
                                 Belum tersedia
                             </Button>
@@ -506,7 +504,7 @@ export default function SafetyIndex({
 
             {/* Block Confirmation Dialog */}
             <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto rounded-2xl wrap-anywhere sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="font-serif text-xl text-heading">
                             Blokir {activePartner?.name}?
@@ -535,19 +533,19 @@ export default function SafetyIndex({
 
                     <DialogFooter>
                         <Button
+                            size="touch"
                             type="button"
                             variant="outline"
                             onClick={() => setBlockDialogOpen(false)}
-                            className="rounded-xl"
                         >
                             Batal
                         </Button>
                         <Button
+                            size="touch"
                             type="button"
                             variant="destructive"
                             disabled={busy}
                             onClick={handleBlockPartner}
-                            className="cursor-pointer rounded-xl bg-[#B91C1C] hover:bg-[#991B1B]"
                         >
                             {busy ? 'Memproses…' : 'Ya, blokir akun'}
                         </Button>
