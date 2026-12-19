@@ -94,16 +94,14 @@ export function ChatMonitorPanel({
             {/* Header Panel */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
                 <div>
-                    <h2 className="text-sm font-semibold text-foreground">
-                        Transkrip Percakapan: {interest.ward.name} &amp;{' '}
-                        {interest.counterpart.name}
+                    <h2 className="font-serif text-xl font-semibold text-heading">
+                        Riwayat percakapan
                     </h2>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                        {interest.stage_label}
-                        {interest.chat_room?.remaining_time
-                            ? ` · Sisa waktu ${interest.chat_room.remaining_time}`
-                            : ''}
-                    </p>
+                    {interest.chat_room?.remaining_time && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                            Sisa waktu {interest.chat_room.remaining_time}
+                        </p>
+                    )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -213,7 +211,8 @@ export function ChatMonitorPanel({
                         <button
                             type="submit"
                             disabled={processing || !body.trim()}
-                            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#125B44] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50 sm:px-4"
+                            aria-label="Kirim arahan"
+                            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:px-4"
                         >
                             <SendHorizontal className="h-4 w-4" />
                             <span className="hidden sm:inline">

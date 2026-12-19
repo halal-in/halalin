@@ -207,11 +207,9 @@ export default function GuardianPortal() {
                 />
             )}
 
-            <div className="mx-auto w-full max-w-6xl text-foreground">
+            <div className="mx-auto w-full max-w-6xl wrap-anywhere text-foreground">
                 <PortalHeader
                     mode={viewMode}
-                    guardianName={auth.user.name}
-                    stage={activeInterest?.current_stage}
                     interest={activeInterest}
                     onBack={() => setViewMode('overview')}
                     onOpenApprovals={() => setViewMode('approvals')}
@@ -245,6 +243,7 @@ export default function GuardianPortal() {
                                 </div>
                                 <div className="lg:col-span-4">
                                     <DecisionPanel
+                                        key={activeInterest.id}
                                         interest={activeInterest}
                                         onOpenApprovals={() =>
                                             setViewMode('approvals')

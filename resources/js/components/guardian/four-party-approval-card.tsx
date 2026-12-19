@@ -101,18 +101,25 @@ export function FourPartyApprovalCard({
             {/* Kolom Kiri: Progress & Daftar 4 Pihak */}
             <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 lg:col-span-8">
                 <div className="flex items-center justify-between gap-4">
-                    <h2 className="text-sm font-semibold text-foreground">
+                    <h2 className="font-serif text-xl font-semibold text-heading">
                         Persetujuan bersama
                     </h2>
-                    <span className="text-xs font-semibold text-primary">
+                    <span className="shrink-0 text-sm font-semibold text-primary">
                         {approvedCount} dari 4
                     </span>
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border">
+                <div
+                    role="progressbar"
+                    aria-label="Persetujuan diterima"
+                    aria-valuenow={approvedCount}
+                    aria-valuemin={0}
+                    aria-valuemax={4}
+                    className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border"
+                >
                     <div
-                        className="h-full rounded-full bg-[#125B44] transition-all duration-300"
+                        className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
                         style={{ width: `${progressPercent}%` }}
                     />
                 </div>
@@ -126,7 +133,7 @@ export function FourPartyApprovalCard({
                         return (
                             <div
                                 key={idx}
-                                className={`flex items-center justify-between rounded-xl px-4 py-3.5 ${
+                                className={`flex flex-col gap-2 rounded-xl px-3 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 ${
                                     isWaitingHighlight
                                         ? 'border border-warning-foreground/30 bg-warning'
                                         : 'border border-transparent bg-transparent'
@@ -167,7 +174,7 @@ export function FourPartyApprovalCard({
 
             {/* Kolom Kanan: Info Box & Tombol Restu */}
             <div className="space-y-4 lg:col-span-4">
-                <div className="flex items-start gap-3 rounded-2xl border border-border bg-secondary p-5 text-xs leading-relaxed text-foreground">
+                <div className="flex items-start gap-3 rounded-2xl border border-border bg-secondary p-5 text-sm leading-relaxed text-foreground">
                     <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                     <p>
                         {interest.current_stage >= 4
@@ -192,7 +199,7 @@ export function FourPartyApprovalCard({
                             type="button"
                             disabled={submitting}
                             onClick={handleApprove}
-                            className="w-full cursor-pointer rounded-xl bg-[#125B44] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:opacity-50"
+                            className="w-full cursor-pointer rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
                         >
                             {submitting
                                 ? 'Menyimpan...'

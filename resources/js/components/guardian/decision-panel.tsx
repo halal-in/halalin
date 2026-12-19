@@ -91,8 +91,8 @@ export function DecisionPanel({
 
     return (
         <aside className="space-y-4">
-            <div className="rounded-2xl border border-border/35 bg-card p-6">
-                <h2 className="text-sm font-semibold text-foreground">
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+                <h2 className="font-serif text-xl font-semibold text-heading">
                     Keputusan Wali
                 </h2>
 
@@ -145,7 +145,7 @@ export function DecisionPanel({
                         type="button"
                         disabled={advancing || waitingOtherGuardianForStage3}
                         onClick={handleAdvanceStage}
-                        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#125B44] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#0F4C39] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span>
                             {advancing
