@@ -10,11 +10,11 @@ export function ChatHeader({
     remainingTime = "Aktif",
 }: ChatHeaderProps) {
     return (
-        <header className="mb-5 shrink-0">
+        <header className="min-w-0 flex-1 basis-64">
             <p className="text-xs font-bold tracking-wider text-primary uppercase">
                 OBROLAN TERARAH
             </p>
-            <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-heading sm:text-4xl">
                 {partnerName}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">

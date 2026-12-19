@@ -33,24 +33,24 @@ function ConfirmationForm({ candidate, confirmation, deadlineDays }: Props) {
     });
 
     return (
-        <div className="mx-auto w-full max-w-2xl space-y-5 text-foreground">
+        <div className="mx-auto w-full max-w-2xl space-y-5 wrap-anywhere text-foreground">
             <PageHeader
                 eyebrow="Konfirmasi pengajuan"
                 title="Ajukan ta'aruf"
                 subtitle="Periksa calon dan pesan sebelum mengirim."
             />
-            <div className="space-y-2 rounded-2xl border bg-card p-6">
-                <h2 className="text-xl font-semibold">{candidate.displayName}</h2>
-                <p>{[candidate.city, candidate.education, candidate.occupation].filter(Boolean).join(" / ")}</p>
-                <Link className="underline" href={show(candidate.id)}>Kembali ke profil calon</Link>
+            <div className="space-y-2 rounded-2xl border border-border bg-card p-4 sm:p-6">
+                <h2 className="font-serif text-xl font-semibold text-heading">{candidate.displayName}</h2>
+                <p className="text-sm text-muted-foreground">{[candidate.city, candidate.education, candidate.occupation].filter(Boolean).join(" / ")}</p>
+                <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline" href={show(candidate.id)}>Kembali ke profil calon</Link>
             </div>
             {!confirmation ? (
-                <div className="space-y-3 rounded-xl border bg-card p-5">
+                <div className="space-y-2 rounded-2xl border border-warning-foreground/30 bg-warning p-4 text-sm leading-relaxed text-warning-foreground">
                     <p>Kedua kandidat perlu pendamping terverifikasi yang berbeda sebelum pengajuan dapat dikirim.</p>
-                    <Link className="underline" href={management()}>Periksa pendamping saya</Link>
+                    <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline" href={management()}>Periksa pendamping saya</Link>
                 </div>
             ) : (
-                <form className="grid gap-3" onSubmit={(event) => {
+                <form className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={(event) => {
                     event.preventDefault();
                     form.post(store.url(), {
                         ...context.visitOptions,
@@ -65,15 +65,15 @@ function ConfirmationForm({ candidate, confirmation, deadlineDays }: Props) {
                 }}>
                     <label htmlFor="message" className="font-semibold">Pesan perkenalan (opsional)</label>
                     <textarea id="message" rows={5} maxLength={1000}
-                        className="rounded-xl border bg-card p-4"
+                        className="min-w-0 rounded-xl border border-input bg-background p-4 text-sm focus-visible:ring-2 focus-visible:ring-ring"
                         value={form.data.message}
                         onChange={(event) => form.setData("message", event.target.value)}
                         placeholder="Tulis perkenalan tanpa informasi kontak."
                     />
                     <InputError message={form.errors.message} />
-                    <p className="text-sm">Calon memiliki waktu {deadlineDays} hari untuk menjawab. Selama menunggu, Anda tidak dapat mengajukan ta'aruf kepada calon lain.</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">Calon memiliki waktu {deadlineDays} hari untuk menjawab. Selama menunggu, Anda tidak dapat mengajukan ta'aruf kepada calon lain.</p>
                     <InputError message={form.errors.confirmation ?? form.errors.publication_id} />
-                    <Button type="submit" disabled={form.processing}>
+                    <Button size="touch" type="submit" disabled={form.processing}>
                         {form.processing ? "Mengirim..." : "Kirim pengajuan"}
                     </Button>
                 </form>

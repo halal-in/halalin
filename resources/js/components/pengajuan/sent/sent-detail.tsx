@@ -29,7 +29,7 @@ export function SentDetail({ interest }: SentDetailProps) {
         <>
             <Link
                 href={index({ query: { tab: 'terkirim' } }).url}
-                className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+                className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
             >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Kembali ke pengajuan
@@ -42,7 +42,7 @@ export function SentDetail({ interest }: SentDetailProps) {
             />
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                <section className="rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-8">
+                <section className="rounded-2xl border border-border bg-card p-4 sm:p-6 lg:col-span-8">
                     <p
                         className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
                     >
@@ -77,7 +77,7 @@ export function SentDetail({ interest }: SentDetailProps) {
                         <div className="mt-6">
                             <Link
                                 href={taarufStatus().url}
-                                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#125B44] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0F4C39]"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                             >
                                 Buka status ta’aruf
                                 <ArrowRight className="h-4 w-4" />
