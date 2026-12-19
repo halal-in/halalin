@@ -3,6 +3,7 @@ import { useEchoNotification } from '@laravel/echo-react';
 import {
     Bell,
     CheckCheck,
+    Home,
     LogOut,
     Menu,
     ShieldAlert,
@@ -14,7 +15,7 @@ import { toast } from 'sonner';
 import { BrandLogo } from '@/components/brand-logo';
 import { workspaceLinks } from '@/features/workspace-links';
 import { useAuth } from '@/hooks/use-auth';
-import { logout } from '@/routes';
+import { logout, onboarding } from '@/routes';
 import {
     read as markNotificationRead,
     readAll as markAllNotificationsRead,
@@ -76,7 +77,7 @@ export default function Navbar() {
               : role
                 ? 'Moderator'
                 : 'Tamu';
-    const navItems = workspaceLinks(role);
+    const navItems = user?.emailConfirmed ? workspaceLinks(role) : [];
     const unreadCount = notifications?.unreadCount ?? 0;
     const items = notifications?.items ?? [];
 
@@ -280,7 +281,7 @@ export default function Navbar() {
                                 setMenuOpen((prev) => !prev);
                                 setNotifOpen(false);
                             }}
-                            className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-[#125B44]/10 font-serif text-sm font-bold text-[#125B44] transition-colors hover:bg-accent dark:bg-[#214436] dark:text-[#D8F3E5]"
+                            className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-primary/10 font-serif text-sm font-bold text-primary transition-colors hover:bg-accent dark:bg-[#214436] dark:text-[#D8F3E5]"
                         >
                             {(user?.name ?? 'U').slice(0, 2).toUpperCase()}
                         </button>
@@ -289,8 +290,10 @@ export default function Navbar() {
                             <div className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-xl border border-border bg-popover py-1.5 shadow-lg">
                                 {/* Identitas singkat & label peran (rata tengah) */}
                                 <div className="flex flex-col items-center px-4 py-3.5 text-center">
-                                    <span className="flex size-14 items-center justify-center rounded-full border border-border bg-[#125B44]/10 font-serif text-xl font-bold text-[#125B44] dark:bg-[#214436] dark:text-[#D8F3E5]">
-                                        {(user?.name ?? 'U').slice(0, 2).toUpperCase()}
+                                    <span className="flex size-14 items-center justify-center rounded-full border border-border bg-primary/10 font-serif text-xl font-bold text-primary dark:bg-[#214436] dark:text-[#D8F3E5]">
+                                        {(user?.name ?? 'U')
+                                            .slice(0, 2)
+                                            .toUpperCase()}
                                     </span>
                                     <p className="mt-2 max-w-full truncate text-sm font-semibold text-foreground">
                                         {user?.name ?? 'Guest'}
@@ -302,6 +305,16 @@ export default function Navbar() {
 
                                 <div className="my-1 border-t border-border" />
 
+                                {member && !user?.emailConfirmed && (
+                                    <Link
+                                        href={onboarding.url()}
+                                        onClick={() => setMenuOpen(false)}
+                                        className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-foreground hover:bg-accent"
+                                    >
+                                        <Home className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                        Langkah memulai
+                                    </Link>
+                                )}
                                 <Link
                                     href={edit.url()}
                                     onClick={() => setMenuOpen(false)}
@@ -310,7 +323,7 @@ export default function Navbar() {
                                     <User className="h-4 w-4 shrink-0 text-muted-foreground" />
                                     Pengaturan Akun
                                 </Link>
-                                {member && (
+                                {member && user?.emailConfirmed && (
                                     <Link
                                         href="/keamanan"
                                         onClick={() => setMenuOpen(false)}
