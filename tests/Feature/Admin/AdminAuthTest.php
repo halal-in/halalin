@@ -32,11 +32,9 @@ test('the admin login page renders the inertia login page', function () {
         ->assertInertia(fn (Assert $page) => $page->component('admin/login'));
 });
 
-test('demo credentials are not exposed in production', function () {
-    app()->detectEnvironment(fn () => 'production');
-
+test('the admin login page never exposes demo credentials', function () {
     $this->get(route('admin.login'))
-        ->assertInertia(fn (Assert $page) => $page->where('demoCredentials', null));
+        ->assertInertia(fn (Assert $page) => $page->missing('demoCredentials'));
 });
 
 test('a moderator logs in with the account from the users table', function () {

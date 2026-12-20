@@ -9,7 +9,7 @@ use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Hak Akses (RBAC) & Keamanan Rute. */
+/** Hak Akses & Keamanan Rute. */
 class AccessController extends Controller
 {
     public function index(): Response
@@ -18,7 +18,7 @@ class AccessController extends Controller
 
         return Inertia::render('admin/access', [
             'securityStatus' => [
-                'label' => 'Aktif & Terlindungi (Sesi Admin & RBAC)',
+                'label' => 'Aktif & Terlindungi (Sesi Admin)',
                 'encryption' => config('session.encrypt') ? 'Sesi Terenkripsi' : 'HTTPS / Cookie HttpOnly',
                 'fail2ban' => User::whereIn('role_id', $roles->pluck('id'))->where('is_blocked', true)->count(),
             ],
@@ -31,12 +31,6 @@ class AccessController extends Controller
                 'tone' => 'deep',
                 'description' => $role->description ?? '',
                 'scope' => $role->scope ?? '-',
-            ])->values()->all(),
-            'permissions' => collect(config('admin.permissions'))->map(fn (array $p, string $key) => [
-                'key' => $key,
-                'label' => $p['label'],
-                'description' => $p['description'],
-                'grants' => $roles->pluck('name')->all(),
             ])->values()->all(),
             'securitySettings' => [
                 ['key' => 'session', 'label' => 'Batas Waktu Sesi Moderator', 'description' => 'Durasi sesi aktif sebelum perlu login ulang', 'value' => config('session.lifetime').' menit', 'kind' => 'value', 'editable' => false],
