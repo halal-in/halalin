@@ -18,7 +18,7 @@ export type Field = {
     show_when?: { field: string; value: string };
 } & (
     | { kind: 'select'; options: string[] }
-    | { kind: 'text' | 'textarea'; max_length: number }
+    | { kind: 'text' | 'textarea'; max_length: number; min_length?: number }
 );
 
 export type Section = {
@@ -97,5 +97,25 @@ export function validateAnswer(
             return 'Pilih salah satu opsi yang tersedia.';
     } else if (Array.from(text).length > field.max_length) {
         return 'Gunakan maksimal ' + field.max_length + ' karakter.';
+    } else if (field.min_length && Array.from(text).length > 0 && Array.from(text).length < field.min_length) {
+        return `Jawaban perlu minimal ${field.min_length} karakter agar cukup informatif.`;
+    } else if (field.min_length && text) {
+        const letters = (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+        const words = text
+            .toLocaleLowerCase('id-ID')
+            .match(/[\p{L}]+(?:['’-][\p{L}]+)*/gu) ?? [];
+        const uniqueWords = new Set(words);
+        const repeatedCharacter = /(.)\1{5,}/u.test(text);
+        const lowLetterRatio = text.length > 0 && letters / text.length < 0.55;
+        const tooFewWords = field.min_length >= 30 && words.length < 3;
+        const repeatedWords = words.length > 2 && uniqueWords.size / words.length < 0.45;
+        const keyboardGibberish = /^[a-z\s]{0,}$/i.test(text) &&
+            (/(asdf|sdfg|dfgh|fghj|qwer|wert|erty|zxcv|xcvb|cvbn)/i.test(text) ||
+                /^([a-z])(?:\1|\s){8,}$/i.test(text));
+
+        if (repeatedCharacter || lowLetterRatio || tooFewWords ||
+            repeatedWords || keyboardGibberish) {
+            return 'Jawaban tampak tidak informatif atau acak. Jelaskan dengan kalimat yang jelas dan bermakna.';
+        }
     }
 }

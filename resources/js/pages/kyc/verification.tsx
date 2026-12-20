@@ -532,7 +532,13 @@ export default function KycVerificationPage({
                                                 </span>
                                             )}
                                         </div>
-                                        <h2 className="mt-2 font-serif text-xl font-semibold text-heading">
+                                        <h2
+                                            className={
+                                                displayStatus === 'pending'
+                                                    ? 'mt-2 font-serif text-xl font-bold text-red-700 dark:text-red-300'
+                                                    : 'mt-2 font-serif text-xl font-semibold text-heading'
+                                            }
+                                        >
                                             {meta.outcomeTitle}
                                         </h2>
                                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">

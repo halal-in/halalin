@@ -12,11 +12,40 @@ use Illuminate\Validation\ValidationException;
 /**
  * @phpstan-type AudienceMap array<string, value-of<CvAudience>>
  * @phpstan-type Snapshot array{answers: array<string, string>, profile: array{displayName: string, city: string}, authorized_visibility: AudienceMap}
- * @phpstan-type CvOther array{id: string, when: string, label: string, max_length: int}
- * @phpstan-type CvField array{label: string, source: 'answer'|'profile', required: bool, hideable?: bool, kind: 'select', options: list<string>, other?: CvOther}|array{label: string, source: 'answer'|'profile', required: bool, hideable?: bool, kind: 'text'|'textarea', max_length: int}
+ * @phpstan-type CvOther array{id: string, when: string, label: string, max_length: int, min_length?: int}
+ * @phpstan-type CvField array{label: string, source: 'answer'|'profile', required: bool, hideable?: bool, kind: 'select', options: list<string>, other?: CvOther}|array{label: string, source: 'answer'|'profile', required: bool, hideable?: bool, kind: 'text'|'textarea', max_length: int, min_length?: int}
  */
 final class CvPublicationContentValidator
 {
+    public static function answerLooksMeaningful(string $text, ?int $minimum): bool
+    {
+        $compact = preg_replace('/\s+/u', ' ', trim($text)) ?? trim($text);
+        if (preg_match('/(.)\1{5,}/u', $compact) === 1) {
+            return false;
+        }
+
+        preg_match_all('/[\pL\pN]/u', $compact, $alphanumeric);
+        $letterRatio = mb_strlen($compact) > 0
+            ? count($alphanumeric[0]) / mb_strlen($compact)
+            : 0;
+        if ($letterRatio < 0.55) {
+            return false;
+        }
+
+        preg_match_all('/[\pL]+(?:[\'’-][\pL]+)*/u', mb_strtolower($compact), $wordMatches);
+        $words = $wordMatches[0];
+        if (($minimum ?? 0) >= 30 && count($words) < 3) {
+            return false;
+        }
+
+        $unique = count(array_unique(array_map('mb_strtolower', $words)));
+        if (count($words) > 2 && $unique / count($words) < 0.45) {
+            return false;
+        }
+
+        return ! preg_match('/(?:asdf|sdfg|dfgh|fghj|qwer|wert|erty|zxcv|xcvb|cvbn)/iu', $compact);
+    }
+
     /**
      * Validate snapshot content and resolve the owner's stored preferences.
      *
@@ -35,7 +64,9 @@ final class CvPublicationContentValidator
             $key = ($field['source'] === 'profile' ? 'profile.' : 'answers.').$id;
             $rules[$key] = [
                 'bail', $field['required'] ? 'required' : 'sometimes', 'string', 'encoding:UTF-8',
-                $field['kind'] === 'select' ? Rule::in($field['options']) : 'max:'.$field['max_length'],
+                $field['kind'] === 'select'
+                    ? Rule::in($field['options'])
+                    : 'max:'.$field['max_length'].(isset($field['min_length']) ? '|min:'.$field['min_length'] : ''),
             ];
         }
 
@@ -49,7 +80,7 @@ final class CvPublicationContentValidator
 
             $rules['answers'] = ['present', $rules['answers'][1].','.$other['id']];
             if ($trim($answers[$parent] ?? null) === $other['when']) {
-                $rules['answers.'.$other['id']] = ['bail', 'required', 'string', 'encoding:UTF-8', 'max:'.$other['max_length']];
+                $rules['answers.'.$other['id']] = ['bail', 'required', 'string', 'encoding:UTF-8', 'max:'.$other['max_length'], 'min:'.($other['min_length'] ?? 1)];
             } else {
                 unset($answers[$other['id']]);
             }
@@ -63,6 +94,25 @@ final class CvPublicationContentValidator
                 'city' => $trim($owner->location),
             ],
         ], $rules)->validate();
+
+        foreach ($answerFields as $id => $field) {
+            $value = $content['answers'][$id] ?? null;
+            if (! is_string($value) || $value === '') {
+                continue;
+            }
+
+            $minimum = $field['min_length'] ?? null;
+            if (($minimum !== null && mb_strlen($value) >= $minimum)
+                && self::answerLooksMeaningful($value, $minimum)) {
+                continue;
+            }
+
+            if ($minimum !== null) {
+                throw ValidationException::withMessages([
+                    'answers.'.$id => "Jawaban tampak tidak informatif atau kurang jelas. Gunakan minimal {$minimum} karakter dan jelaskan secara bermakna.",
+                ]);
+            }
+        }
 
         $visibility = self::validateVisibilityShape($systemMaximums, $preferences);
         $desired = self::normalizeStoredPreferences($visibility['desired_visibility'], $visibility['maximum_visibility']);
@@ -175,7 +225,7 @@ final class CvPublicationContentValidator
                 if (isset($field['other'])) {
                     $fields[$field['other']['id']] = [
                         'label' => $field['other']['label'], 'kind' => 'text', 'source' => 'answer',
-                        'required' => true, 'max_length' => $field['other']['max_length'],
+                        'required' => true, 'max_length' => $field['other']['max_length'], 'min_length' => $field['other']['min_length'] ?? 1,
                         'show_when' => ['field' => $id, 'value' => $field['other']['when']],
                     ];
                 }

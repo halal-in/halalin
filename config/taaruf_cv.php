@@ -35,7 +35,7 @@ return [
                     'hideable' => true,
                     'options' => ['SMA/sederajat', 'Diploma', 'Sarjana', 'Magister', 'Doktor', 'Lainnya'],
                     // Free text asked for one option. It shares education's audience.
-                    'other' => ['id' => 'educationOther', 'when' => 'Lainnya', 'label' => 'Sebutkan pendidikan Anda', 'max_length' => 60],
+                    'other' => ['id' => 'educationOther', 'when' => 'Lainnya', 'label' => 'Sebutkan pendidikan Anda', 'max_length' => 60, 'min_length' => 10],
                 ],
                 'occupation' => [
                     'label' => 'Pekerjaan / aktivitas',
@@ -44,6 +44,7 @@ return [
                     'required' => true,
                     'hideable' => true,
                     'max_length' => 60,
+                    'min_length' => 10,
                 ],
             ],
         ],
@@ -56,6 +57,7 @@ return [
                     'source' => 'answer',
                     'required' => true,
                     'max_length' => 600,
+                    'min_length' => 50,
                 ],
                 'hobbies' => [
                     'label' => 'Kegiatan yang disukai',
@@ -63,6 +65,7 @@ return [
                     'source' => 'answer',
                     'required' => false,
                     'max_length' => 120,
+                    'min_length' => 20,
                 ],
             ],
         ],
@@ -75,6 +78,7 @@ return [
                     'source' => 'answer',
                     'required' => true,
                     'max_length' => 500,
+                    'min_length' => 50,
                 ],
                 'timeline' => [
                     'label' => 'Perkiraan waktu',
@@ -94,6 +98,7 @@ return [
                     'source' => 'answer',
                     'required' => true,
                     'max_length' => 500,
+                    'min_length' => 50,
                 ],
             ],
         ],
@@ -118,6 +123,7 @@ return [
                     'source' => 'answer',
                     'required' => false,
                     'max_length' => 500,
+                    'min_length' => 30,
                 ],
                 'communication' => [
                     'label' => 'Gaya komunikasi',
@@ -125,6 +131,7 @@ return [
                     'source' => 'answer',
                     'required' => false,
                     'max_length' => 300,
+                    'min_length' => 30,
                 ],
             ],
         ],
