@@ -1,0 +1,230 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
+    --font-serif:
+        'Playfair Display', ui-serif, Georgia, Cambria, 'Times New Roman',
+        Times, serif;
+
+    --color-heading: var(--heading);
+    --color-feature: var(--feature);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-danger: var(--danger);
+    --color-danger-foreground: var(--danger-foreground);
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    --background: #f8f9f5;
+    --foreground: #183d32;
+    --heading: #103f32;
+    --feature: #103f35;
+    --card: #fff;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: #116441;
+    --primary-foreground: #fff;
+    --secondary: #e1efe6;
+    --secondary-foreground: #12563e;
+    --muted: #eef2ec;
+    --muted-foreground: #53635c;
+    --accent: #e7efe6;
+    --accent-foreground: #124c38;
+    --destructive: #b42332;
+    --destructive-foreground: var(--danger-foreground);
+    --warning: #fef3cf;
+    --warning-foreground: #854410;
+    --danger: #fce8e7;
+    --danger-foreground: #a6202b;
+    --border: #dce4dc;
+    --input: #84978b;
+    --ring: #137547;
+    --chart-1: oklch(0.646 0.222 41.116);
+    --chart-2: oklch(0.6 0.118 184.704);
+    --chart-3: oklch(0.398 0.07 227.392);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: oklch(0.769 0.188 70.08);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.87 0 0);
+}
+
+.dark {
+    --background: #10241f;
+    --foreground: #f3f6ed;
+    --heading: #e4f9ed;
+    --feature: #194e41;
+    --card: #18332c;
+    --primary: #9de8c5;
+    --primary-foreground: #0b392c;
+    --secondary: #234b3e;
+    --secondary-foreground: #baf4d6;
+    --muted: #203d35;
+    --muted-foreground: #bbcfc5;
+    --accent: #2a5044;
+    --accent-foreground: #e2fcef;
+    --warning: #493a21;
+    --warning-foreground: #ffdc99;
+    --danger: #502c31;
+    --danger-foreground: #ffbabc;
+    --border: #36564b;
+    --input: #74988a;
+    --ring: #9de8c5;
+    --chart-1: oklch(0.488 0.243 264.376);
+    --chart-2: oklch(0.696 0.17 162.48);
+    --chart-3: oklch(0.769 0.188 70.08);
+    --chart-4: oklch(0.627 0.265 303.9);
+    --chart-5: oklch(0.645 0.246 16.439);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.985 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(0.269 0 0);
+    --sidebar-ring: oklch(0.439 0 0);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    [type="button"]:not(:disabled),
+    [type="submit"]:not(:disabled),
+    [type="reset"]:not(:disabled),
+    a[href],
+    select:not(:disabled),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled) {
+        @apply cursor-pointer;
+    }
+}
+
+html:has([data-welcome]) {
+    /* Keep fragment targets and keyboard focus clear of the sticky header. */
+    scroll-padding-top: 7.5rem;
+
+    @media (width >= 48rem) {
+        scroll-padding-top: 6rem;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        scroll-behavior: smooth;
+    }
+}
+
+.zawjan-auth input:-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+}
+
+/*
+| Zawjan Panel Moderator tokens. Added as new names so the starter-kit
+| theme above is untouched. Used by resources/js/{pages,layouts,components}/admin.
+*/
+@theme {
+    --font-jakarta:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+
+    --color-brand: #137547;
+    --color-brand-deep: #093721;
+    --color-mint: #e8f5ee;
+    --color-porcelain: #f8fafc;
+    --color-honor: #d97706;
+    --color-ink: #0f172a;
+    --color-sand: #f3ebdf;
+    --color-sand-ink: #7a5a2e;
+}
+
+/*
+| Desktop-only gate for the moderator panel.
+| Blocks phones/tablets: any viewport narrower than 1024px, or a touch-only
+| device (no hover, coarse pointer) of any size, e.g. a landscape iPad.
+| Touchscreen laptops still pass because their primary pointer is a mouse.
+*/
+.admin-device-gate {
+    display: none;
+}
+
+@media (max-width: 1023.98px), (hover: none) and (pointer: coarse) {
+    .admin-desktop-only {
+        display: none !important;
+    }
+
+    .admin-device-gate {
+        display: flex;
+    }
+}

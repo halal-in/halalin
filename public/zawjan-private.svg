@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" fill="none">
+  <defs>
+    <clipPath id="photo"><path d="M120 55h160v122H120z"/></clipPath>
+    <path id="spark" d="M0-15Q1 0 12 0Q1 0 0 15Q-1 0-12 0Q-1 0 0-15" fill="#f6d78a"/>
+  </defs>
+  <circle cx="200" cy="154" r="146" fill="#30705b"/>
+  <circle cx="200" cy="154" r="134" stroke="#8dbe95" stroke-dasharray="2 7"/>
+  <path d="M56 131 184 39q16-11 32 0l128 92v140H56Z" fill="#d5964e"/>
+  <g transform="rotate(-9 200 138)">
+    <rect x="109" y="44" width="182" height="173" rx="5" fill="#fff6df"/>
+    <g clip-path="url(#photo)">
+      <path fill="#acd4be" d="M120 55h160v122H120z"/>
+      <circle cx="223" cy="100" r="26" fill="#fff0ad"/>
+      <path fill="#649b71" d="M120 88q47 8 80 42 36-30 80-25v72H120Z"/>
+      <path fill="#23634d" d="M120 122q29-7 97 20l63-27v62H120Z"/>
+      <path fill="#ffdd91" d="M198 140q-21 9 10 15t-4 24h-30q43-14 22-21t2-18"/>
+    </g>
+  </g>
+  <path d="M56 131 205 211 344 131v130q0 13-13 13H69q-13 0-13-13Z" fill="#f3c87b"/>
+  <path d="M57 265 184 183q16-10 32 0l127 82q-2 10-12 10H69q-10 0-12-10" fill="#ffe0a1"/>
+  <circle cx="200" cy="196" r="42" fill="#154637"/>
+  <circle cx="200" cy="196" r="36" stroke="#e8c677" stroke-width="2"/>
+  <path d="M187 195v-9a13 13 0 1 1 26 0v9" stroke="#ffe8a6" stroke-width="5"/>
+  <rect x="180" y="190" width="40" height="29" rx="5" fill="#ffe8a6"/>
+  <path d="M200 201v7" stroke="#154637" stroke-width="5" stroke-linecap="round"/>
+  <use href="#spark" x="67" y="70"/><use href="#spark" x="320" y="42"/><use href="#spark" x="362" y="201"/>
+</svg>

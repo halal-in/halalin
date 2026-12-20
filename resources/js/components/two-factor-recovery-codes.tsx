@@ -1,0 +1,172 @@
+import { Form } from '@inertiajs/react';
+import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { useAccountContext } from '@/components/account-context-boundary';
+import AlertError from '@/components/alert-error';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { regenerateRecoveryCodes } from '@/routes/two-factor';
+
+type Props = {
+    recoveryCodesList: string[];
+    fetchRecoveryCodes: () => Promise<void>;
+    errors: string[];
+};
+
+export default function TwoFactorRecoveryCodes({
+    recoveryCodesList,
+    fetchRecoveryCodes,
+    errors,
+}: Props) {
+    const accountContext = useAccountContext();
+    const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
+    const codesSectionRef = useRef<HTMLDivElement | null>(null);
+    const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
+
+    const toggleCodesVisibility = useCallback(async () => {
+        if (!codesAreVisible) {
+            await fetchRecoveryCodes();
+        }
+
+        if (!accountContext.isCurrent()) {
+            return;
+        }
+
+        setCodesAreVisible(!codesAreVisible);
+
+        if (!codesAreVisible) {
+            setTimeout(() => {
+                codesSectionRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                });
+            });
+        }
+    }, [accountContext, codesAreVisible, fetchRecoveryCodes]);
+
+    const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex gap-3">
+                    <LockKeyhole className="size-4" aria-hidden="true" />
+                    Kode pemulihan
+                </CardTitle>
+                <CardDescription>
+                    Gunakan kode pemulihan untuk mengakses akun jika perangkat
+                    autentikasi Anda hilang. Simpan kode di pengelola kata sandi
+                    yang aman.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
+                    <Button
+                        onClick={toggleCodesVisibility}
+                        className="w-fit"
+                        aria-expanded={codesAreVisible}
+                        aria-controls="recovery-codes-section"
+                    >
+                        <RecoveryCodeIconComponent
+                            className="size-4"
+                            aria-hidden="true"
+                        />
+                        {codesAreVisible ? 'Sembunyikan kode' : 'Lihat kode'}
+                    </Button>
+
+                    {canRegenerateCodes && (
+                        <Form
+                            {...regenerateRecoveryCodes.form()}
+                            {...accountContext.visitOptions}
+                            options={{ preserveScroll: true }}
+                            onSuccess={(page) => {
+                                if (accountContext.isCurrent(page)) {
+                                    return fetchRecoveryCodes();
+                                }
+                            }}
+                        >
+                            {({ processing }) => (
+                                <Button
+                                    variant="secondary"
+                                    type="submit"
+                                    disabled={processing}
+                                    aria-describedby="regenerate-warning"
+                                >
+                                    <RefreshCw /> Buat kode baru
+                                </Button>
+                            )}
+                        </Form>
+                    )}
+                </div>
+                <div
+                    id="recovery-codes-section"
+                    className={`relative overflow-hidden transition-all duration-300 ${codesAreVisible ? 'h-auto opacity-100' : 'h-0 opacity-0'}`}
+                    aria-hidden={!codesAreVisible}
+                >
+                    <div className="mt-3 space-y-3">
+                        {errors?.length ? (
+                            <AlertError
+                                errors={errors}
+                                title="Kode pemulihan tidak dapat dimuat."
+                            />
+                        ) : (
+                            <>
+                                <div
+                                    ref={codesSectionRef}
+                                    className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
+                                    role="list"
+                                    aria-label="Kode pemulihan"
+                                >
+                                    {codesAreVisible &&
+                                        (recoveryCodesList.length ? (
+                                            recoveryCodesList.map(
+                                                (code, index) => (
+                                                    <div
+                                                        key={index}
+                                                        role="listitem"
+                                                        className="select-text"
+                                                    >
+                                                        {code}
+                                                    </div>
+                                                ),
+                                            )
+                                        ) : (
+                                            <div
+                                                className="space-y-2"
+                                                aria-label="Memuat kode pemulihan"
+                                            >
+                                                {Array.from(
+                                                    { length: 8 },
+                                                    (_, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="h-4 animate-pulse rounded bg-muted-foreground/20"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ),
+                                                )}
+                                            </div>
+                                        ))}
+                                </div>
+
+                                <div className="text-xs text-muted-foreground select-none">
+                                    <p id="regenerate-warning">
+                                        Setiap kode hanya dapat digunakan
+                                        sekali. Membuat kode baru akan mengganti
+                                        semua kode yang ada.
+                                    </p>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}

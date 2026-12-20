@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" fill="none">
+  <defs>
+    <g id="cup">
+      <circle cy="5" r="42" fill="#133f34" opacity=".24"/>
+      <circle r="42" fill="#fff6d9"/>
+      <circle r="37" stroke="#c7924c" stroke-width="1.5"/>
+      <circle cy="3" r="29" fill="#ded8b1"/>
+      <path d="M24-8Q48-10 44 2T24 9" stroke="#fff6d9" stroke-width="6"/>
+      <circle r="28" fill="#fffdf1"/>
+      <circle r="24" fill="#924b25"/>
+      <path d="M-22-4a23 23 0 0 0 44 8q-26 7-44-8" fill="#c87733"/>
+      <path d="M-17-9Q-14-16-6-18" stroke="#ffe299" stroke-width="3" stroke-linecap="round"/>
+      <path d="M1 7Q-6-8 13-10Q14 4 1 7" fill="#a4b452"/>
+    </g>
+    <g id="twig" fill="#68a078">
+      <path d="M0 0Q8-53 50-84" stroke="#548264" stroke-width="2"/>
+      <path d="M5-18Q-16-30-8-59Q8-44 5-18M9-31Q19-51 42-42Q29-28 9-31M22-55Q12-74 29-94Q37-77 22-55M30-64Q49-75 65-61Q46-52 30-64M47-81Q53-100 77-100Q68-80 47-81"/>
+    </g>
+  </defs>
+  <rect x="40" y="17" width="320" height="216" rx="108" fill="#d3a968"/>
+  <rect x="40" y="10" width="320" height="216" rx="108" fill="#ead4a0"/>
+  <rect x="48" y="18" width="304" height="200" rx="100" fill="#397563" stroke="#fff0bf" stroke-width="3"/>
+  <rect x="55" y="25" width="290" height="186" rx="93" stroke="#acc391" stroke-dasharray="2 5"/>
+  <use href="#cup" transform="translate(127 81) rotate(-140)"/>
+  <use href="#cup" transform="translate(264 81) rotate(-40)"/>
+  <use href="#cup" transform="translate(141 162) rotate(142)"/>
+  <use href="#cup" transform="translate(278 162) rotate(38)"/>
+  <use href="#twig" transform="translate(26 114) rotate(-8)"/>
+  <use href="#twig" transform="translate(374 135) rotate(172)"/>
+  <g fill="#fff2bb">
+    <path d="M200 83q1 34 22 35-21 1-22 35-1-34-22-35 21-1 22-35"/>
+    <circle cx="200" cy="72" r="3"/><circle cx="200" cy="165" r="3"/>
+  </g>
+</svg>
