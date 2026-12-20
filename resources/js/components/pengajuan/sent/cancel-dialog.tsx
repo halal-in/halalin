@@ -56,18 +56,19 @@ export function CancelDialog({ interest }: CancelDialogProps) {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button
+                    size="touch"
                     type="button"
                     variant="outline"
                     disabled={form.processing}
-                    className="h-11 rounded-xl border border-input bg-card px-5 font-semibold text-foreground hover:bg-accent hover:text-accent-foreground"
+                    className="border border-input bg-card px-5 font-semibold text-foreground hover:bg-accent hover:text-accent-foreground"
                 >
                     Batalkan pengajuan
                 </Button>
             </DialogTrigger>
-            <DialogContent className="rounded-2xl bg-card text-card-foreground">
+            <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto rounded-2xl bg-card wrap-anywhere text-card-foreground">
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <DialogHeader>
-                        <DialogTitle>
+                        <DialogTitle className="font-serif text-xl font-semibold text-heading">
                             Batalkan pengajuan ke{' '}
                             {interest.counterpart.displayName}?
                         </DialogTitle>
@@ -96,7 +97,7 @@ export function CancelDialog({ interest }: CancelDialogProps) {
                             }
                             aria-invalid={Boolean(form.errors.end_reason)}
                             placeholder="Mohon maaf, saya memutuskan untuk menghentikan pengajuan ini."
-                            className="bg-card text-foreground placeholder:text-muted-foreground"
+                            className="rounded-xl border-input bg-card text-foreground placeholder:text-muted-foreground"
                         />
                         <div className="flex items-start justify-between gap-3">
                             <InputError
@@ -113,19 +114,20 @@ export function CancelDialog({ interest }: CancelDialogProps) {
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button
+                                size="touch"
                                 type="button"
                                 variant="outline"
                                 disabled={form.processing}
-                                className="rounded-xl bg-card"
+                                className="bg-card"
                             >
                                 Kembali
                             </Button>
                         </DialogClose>
                         <Button
+                            size="touch"
                             type="submit"
                             variant="destructive"
                             disabled={form.processing}
-                            className="rounded-xl bg-red-600 text-white hover:bg-red-700"
                         >
                             {form.processing
                                 ? 'Memproses...'

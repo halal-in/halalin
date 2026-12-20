@@ -26,6 +26,18 @@ import { edit as editCv } from "@/routes/cv";
 import { notice } from "@/routes/verification";
 import type { Auth } from "@/types";
 
+const INDONESIAN_LOCATIONS = [
+    "Aceh", "Ambon", "Balikpapan", "Banda Aceh", "Bandar Lampung", "Bandung",
+    "Banjarmasin", "Banjarbaru", "Batam", "Bekasi", "Bengkulu", "Bogor",
+    "Cilegon", "Cimahi", "Denpasar", "Depok", "Gorontalo", "Jakarta",
+    "Jambi", "Jayapura", "Kediri", "Kupang", "Langsa", "Lhokseumawe",
+    "Mataram", "Medan", "Metro", "Padang", "Palembang", "Palu", "Pekanbaru",
+    "Pontianak", "Probolinggo", "Sabang", "Salatiga", "Semarang", "Serang",
+    "Sibolga", "Singkawang", "Surabaya", "Surakarta", "Tangerang",
+    "Tangerang Selatan", "Tarakan", "Tasikmalaya", "Tegal", "Tebing Tinggi",
+    "Ternate", "Tidore Kepulauan", "Tomohon", "Yogyakarta",
+];
+
 type ProfileValues = {
     name: string;
     email: string;
@@ -93,6 +105,7 @@ type ProfileFieldProps = ComponentProps<typeof Input> & {
     requiredForProfile?: boolean;
     hint?: string;
     error?: string;
+    datalistOptions?: string[];
 };
 
 function ProfileField({
@@ -102,6 +115,7 @@ function ProfileField({
     hint,
     error,
     readOnly,
+    datalistOptions,
     ...props
 }: ProfileFieldProps) {
     const hintId = name + "-hint";
@@ -133,6 +147,13 @@ function ProfileField({
                 aria-describedby={description}
                 className={readOnly ? "w-full bg-muted/50" : "w-full"}
             />
+            {datalistOptions && (
+                <datalist id={props.list}>
+                    {datalistOptions.map((option) => (
+                        <option key={option} value={option} />
+                    ))}
+                </datalist>
+            )}
             {hint && (
                 <p id={hintId} className="text-sm text-muted-foreground">
                     {hint}
@@ -502,6 +523,7 @@ function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus, ha
                     form.setData(saved);
                     form.setDefaults(saved);
                     setJustSaved(true);
+                    setIsEditing(false);
                     toast.success("Profil berhasil diperbarui.");
                 }
             },
@@ -544,10 +566,7 @@ function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus, ha
 
                 {/* The server validates changed fields, including legacy values and age. */}
                 <form
-                    onSubmit={(e) => {
-                        submit(e);
-                        setIsEditing(false);
-                    }}
+                    onSubmit={submit}
                     noValidate
                     aria-busy={form.processing}
                     className="space-y-6 rounded-xl border border-border bg-card p-6"
@@ -629,6 +648,8 @@ function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus, ha
                                     label="Domisili kota atau kabupaten"
                                     autoComplete="address-level2"
                                     maxLength={40}
+                                    list="indonesian-location-options"
+                                    datalistOptions={INDONESIAN_LOCATIONS}
                                 />
                             </>
                         )}
@@ -809,7 +830,13 @@ function ProfileForm({ profile, progress, testIdentity, cvAnswers, kycStatus, ha
                             </h2>
                             <p className="text-sm text-muted-foreground">
                                 Status saat ini:{" "}
-                                <span className="font-medium text-foreground">
+                                <span
+                                    className={
+                                        kycStatus === "pending"
+                                            ? "rounded-md bg-red-100 px-2 py-1 font-bold text-red-700 dark:bg-red-950 dark:text-red-300"
+                                            : "font-medium text-foreground"
+                                    }
+                                >
                                     {kycStatus === "approved"
                                         ? "Terverifikasi"
                                         : kycStatus === "pending"

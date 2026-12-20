@@ -33,6 +33,10 @@ class KycVerificationController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($this->usesTestIdentity($user)) {
+            return to_route('profile.edit');
+        }
+
         $kyc = KycVerification::query()
             ->where('user_id', $user->id)
             ->whereNull('test_gender')

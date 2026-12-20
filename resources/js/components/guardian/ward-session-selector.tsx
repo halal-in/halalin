@@ -22,9 +22,10 @@ export function WardSessionSelector({
                         key={item.id}
                         type="button"
                         onClick={() => onSelect(item.id)}
-                        className={`rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+                        aria-pressed={isActive}
+                        className={`min-h-11 max-w-full rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
                             isActive
-                                ? 'bg-[#125B44] text-white'
+                                ? 'bg-primary text-primary-foreground'
                                 : 'border border-border bg-card text-foreground hover:bg-secondary'
                         }`}
                     >

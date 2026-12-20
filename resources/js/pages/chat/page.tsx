@@ -214,7 +214,7 @@ function ActiveChatRoom({
     const reportHref = `/laporan/baru?ruang=${roomId}&subjek=${room.partnerId ?? ''}`;
 
     return (
-        <div className="flex h-[calc(100vh-10rem)] w-full flex-col text-foreground">
+        <div className="flex w-full flex-col gap-5 wrap-anywhere text-foreground">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <ChatHeader
                     partnerName={partnerName}
@@ -237,7 +237,7 @@ function ActiveChatRoom({
 
                     <Link
                         href={reportHref}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-danger-foreground/30 bg-card px-3 py-1.5 text-xs font-semibold text-danger-foreground transition-colors hover:bg-danger"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-danger-foreground/30 bg-card px-3 py-1.5 text-xs font-semibold text-danger-foreground transition-colors hover:bg-danger"
                     >
                         <ShieldAlert className="h-3.5 w-3.5" />
                         Laporkan / Blokir
@@ -246,7 +246,7 @@ function ActiveChatRoom({
             </div>
 
             {room.status === 'blocked' && (
-                <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-danger-foreground/30 bg-danger px-4 py-3 text-sm text-danger-foreground">
+                <div className="flex items-center gap-2.5 rounded-xl border border-danger-foreground/30 bg-danger px-4 py-3 text-sm text-danger-foreground">
                     <ShieldAlert className="h-4 w-4 shrink-0 text-danger-foreground" />
                     <p>
                         Ruang obrolan ini dibekukan. Pengiriman pesan
@@ -255,7 +255,7 @@ function ActiveChatRoom({
                 </div>
             )}
 
-            <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                 <ChatSection
                     messages={messages}
                     canSendMessage={room.canSendMessage}
@@ -264,8 +264,7 @@ function ActiveChatRoom({
                 />
 
                 <WaliSidebar
-                    presentCount={2}
-                    totalWali={2}
+                    canSendMessage={room.canSendMessage}
                     waliNames={waliNames}
                 />
             </div>
@@ -279,13 +278,13 @@ export default function ChatPage() {
 
     if (!room) {
         return (
-            <div className="flex h-[calc(100vh-10rem)] w-full flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 text-center text-foreground">
+            <div className="flex min-h-[55dvh] w-full flex-col items-center justify-center rounded-2xl border border-border bg-card px-4 py-10 text-center sm:px-6 text-foreground">
                 <p className="text-xs font-bold tracking-wider text-primary uppercase">
                     OBROLAN TERARAH
                 </p>
-                <h2 className="mt-2 font-serif text-2xl font-bold">
+                <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-balance text-heading sm:text-4xl">
                     Belum Ada Ruang Ta&rsquo;aruf Aktif
-                </h2>
+                </h1>
                 <p className="mt-1 max-w-md text-sm text-muted-foreground">
                     Ruang obrolan akan terbuka otomatis setelah pengajuan
                     ta&rsquo;aruf disetujui oleh kedua calon dan wali.
@@ -298,7 +297,7 @@ export default function ChatPage() {
                         />
                     ) : (
                         <div className="text-center">
-                            <Button asChild>
+                            <Button asChild size="touch">
                                 <Link href="/pengajuan">Lihat Pengajuan</Link>
                             </Button>
                         </div>

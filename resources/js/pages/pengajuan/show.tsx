@@ -11,7 +11,7 @@ export default function PengajuanShow() {
         <>
             <Head title="Detail pengajuan" />
 
-            <div className="mx-auto w-full max-w-6xl text-foreground">
+            <div className="mx-auto w-full max-w-6xl wrap-anywhere text-foreground">
                 {mode === "incoming" && <IncomingDetail interest={interest} />}
                 {mode === "sent" && <SentDetail interest={interest} />}
                 {mode === "ended" && (

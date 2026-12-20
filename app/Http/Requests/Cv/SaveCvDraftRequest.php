@@ -34,9 +34,12 @@ class SaveCvDraftRequest extends FormRequest
 
         foreach ($fields as $id => $field) {
             $rules['answers.'.$id] = [
-                'bail', 'sometimes', 'string', 'encoding:UTF-8',
+                'bail', 'sometimes', 'nullable', 'string', 'encoding:UTF-8',
                 $field['kind'] === 'select' ? Rule::in($field['options']) : 'max:'.$field['max_length'],
             ];
+            if ($field['kind'] !== 'select' && isset($field['min_length'])) {
+                $rules['answers.'.$id][] = 'min:'.$field['min_length'];
+            }
         }
 
         return $rules;
@@ -50,6 +53,23 @@ class SaveCvDraftRequest extends FormRequest
 
             if (array_diff_key($this->validationData(), $allowed) !== []) {
                 $validator->errors()->add('payload', __('The draft payload contains unexpected fields.'));
+            }
+
+            /** @var array<string, array{source: string, kind: string, min_length?: int}> $fields */
+            $fields = array_filter(
+                array_merge(...array_column(CvPublicationContentValidator::editorSections(), 'fields')),
+                static fn (array $field): bool => $field['source'] === 'answer',
+            );
+            foreach ($fields as $id => $field) {
+                $value = $this->input('answers.'.$id);
+                $minimum = $field['min_length'] ?? null;
+                if (is_string($value) && trim($value) !== '' && $minimum !== null
+                    && ! CvPublicationContentValidator::answerLooksMeaningful(trim($value), $minimum)) {
+                    $validator->errors()->add(
+                        'answers.'.$id,
+                        'Jawaban tampak tidak informatif atau acak. Jelaskan dengan kalimat yang jelas dan bermakna.',
+                    );
+                }
             }
         }];
     }

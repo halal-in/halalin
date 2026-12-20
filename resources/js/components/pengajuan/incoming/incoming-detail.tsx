@@ -29,7 +29,7 @@ export function IncomingDetail({ interest }: IncomingDetailProps) {
         <>
             <Link
                 href={index({ query: { tab: 'masuk' } }).url}
-                className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+                className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
             >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Kembali ke pengajuan
@@ -42,7 +42,7 @@ export function IncomingDetail({ interest }: IncomingDetailProps) {
             />
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                <section className="rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-8">
+                <section className="rounded-2xl border border-border bg-card p-4 sm:p-6 lg:col-span-8">
                     <p
                         className={`text-xs font-semibold tracking-wide uppercase ${statusToneClass[status.tone]}`}
                     >

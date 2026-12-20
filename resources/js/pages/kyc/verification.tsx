@@ -23,6 +23,7 @@ import {
     ZawjanPageHeader,
     ZawjanPrivacyNotice,
 } from '@/components/brandykeun/zawjan-primitives';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import {
     prepareWatermarkedImage,
@@ -491,7 +492,7 @@ export default function KycVerificationPage({
         <>
             <Head title="Verifikasi identitas dan usia" />
 
-            <div className="mx-auto max-w-5xl space-y-6 text-foreground">
+            <div className="mx-auto max-w-5xl space-y-6 wrap-anywhere text-foreground">
                 <ZawjanPageHeader
                     backHref="/settings/profile"
                     backLabel="Kembali"
@@ -504,7 +505,7 @@ export default function KycVerificationPage({
                         {/* Outcome / Current Status Card (zawjan-1 Outcome pattern) */}
                         <section
                             aria-label="Status verifikasi saat ini"
-                            className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+                            className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
                         >
                             <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left">
                                 <div className="flex flex-1 flex-col items-center gap-3 sm:flex-row sm:items-start">
@@ -531,7 +532,13 @@ export default function KycVerificationPage({
                                                 </span>
                                             )}
                                         </div>
-                                        <h2 className="mt-2 font-serif text-xl font-semibold text-heading">
+                                        <h2
+                                            className={
+                                                displayStatus === 'pending'
+                                                    ? 'mt-2 font-serif text-xl font-bold text-red-700 dark:text-red-300'
+                                                    : 'mt-2 font-serif text-xl font-semibold text-heading'
+                                            }
+                                        >
                                             {meta.outcomeTitle}
                                         </h2>
                                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -648,7 +655,7 @@ export default function KycVerificationPage({
                         {showUploadForm && (
                             <form
                                 onSubmit={handleSubmit}
-                                className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+                                className="space-y-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
                             >
                                 <div>
                                     <h2 className="font-serif text-xl font-semibold text-heading">
@@ -773,7 +780,7 @@ export default function KycVerificationPage({
                                                     disabled={
                                                         processingKind === 'ktp'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
                                                     <FileUp className="h-4 w-4 text-primary" />
                                                     Pilih berkas
@@ -786,7 +793,7 @@ export default function KycVerificationPage({
                                                     disabled={
                                                         processingKind === 'ktp'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
                                                     <Camera className="h-4 w-4 text-primary" />
                                                     Gunakan kamera
@@ -832,7 +839,7 @@ export default function KycVerificationPage({
                                                         onClick={() =>
                                                             clearAsset('ktp')
                                                         }
-                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-danger hover:text-danger-foreground"
+                                                        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-danger hover:text-danger-foreground"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
@@ -925,7 +932,7 @@ export default function KycVerificationPage({
                                                         processingKind ===
                                                         'selfie'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
                                                     <FileUp className="h-4 w-4 text-primary" />
                                                     Pilih berkas
@@ -939,7 +946,7 @@ export default function KycVerificationPage({
                                                         processingKind ===
                                                         'selfie'
                                                     }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
+                                                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-heading disabled:cursor-wait disabled:opacity-60"
                                                 >
                                                     <Camera className="h-4 w-4 text-primary" />
                                                     Gunakan kamera
@@ -988,7 +995,7 @@ export default function KycVerificationPage({
                                                         onClick={() =>
                                                             clearAsset('selfie')
                                                         }
-                                                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-danger hover:text-danger-foreground"
+                                                        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-danger hover:text-danger-foreground"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
@@ -1323,7 +1330,8 @@ export default function KycVerificationPage({
                                         Dokumen tidak pernah ditampilkan di
                                         profil Anda atau di Jelajahi.
                                     </p>
-                                    <button
+                                    <Button
+                                        size="touch"
                                         type="submit"
                                         disabled={
                                             submitting ||
@@ -1331,13 +1339,13 @@ export default function KycVerificationPage({
                                             !ktpAsset ||
                                             !selfieAsset
                                         }
-                                        className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#137547] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#0F5E39] disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="px-6 py-2.5 font-semibold whitespace-normal sm:shrink-0"
                                     >
                                         <ShieldCheck className="h-4 w-4" />
                                         {submitting
                                             ? 'Mengirim…'
                                             : 'Kirim untuk diperiksa'}
-                                    </button>
+                                    </Button>
                                 </div>
                             </form>
                         )}

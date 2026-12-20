@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { authStyles } from "@/layouts/auth/styles";
 import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
 import { register } from "@/routes";
 import { store } from "@/routes/login";
@@ -28,10 +29,10 @@ export default function Login({
         <>
             <Head title="Masuk" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-heading">
+            <h1 className={authStyles.title}>
                 Masuk ke Zawjan
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className={authStyles.description}>
                 Gunakan email dan kata sandi yang Anda daftarkan.
             </p>
 
@@ -93,7 +94,7 @@ export default function Login({
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="flex items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center space-x-3">
                                     <Checkbox
                                         id="remember"
@@ -120,7 +121,7 @@ export default function Login({
                             <Button
                                 type="submit"
                                 size="lg"
-                                className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
+                                className={authStyles.submit}
                                 disabled={processing}
                                 data-test="login-button"
                             >
@@ -130,7 +131,7 @@ export default function Login({
                         </div>
 
                         {canRegister && (
-                            <p className="mt-1 text-sm text-muted-foreground">
+                            <p className="text-center text-sm text-muted-foreground">
                                 Belum punya akun?{" "}
                                 <TextLink
                                     href={register()}

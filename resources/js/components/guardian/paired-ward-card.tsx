@@ -32,7 +32,7 @@ export function PairedWardCard({
             {/* Card Pasangan yang Didampingi */}
             <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
                 <div className="flex items-center justify-between gap-4">
-                    <h2 className="text-sm font-semibold text-foreground">
+                    <h2 className="font-serif text-xl font-semibold text-heading">
                         Pasangan yang didampingi
                     </h2>
                     <span className="shrink-0 text-xs font-medium text-primary">

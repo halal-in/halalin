@@ -10,6 +10,7 @@ import {
     InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { OTP_MAX_LENGTH } from "@/hooks/use-two-factor-auth";
+import { authStyles } from "@/layouts/auth/styles";
 import ZawjanAuthLayout from "@/layouts/auth/zawjan-auth-layout";
 import { store } from "@/routes/two-factor/login";
 
@@ -49,10 +50,10 @@ export default function TwoFactorChallenge() {
         <>
             <Head title="Autentikasi dua faktor" />
 
-            <h1 className="text-2xl font-bold tracking-tight text-heading">
+            <h1 className={authStyles.title}>
                 {authConfigContent.title}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className={authStyles.description}>
                 {authConfigContent.description}
             </p>
 
@@ -89,7 +90,7 @@ export default function TwoFactorChallenge() {
                             </div>
                         ) : (
                             <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                                <div className="flex w-full items-center justify-center">
+                                <div className="flex w-full items-center justify-center overflow-x-clip">
                                     <InputOTP
                                         name="code"
                                         aria-label="Kode autentikasi"
@@ -130,7 +131,7 @@ export default function TwoFactorChallenge() {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 min-h-11 w-full rounded-xl bg-[#137547] text-base font-semibold text-white shadow-xs hover:bg-[#0F5E39] focus-visible:border-primary focus-visible:ring-ring/40"
+                            className={authStyles.submit}
                             disabled={processing}
                         >
                             Lanjutkan
