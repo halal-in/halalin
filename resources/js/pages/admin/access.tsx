@@ -1,16 +1,13 @@
 import { Head, router } from '@inertiajs/react';
 import {
-    CircleCheck,
     Gauge,
     KeyRound,
     MapPinCheck,
-    Minus,
     Network,
     RefreshCw,
     Router,
     ScrollText,
     ShieldCheck,
-    Table2,
     Timer,
     UserCog,
     UsersRound,
@@ -68,7 +65,6 @@ const auditIcons = { kyc: UserCog, role: UsersRound, login: MapPinCheck };
 export default function AdminAccess({
     securityStatus,
     roles,
-    permissions,
     securitySettings,
     auditTrail,
     streamId,
@@ -90,7 +86,7 @@ export default function AdminAccess({
 
             <PageHeader
                 title="Hak Akses & Keamanan"
-                description="Ringkasan izin moderator, parameter keamanan, dan log audit."
+                description="Ringkasan peran moderator, parameter keamanan, dan log audit."
             />
 
             {/* Security status */}
@@ -181,85 +177,6 @@ export default function AdminAccess({
                     );
                 })}
             </div>
-
-            {/* Permission matrix */}
-            <Card className="mt-6 overflow-hidden">
-                <div className="flex items-start justify-between gap-6 px-6 py-5">
-                    <div>
-                        <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-brand-deep">
-                            <Table2 className="size-5" />
-                            Matriks Hak Akses & Otoritas Fitur
-                        </h2>
-                        <p className="mt-1 max-w-md text-sm text-slate-600">
-                            Semua moderator memiliki izin panel yang sama.
-                        </p>
-                    </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-left">
-                    <thead className="border-y border-slate-200 bg-porcelain text-xs font-semibold tracking-[0.06em] text-slate-700 uppercase">
-                        <tr>
-                            <th scope="col" className="w-[44%] px-6 py-4">
-                                Fitur & Modul Sensitif Platform
-                            </th>
-                            {roles.map((role) => (
-                                <th
-                                    key={role.key}
-                                    scope="col"
-                                    className={cn(
-                                        'px-3 py-4 text-center font-display text-sm tracking-normal normal-case',
-                                        roleTones[role.tone].head,
-                                    )}
-                                >
-                                    {role.short}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                        {permissions.map((permission) => (
-                            <tr key={permission.key}>
-                                <th
-                                    scope="row"
-                                    className="px-6 py-4 font-normal"
-                                >
-                                    <p className="font-medium text-slate-900">
-                                        {permission.label}
-                                    </p>
-                                    <p className="text-sm text-slate-600">
-                                        {permission.description}
-                                    </p>
-                                </th>
-                                {roles.map((role) => {
-                                    const granted = permission.grants.includes(role.key);
-                                    const label = `${permission.label} — ${role.name}`;
-
-                                    return (
-                                        <td
-                                            key={role.key}
-                                            className="px-3 py-4 text-center"
-                                        >
-                                            <span
-                                                role="img"
-                                                aria-label={`${label}: ${granted ? 'diizinkan' : 'tidak diizinkan'}`}
-                                                className="inline-grid place-items-center"
-                                            >
-                                                {granted ? (
-                                                    <CircleCheck className="size-5 text-brand-deep" />
-                                                ) : (
-                                                    <Minus className="size-4 text-slate-300" />
-                                                )}
-                                            </span>
-                                        </td>
-                                    );
-                                })}
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-                </div>
-            </Card>
 
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* API security */}

@@ -60,9 +60,9 @@ test('a private CV draft and an invitation coexist without granting guardian or 
         'role_id' => Role::query()->where('name', 'guardian')->sole()->id,
         'email' => $this->input['recipient_email'],
     ]);
-    $answer = 'Private introduction';
+    $answer = 'Private introduction: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.';
     $this->actingAs($this->participant)->putJson(route('cv.update'), [
-        'answers' => ['about' => $answer, 'hobbies' => 'Reading'], 'lock_version' => 0,
+        'answers' => ['about' => $answer, 'hobbies' => 'Reading books and cycling'], 'lock_version' => 0,
     ])->assertNoContent();
 
     $issued = $this->postJson(route('pendamping.invitation.store'), $this->input)
@@ -74,7 +74,7 @@ test('a private CV draft and an invitation coexist without granting guardian or 
         ->assertDontSee($code)->assertDontSee($wali->email)->assertDontSee($answer);
 
     $this->getJson(route('cv.edit'))->assertOk()
-        ->assertJsonPath('draft.answers', ['about' => $answer, 'hobbies' => 'Reading'])->assertDontSee($code);
+        ->assertJsonPath('draft.answers', ['about' => $answer, 'hobbies' => 'Reading books and cycling'])->assertDontSee($code);
     $this->putJson(route('cv.update'), [
         'answers' => ['hobbies' => null], 'lock_version' => 1,
     ])->assertUnprocessable()->assertJsonValidationErrors('answers.hobbies');
@@ -96,7 +96,7 @@ test('a private CV draft and an invitation coexist without granting guardian or 
     $this->actingAs($wali)->getJson(route('cv.edit'))->assertForbidden()->assertDontSee($answer);
     $this->get(route('guardian.portal'))->assertOk()->assertInertia($noCases);
     $this->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Attempted edit'], 'lock_version' => 2,
+        'answers' => ['about' => 'Attempted edit: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'], 'lock_version' => 2,
     ])->assertForbidden();
     $this->post(route('pendamping.invitation.accept'), ['code' => $code.'!'])
         ->assertUnprocessable()->assertJsonValidationErrors('code')

@@ -42,10 +42,6 @@ export type AdminNavItem = {
     badge?: { value: number; tone: 'amber' | 'red' };
 };
 
-export type AdminLoginProps = {
-    demoCredentials: { email: string; password: string } | null;
-};
-
 /* ---------- Dashboard ---------- */
 
 export type DashboardStat = {
@@ -288,13 +284,6 @@ export type AccessRole = {
     scope: string;
 };
 
-export type AccessPermission = {
-    key: string;
-    label: string;
-    description: string;
-    grants: RoleKey[];
-};
-
 export type SecuritySetting = {
     key: string;
     label: string;
@@ -318,7 +307,6 @@ export type AuditEntry = {
 export type AccessProps = {
     securityStatus: { label: string; encryption: string; fail2ban: number };
     roles: AccessRole[];
-    permissions: AccessPermission[];
     securitySettings: SecuritySetting[];
     auditTrail: AuditEntry[];
     streamId: string;

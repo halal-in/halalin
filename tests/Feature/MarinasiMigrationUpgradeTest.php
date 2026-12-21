@@ -120,12 +120,12 @@ class MarinasiMigrationUpgradeTest extends TestCase
     {
         $answers = [
             'maritalStatus' => 'Belum pernah menikah',
-            'about' => 'Private fixture introduction',
-            'readiness' => 'Siap berdiskusi',
-            'criteria' => 'Saling menghormati',
+            'about' => 'Private fixture introduction: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
+            'readiness' => 'Siap berdiskusi, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.',
+            'criteria' => 'Saling menghormati: pasangan yang beriman, setia, dan menghargai keluarga besar.',
             'relocation' => 'Didiskusikan bersama',
-            'education' => 'Sarjana', 'occupation' => 'Arsitek',
-            'hobbies' => 'Membaca',
+            'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
+            'hobbies' => 'Membaca buku dan bersepeda pagi',
         ];
         $owner->cvDraft()->create(['answers' => $answers, 'lock_version' => 2]);
         $maximums = array_replace(

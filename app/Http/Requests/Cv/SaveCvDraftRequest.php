@@ -34,7 +34,8 @@ class SaveCvDraftRequest extends FormRequest
 
         foreach ($fields as $id => $field) {
             $rules['answers.'.$id] = [
-                'bail', 'sometimes', 'nullable', 'string', 'encoding:UTF-8',
+                // Blank strings clear a field; explicit null stays invalid (see bootstrap/app.php).
+                'bail', 'sometimes', 'string', 'encoding:UTF-8',
                 $field['kind'] === 'select' ? Rule::in($field['options']) : 'max:'.$field['max_length'],
             ];
             if ($field['kind'] !== 'select' && isset($field['min_length'])) {

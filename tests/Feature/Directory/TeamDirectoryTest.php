@@ -22,9 +22,9 @@ beforeEach(function () {
             'status' => 'approved', 'reviewed_by' => $moderator->id, 'reviewed_at' => now(),
         ]);
         $user->cvDraft()->create(['lock_version' => 1, 'answers' => [
-            'maritalStatus' => 'Belum pernah menikah', 'about' => 'Catatan pribadi',
-            'readiness' => 'Siap berdiskusi', 'criteria' => 'Saling menghormati',
-            'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek',
+            'maritalStatus' => 'Belum pernah menikah', 'about' => 'Catatan pribadi: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
+            'readiness' => 'Siap berdiskusi, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.', 'criteria' => 'Saling menghormati: pasangan yang beriman, setia, dan menghargai keluarga besar.',
+            'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
         ]]);
         $this->actingAs($user)->putJson(route('cv.publication'), [
             'action' => 'publish', 'state_token' => null, 'lock_version' => 1,
@@ -43,11 +43,11 @@ test('catalog, search and direct reads use opposite-sex published snapshots only
     $same = ($this->publishCandidate)('Zayd', 'male');
     $sameCv = CvPublication::where('user_id', $same->id)->sole();
     $this->target->update(['name' => 'Nama baru']);
-    $card = ['id' => $this->cv->id, 'displayName' => 'Salma', 'city' => 'Bandung', 'education' => 'Sarjana', 'occupation' => 'Arsitek'];
+    $card = ['id' => $this->cv->id, 'displayName' => 'Salma', 'city' => 'Bandung', 'education' => 'Sarjana', 'occupation' => 'Arsitek profesional'];
 
     $this->actingAs($this->viewer)->get(route('directory.index', ['q' => 'arsitek', 'education' => 'Sarjana']))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->where('directory.candidates', [$card]))
-        ->assertDontSee('Catatan pribadi')->assertDontSee('Nama baru');
+        ->assertDontSee('Catatan pribadi: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.')->assertDontSee('Nama baru');
     $this->get(route('directory.show', $this->cv))->assertOk()->assertInertia(fn (Assert $page) => $page->where('candidate', $card));
     $this->get(route('directory.show', $sameCv))->assertNotFound();
 });
@@ -59,7 +59,7 @@ test('privacy tightening stops search matches and withdrawal removes direct and 
     ], $headers)->assertOk()->json('state_token');
     $this->actingAs($this->viewer)->get(route('directory.index', ['q' => 'arsitek']))
         ->assertInertia(fn (Assert $page) => $page->where('directory.candidates', []));
-    $this->get(route('directory.show', $this->cv))->assertOk()->assertDontSee('Arsitek');
+    $this->get(route('directory.show', $this->cv))->assertOk()->assertDontSee('Arsitek profesional');
     $this->actingAs($this->target)->putJson(route('cv.publication'), [
         'action' => 'withdraw', 'state_token' => $state,
     ], $headers)->assertOk();

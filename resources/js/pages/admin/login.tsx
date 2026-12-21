@@ -15,7 +15,6 @@ import { AdminLogo } from '@/components/admin/admin-logo';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { attempt } from '@/routes/admin/login';
-import type { AdminLoginProps } from '@/types';
 
 const highlights = [
     {
@@ -41,7 +40,7 @@ const inputBase =
 const inputOk = 'border-slate-200 focus:border-brand focus:ring-mint';
 const inputError = 'border-red-300 focus:border-red-400 focus:ring-red-100';
 
-export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
+export default function AdminLogin() {
     const [showPassword, setShowPassword] = useState(false);
 
     return (
@@ -246,25 +245,6 @@ export default function AdminLogin({ demoCredentials }: AdminLoginProps) {
                                 );
                             }}
                         </Form>
-
-                        {/* Dummy credentials hint: the server never sends it in production. */}
-                        {demoCredentials && (
-                            <div className="mt-8 rounded-xl border border-dashed border-honor/40 bg-amber-50/60 px-4 py-3 text-xs text-amber-800">
-                                <p className="font-semibold">
-                                    Akun contoh dari seeder
-                                </p>
-                                <p className="mt-1">
-                                    Email:{' '}
-                                    <code className="font-mono">
-                                        {demoCredentials.email}
-                                    </code>{' '}
-                                    · Sandi:{' '}
-                                    <code className="font-mono">
-                                        {demoCredentials.password}
-                                    </code>
-                                </p>
-                            </div>
-                        )}
                     </div>
                 </section>
             </div>

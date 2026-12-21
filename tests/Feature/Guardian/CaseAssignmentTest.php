@@ -28,8 +28,8 @@ beforeEach(function () {
         ]);
         if ($role === 'candidate') {
             $user->cvDraft()->create(['lock_version' => 1, 'answers' => [
-                'maritalStatus' => 'Belum pernah menikah', 'about' => 'Halo',
-                'readiness' => 'Siap', 'criteria' => 'Baik', 'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek',
+                'maritalStatus' => 'Belum pernah menikah', 'about' => 'Halo: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
+                'readiness' => 'Siap, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.', 'criteria' => 'Baik: pasangan yang beriman, setia, dan menghargai keluarga besar.', 'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
             ]]);
             $authority = new TestCvPublicationAuthority(['displayName' => $user->name, 'city' => 'Solo']);
             (new CvPublicationLifecycle($authority))->publish($user, 1, null);

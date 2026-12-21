@@ -26,13 +26,7 @@ class AuthController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        return Inertia::render('admin/login', [
-            // Seeder demo account hint (ModeratorSeeder); never sent in production.
-            'demoCredentials' => app()->isProduction() ? null : [
-                'email' => 'sari@zawjan.id',
-                'password' => 'password',
-            ],
-        ]);
+        return Inertia::render('admin/login');
     }
 
     public function login(Request $request): RedirectResponse

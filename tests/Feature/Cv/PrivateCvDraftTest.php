@@ -95,12 +95,12 @@ test('the owner can replace partial answers and reload after starting a fresh se
     $user = User::factory()->create(['location' => str_repeat('y', 41)]);
     $this->actingAs($user)->putJson(route('cv.update'), [
         'lock_version' => 0,
-        'answers' => ['about' => '  Perkenalan singkat  ', 'education' => 'Sarjana'],
+        'answers' => ['about' => '  Perkenalan singkat: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.  ', 'education' => 'Sarjana'],
     ])->assertNoContent();
 
     $this->putJson(route('cv.update'), [
         'lock_version' => 1,
-        'answers' => ['about' => '   ', 'hobbies' => '  Membaca  '],
+        'answers' => ['about' => '   ', 'hobbies' => '  Membaca buku dan bersepeda pagi  '],
     ])->assertNoContent();
 
     $this->app['session']->invalidate();
@@ -111,7 +111,7 @@ test('the owner can replace partial answers and reload after starting a fresh se
         ->assertOk()
         ->assertJsonPath('profile.city', $user->location)
         ->assertJsonPath('draft.lock_version', 2)
-        ->assertJsonPath('draft.answers', ['hobbies' => 'Membaca']);
+        ->assertJsonPath('draft.answers', ['hobbies' => 'Membaca buku dan bersepeda pagi']);
 });
 
 test('drafts are scoped to the signed-in account and explicit owner IDs cannot redirect a save', function () {
@@ -119,7 +119,7 @@ test('drafts are scoped to the signed-in account and explicit owner IDs cannot r
     $second = User::factory()->create();
 
     $this->actingAs($first)->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Only the first participant can see this.'],
+        'answers' => ['about' => 'Only the first participant can see this: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 0,
     ])->assertNoContent();
 
@@ -129,24 +129,24 @@ test('drafts are scoped to the signed-in account and explicit owner IDs cannot r
         ->assertJsonPath('draft.lock_version', 0);
 
     $this->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Attempted owner override'],
+        'answers' => ['about' => 'Attempted owner override: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 0,
         'user_id' => $first->id,
     ])->assertUnprocessable()->assertJsonValidationErrors('payload');
 
     $this->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Separate owner'],
+        'answers' => ['about' => 'Separate owner: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 0,
     ])->assertNoContent();
 
-    expect($first->cvDraft()->sole()->answers)->toBe(['about' => 'Only the first participant can see this.'])
-        ->and($second->cvDraft()->sole()->answers)->toBe(['about' => 'Separate owner']);
+    expect($first->cvDraft()->sole()->answers)->toBe(['about' => 'Only the first participant can see this: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'])
+        ->and($second->cvDraft()->sole()->answers)->toBe(['about' => 'Separate owner: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.']);
 });
 
 test('invalid draft inputs cannot change persisted answers or their version', function () {
     $user = User::factory()->create();
     $this->actingAs($user)->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Saved draft'],
+        'answers' => ['about' => 'Saved draft: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 0,
     ])->assertNoContent();
     $original = $user->cvDraft()->sole();
@@ -185,20 +185,20 @@ test('invalid draft inputs cannot change persisted answers or their version', fu
     $this->putJson(route('cv.update'), ['lock_version' => 1])
         ->assertUnprocessable()->assertJsonValidationErrors('answers');
 
-    expect($original->refresh()->answers)->toBe(['about' => 'Saved draft'])
+    expect($original->refresh()->answers)->toBe(['about' => 'Saved draft: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'])
         ->and($original->lock_version)->toBe(1);
 });
 
 test('identical retries are no-ops and stale edits cannot overwrite a newer draft', function () {
     $user = User::factory()->create();
-    $first = ['about' => 'First', 'education' => 'Sarjana'];
-    $latest = ['about' => 'Latest', 'education' => 'Lainnya'];
+    $first = ['about' => 'First: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.', 'education' => 'Sarjana'];
+    $latest = ['about' => 'Latest: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.', 'education' => 'Lainnya'];
     $this->actingAs($user)->putJson(route('cv.update'), ['answers' => $first, 'lock_version' => 0])->assertNoContent();
     $initialTime = $user->cvDraft()->sole()->updated_at->toISOString();
 
     $this->travel(1)->minutes();
     $this->putJson(route('cv.update'), [
-        'answers' => ['education' => ' Sarjana ', 'about' => 'First', 'hobbies' => ''],
+        'answers' => ['education' => ' Sarjana ', 'about' => 'First: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.', 'hobbies' => ''],
         'lock_version' => 0,
     ])->assertNoContent();
     $this->getJson(route('cv.edit'))->assertJsonPath('draft.lock_version', 1)
@@ -228,25 +228,25 @@ test('a positive version cannot create a missing draft', function () {
 test('web validation and conflict redirects flash errors only', function () {
     $user = User::factory()->create();
     $this->actingAs($user)->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Persisted answer'],
+        'answers' => ['about' => 'Persisted answer: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 0,
     ])->assertNoContent();
 
     $headers = ['X-Inertia' => 'true'];
     $this->put(route('cv.update'), [
-        'answers' => ['about' => 'Private unsaved answer', 'education' => 'Invalid'],
+        'answers' => ['about' => 'Private unsaved answer: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.', 'education' => 'Invalid'],
         'lock_version' => 1,
     ], $headers)->assertStatus(303)->assertRedirect(route('cv.edit'))
         ->assertSessionHasErrors('answers.education')->assertSessionMissing('_old_input');
 
     $this->put(route('cv.update'), [
-        'answers' => ['about' => 'Private stale answer'],
+        'answers' => ['about' => 'Private stale answer: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 0,
     ], $headers)->assertStatus(303)->assertRedirect(route('cv.edit'))
         ->assertSessionHasErrors('draft_conflict')->assertSessionMissing('_old_input');
 
     $this->put(route('cv.update'), [
-        'answers' => ['about' => 'Private valid answer'],
+        'answers' => ['about' => 'Private valid answer: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 1,
     ], $headers)->assertStatus(303)->assertRedirect(route('cv.edit'))
         ->assertSessionHasNoErrors()->assertSessionMissing('_old_input');
@@ -254,7 +254,7 @@ test('web validation and conflict redirects flash errors only', function () {
 
 test('the owner editor uses encrypted history and keeps private data in the JSON response', function () {
     $user = User::factory()->create(['location' => 'Private CV domicile', 'is_verified' => false]);
-    $answer = 'Private CV answer must stay on the owner endpoint';
+    $answer = 'Private CV answer must stay on the owner endpoint: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.';
     $this->actingAs($user)->putJson(route('cv.update'), [
         'answers' => ['about' => $answer],
         'lock_version' => 0,
@@ -295,9 +295,9 @@ test('the owner editor uses encrypted history and keeps private data in the JSON
 test('an open editor cannot read or write with a different account session', function () {
     $previous = User::factory()->create();
     $current = User::factory()->create();
-    $current->cvDraft()->create(['answers' => ['about' => 'Current owner only'], 'lock_version' => 1]);
+    $current->cvDraft()->create(['answers' => ['about' => 'Current owner only: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'], 'lock_version' => 1]);
     $staleEditor = ['X-CV-Editor-Owner' => (string) $previous->id];
-    $payload = ['answers' => ['about' => 'Input from the prior session'], 'lock_version' => 1];
+    $payload = ['answers' => ['about' => 'Input from the prior session: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'], 'lock_version' => 1];
 
     $this->actingAs($current)->json('HEAD', route('cv.edit'), [], $staleEditor)->assertForbidden();
     $this->json('HEAD', route('cv.edit'), [], ['X-CV-Editor-Owner' => (string) $current->id])
@@ -305,11 +305,11 @@ test('an open editor cannot read or write with a different account session', fun
         ->assertHeader('Cache-Control', 'no-store, private');
 
     $this->getJson(route('cv.edit'), $staleEditor)->assertForbidden()
-        ->assertDontSee('Current owner only');
+        ->assertDontSee('Current owner only: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.');
     $this->putJson(route('cv.update'), $payload, $staleEditor)->assertForbidden();
     $this->assertDatabaseMissing('cv_drafts', ['user_id' => $previous->id]);
     $this->getJson(route('cv.edit'), ['X-CV-Editor-Owner' => (string) $current->id])
-        ->assertOk()->assertJsonPath('draft.answers.about', 'Current owner only')
+        ->assertOk()->assertJsonPath('draft.answers.about', 'Current owner only: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.')
         ->assertJsonPath('draft.lock_version', 1);
 });
 
@@ -326,9 +326,9 @@ test('a storage error returns a generic message without logging private query bi
     DB::unprepared("CREATE TRIGGER reject_cv_insert BEFORE INSERT ON cv_drafts BEGIN SELECT RAISE(ABORT, 'Simulated storage failure'); END;");
 
     $this->actingAs($user)->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Private value'],
+        'answers' => ['about' => 'Private value: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
         'lock_version' => 0,
-    ])->assertServiceUnavailable()->assertDontSee('Private value');
+    ])->assertServiceUnavailable()->assertDontSee('Private value: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.');
 
     Log::shouldHaveReceived('error')->once()->with('Private CV draft storage failed.');
 });

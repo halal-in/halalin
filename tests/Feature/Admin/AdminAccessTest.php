@@ -24,8 +24,7 @@ test('the panel shows one read-only moderator role and keeps the audit trail', f
         ->has('roles', 1)
         ->where('roles.0.key', 'moderator')
         ->where('roles.0.accounts', 5)
-        ->has('permissions', count(config('admin.permissions')))
-        ->where('permissions.0.grants', ['moderator'])
+        ->missing('permissions')
         ->has('auditTrail', 6));
 
     $this->put('/admin/hak-akses/matriks', ['grants' => []])->assertNotFound();

@@ -30,11 +30,11 @@ function cvPublicationAnswers(): array
 {
     return [
         'maritalStatus' => 'Belum pernah menikah',
-        'about' => 'Perkenalan',
-        'readiness' => 'Siap berdiskusi',
-        'criteria' => 'Saling menghormati',
+        'about' => 'Perkenalan: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
+        'readiness' => 'Siap berdiskusi, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.',
+        'criteria' => 'Saling menghormati: pasangan yang beriman, setia, dan menghargai keluarga besar.',
         'relocation' => 'Didiskusikan bersama',
-        'education' => 'Sarjana', 'occupation' => 'Arsitek',
+        'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
     ];
 }
 
@@ -49,7 +49,7 @@ function cvPublicationState(User $owner): CvPublication
 test('publication content validation uses the questionnaire and authoritative profile values', function () {
     $owner = new User(['name' => '  Nama Profil ', 'location' => ' Bandung ', 'is_verified' => false]);
     $content = CvPublicationContentValidator::validate($owner, [
-        ...cvPublicationAnswers(), 'about' => ' Perkenalan ', 'values' => ' ',
+        ...cvPublicationAnswers(), 'about' => ' Perkenalan: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka. ', 'values' => ' ',
     ], cvPublicationMaximums(), ['hobbies' => 'protected']);
 
     expect($content['profile'])->toBe(['displayName' => 'Nama Profil', 'city' => 'Bandung'])
@@ -105,11 +105,11 @@ test('a stored snapshot copies the profile and stays independent from private dr
     $publication->recordSnapshot($draft->answers, cvPublicationMaximums(), CarbonImmutable::parse('2026-12-01 04:00:00', 'UTC'));
     $publication->save();
 
-    $this->actingAs($owner)->putJson(route('cv.update'), ['answers' => ['about' => 'Draft update'], 'lock_version' => 1])
+    $this->actingAs($owner)->putJson(route('cv.update'), ['answers' => ['about' => 'Draft update: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'], 'lock_version' => 1])
         ->assertNoContent();
     $owner->update(['name' => 'Nama Baru', 'location' => 'Jakarta']);
 
-    expect($draft->refresh()->answers)->toBe(['about' => 'Draft update'])
+    expect($draft->refresh()->answers)->toBe(['about' => 'Draft update: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'])
         ->and($draft->lock_version)->toBe(2)
         ->and($publication->refresh()->snapshot['answers'])->toBe(cvPublicationAnswers())
         ->and($publication->snapshot['profile'])->toBe(['displayName' => 'Nama Awal', 'city' => 'Bandung'])
@@ -120,7 +120,7 @@ test('a stored snapshot copies the profile and stays independent from private dr
     $publication->recordSnapshot([...cvPublicationAnswers(), ...$draft->answers], cvPublicationMaximums(), CarbonImmutable::parse('2026-12-01 04:10:00', 'UTC'));
     $publication->save();
     expect($publication->refresh()->snapshot['profile'])->toBe(['displayName' => 'Nama Baru', 'city' => 'Jakarta'])
-        ->and($publication->snapshot['answers']['about'])->toBe('Draft update')
+        ->and($publication->snapshot['answers']['about'])->toBe('Draft update: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.')
         ->and($publication->publication_version)->toBe(2);
 });
 
@@ -129,7 +129,7 @@ test('visibility narrows immediately and only a replacement snapshot can release
     $state = cvPublicationState($owner);
     $maximums = cvPublicationMaximums();
     $publishedAt = CarbonImmutable::parse('2026-12-01 04:00:00', 'UTC');
-    $answers = [...cvPublicationAnswers(), 'hobbies' => 'Membaca'];
+    $answers = [...cvPublicationAnswers(), 'hobbies' => 'Membaca buku dan bersepeda pagi'];
     $state->setVisibilityPreferences(['education' => 'owner_only'], $maximums);
     $state->save();
 
@@ -164,11 +164,11 @@ test('visibility narrows immediately and only a replacement snapshot can release
     expect($state->refresh()->desired_visibility)->toBe([])
         ->and($state->visibilityCeiling('hobbies', CvAudience::Catalog))->toBe(CvAudience::OwnerOnly);
 
-    $state->recordSnapshot([...$answers, 'hobbies' => 'Berkebun'], $maximums, $publishedAt->addMinute());
+    $state->recordSnapshot([...$answers, 'hobbies' => 'Berkebun dan merawat tanaman hias'], $maximums, $publishedAt->addMinute());
     $state->save();
     expect($state->refresh()->publication_version)->toBe(2)
         ->and($state->visibility_restrictions)->toBe([])
-        ->and($state->snapshot['answers']['hobbies'])->toBe('Berkebun')
+        ->and($state->snapshot['answers']['hobbies'])->toBe('Berkebun dan merawat tanaman hias')
         ->and($state->visibilityCeiling('hobbies', CvAudience::Catalog))->toBe(CvAudience::Catalog)
         ->and($state->visibilityCeiling('hobbies', CvAudience::Protected))->toBe(CvAudience::Protected)
         ->and($state->visibilityCeiling('hobbies', null))->toBe(CvAudience::OwnerOnly);
@@ -179,7 +179,7 @@ test('withdrawal retains the snapshot and its restrictions while model serializa
     $state = cvPublicationState($owner);
     $maximums = cvPublicationMaximums();
     $publishedAt = CarbonImmutable::parse('2026-12-01 04:00:00', 'UTC');
-    $answers = [...cvPublicationAnswers(), 'hobbies' => 'Membaca', 'communication' => 'Private owner-only answer'];
+    $answers = [...cvPublicationAnswers(), 'hobbies' => 'Membaca buku dan bersepeda pagi', 'communication' => 'Private owner-only answer tentang cara saya berkomunikasi'];
     $state->recordSnapshot($answers, $maximums, $publishedAt);
     $state->recordWithdrawal($publishedAt->addMinute());
     $state->save();
@@ -198,7 +198,7 @@ test('withdrawal retains the snapshot and its restrictions while model serializa
         ->and($state->visibilityCeiling('communication', CvAudience::Catalog))->toBe(CvAudience::OwnerOnly)
         ->and($state->visibilityCeiling('unknown', CvAudience::Catalog))->toBe(CvAudience::OwnerOnly)
         ->and(array_intersect(['snapshot', 'desired_visibility', 'visibility_restrictions', 'user'], array_keys($state->toArray())))->toBe([])
-        ->and($state->toJson())->not->toContain('Private owner-only answer');
+        ->and($state->toJson())->not->toContain('Private owner-only answer tentang cara saya berkomunikasi');
 
     $state->recordSnapshot($answers, $maximums, $publishedAt->addMinutes(2));
     $state->save();
