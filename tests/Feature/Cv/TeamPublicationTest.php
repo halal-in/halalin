@@ -14,9 +14,10 @@ beforeEach(function () {
         'reviewed_by' => User::factory()->moderator()->create()->id, 'reviewed_at' => now(),
     ]);
     $this->draft = $this->owner->cvDraft()->create(['lock_version' => 1, 'answers' => [
-        'maritalStatus' => 'Belum pernah menikah', 'about' => 'Perkenalan awal',
-        'readiness' => 'Siap berdiskusi', 'criteria' => 'Saling menghormati',
-        'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek',
+        'maritalStatus' => 'Belum pernah menikah', 'about' => 'Saya suka mengenal orang lain melalui diskusi yang hangat dan terbuka.',
+        'readiness' => 'Saya siap membangun rumah tangga melalui komunikasi dan kompromi yang sehat.',
+        'criteria' => 'Saya mengharapkan pasangan yang menghormati, setia, dan memiliki tujuan hidup.',
+        'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
     ]]);
     $this->payload = [
         'action' => 'publish', 'state_token' => null, 'lock_version' => 1,

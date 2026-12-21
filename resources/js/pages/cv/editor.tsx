@@ -305,9 +305,20 @@ function Editor({
                 toast.success("CV berhasil dipublikasikan.", { id });
                 return;
             }
+            let validationMessage: string | undefined;
+            if (response.status === 422) {
+                const body = (await response.json().catch(() => undefined)) as
+                    | { message?: string; errors?: Record<string, string[]> }
+                    | undefined;
+                validationMessage =
+                    body?.message ??
+                    Object.values(body?.errors ?? {}).flat()[0];
+            }
             toast.error(
                 response.status === 422
-                    ? "Gagal mempublikasikan. Lengkapi semua jawaban wajib, lalu simpan draf."
+                    ? validationMessage
+                        ? `Gagal mempublikasikan. ${validationMessage}`
+                        : "Gagal mempublikasikan. Periksa jawaban wajib dan draf tersimpan."
                     : response.status === 403
                       ? "Gagal mempublikasikan. Lengkapi data profil Anda."
                       : response.status === 409

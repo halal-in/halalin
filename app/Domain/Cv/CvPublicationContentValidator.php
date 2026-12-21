@@ -64,10 +64,15 @@ final class CvPublicationContentValidator
             $key = ($field['source'] === 'profile' ? 'profile.' : 'answers.').$id;
             $rules[$key] = [
                 'bail', $field['required'] ? 'required' : 'sometimes', 'string', 'encoding:UTF-8',
-                $field['kind'] === 'select'
-                    ? Rule::in($field['options'])
-                    : 'max:'.$field['max_length'].(isset($field['min_length']) ? '|min:'.$field['min_length'] : ''),
             ];
+            if ($field['kind'] === 'select') {
+                $rules[$key][] = Rule::in($field['options']);
+            } else {
+                $rules[$key][] = 'max:'.$field['max_length'];
+                if (isset($field['min_length'])) {
+                    $rules[$key][] = 'min:'.$field['min_length'];
+                }
+            }
         }
 
         $trim = static fn (mixed $value): mixed => is_string($value) ? Str::trim($value) : $value;

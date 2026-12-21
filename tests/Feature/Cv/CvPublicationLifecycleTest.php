@@ -27,12 +27,12 @@ function lifecycleAnswers(): array
 {
     return [
         'maritalStatus' => 'Belum pernah menikah',
-        'about' => 'Perkenalan awal',
-        'readiness' => 'Siap berdiskusi',
-        'criteria' => 'Saling menghormati',
+        'about' => 'Saya ingin mengenal pasangan melalui komunikasi yang hangat, terbuka, dan penuh penghormatan.',
+        'readiness' => 'Saya merasa siap menikah dan membangun rumah tangga dengan komunikasi yang sehat dan bertanggung jawab.',
+        'criteria' => 'Saya mengharapkan pasangan yang beriman, setia, dapat diajak berdiskusi, dan menghargai keluarga.',
         'relocation' => 'Didiskusikan bersama',
-        'education' => 'Sarjana', 'occupation' => 'Arsitek',
-        'hobbies' => 'Membaca',
+        'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
+        'hobbies' => 'Membaca dan berdiskusi bersama keluarga',
     ];
 }
 
@@ -112,7 +112,7 @@ test('initial publication rejects a missing required answer without creating pub
 test('publication rejects a missing draft and a superseded draft version', function () {
     expect(fn () => $this->lifecycle->publish($this->owner, 0, null))->toThrow(CvPublicationConflict::class);
     $draft = $this->owner->cvDraft()->create(['answers' => lifecycleAnswers(), 'lock_version' => 1]);
-    $answers = [...lifecycleAnswers(), 'about' => 'Versi terbaru'];
+    $answers = [...lifecycleAnswers(), 'about' => 'Versi terbaru perkenalan saya mencakup niat, nilai, dan cara saya membangun hubungan yang sehat.'];
     $this->actingAs($this->owner)->putJson(route('cv.update'), ['answers' => $answers, 'lock_version' => 1])
         ->assertNoContent();
 
@@ -135,7 +135,7 @@ test('explicit republication replaces the snapshot with current profile and draf
     $state->setVisibilityPreferences(['hobbies' => 'protected'], lifecycleMaximums());
     $state->save();
     $this->travel(1)->minutes();
-    $answers = [...lifecycleAnswers(), 'about' => 'Perkenalan terbaru'];
+    $answers = [...lifecycleAnswers(), 'about' => 'Perkenalan terbaru saya menekankan komunikasi terbuka, tanggung jawab, dan penghormatan dalam hubungan.'];
     $this->actingAs($this->owner)->putJson(route('cv.update'), ['answers' => $answers, 'lock_version' => 1])
         ->assertNoContent();
     User::query()->whereKey($this->owner->id)->update(['name' => 'Nama Baru', 'location' => 'Jakarta']);
@@ -201,7 +201,7 @@ test('invalid republication preserves the old snapshot, version, and privacy res
     $state->save();
     $before = $state->refresh()->getRawOriginal();
     $this->actingAs($this->owner)->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Draft parsial'], 'lock_version' => 1,
+        'answers' => ['about' => 'Draf parsial yang cukup panjang untuk diuji namun belum memiliki seluruh jawaban wajib.'], 'lock_version' => 1,
     ])->assertNoContent();
 
     expect(fn () => $this->lifecycle->publish($this->owner, 2, $state->stateToken()))->toThrow(ValidationException::class);
@@ -266,7 +266,7 @@ test('a failed database write rolls back the tentative replacement snapshot and 
 test('default CV settings allow private drafts without granting a catalog audience', function () {
     $owner = User::factory()->candidate()->create(['is_verified' => true, 'gender' => 'female']);
     $this->actingAs($owner)->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Private answer'], 'lock_version' => 0,
+        'answers' => ['about' => 'Jawaban pribadi yang cukup panjang untuk disimpan sebagai draf pengenal singkat.'], 'lock_version' => 0,
     ])->assertNoContent();
 
     $this->getJson(route('cv.visibility.edit'))->assertServiceUnavailable();
@@ -274,7 +274,10 @@ test('default CV settings allow private drafts without granting a catalog audien
         'preferences' => ['hobbies' => 'catalog'], 'state_token' => null,
     ])->assertServiceUnavailable();
     $this->assertDatabaseEmpty('cv_publications');
-    $this->getJson(route('cv.edit'))->assertOk()->assertJsonPath('draft.answers.about', 'Private answer');
+    $this->getJson(route('cv.edit'))->assertOk()->assertJsonPath(
+        'draft.answers.about',
+        'Jawaban pribadi yang cukup panjang untuk disimpan sebagai draf pengenal singkat.',
+    );
 });
 
 test('the lifecycle has no production authority binding or authorization fallback', function () {
@@ -292,13 +295,13 @@ test('the lifecycle has no production authority binding or authorization fallbac
 });
 
 test('publication state and tokens remain owner-scoped and private draft responses expose no snapshot', function () {
-    $publishedAnswer = 'Private publication fixture';
+    $publishedAnswer = 'Saya berkomunikasi secara terbuka, tenang, dan menghargai pendapat pasangan.';
     $this->owner->cvDraft()->create([
         'answers' => [...lifecycleAnswers(), 'communication' => $publishedAnswer], 'lock_version' => 1,
     ]);
     $state = $this->lifecycle->publish($this->owner, 1, null);
     $this->actingAs($this->owner)->putJson(route('cv.update'), [
-        'answers' => ['about' => 'Separate private draft'], 'lock_version' => 1,
+        'answers' => ['about' => 'Draf pribadi yang terpisah dan cukup panjang untuk disimpan tanpa menyingkap publikasi.'], 'lock_version' => 1,
     ])->assertNoContent();
     $this->getJson(route('cv.edit'))->assertOk()->assertJsonMissingPath('snapshot')->assertDontSee($publishedAnswer);
 

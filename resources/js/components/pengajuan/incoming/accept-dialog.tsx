@@ -56,17 +56,16 @@ export function AcceptDialog({
         >
             <DialogTrigger asChild>
                 <Button
-                    size="touch"
                     type="button"
                     disabled={disabled || processing}
-                    className="flex-1 font-semibold"
+                    className="h-11 flex-1 rounded-xl bg-[#125B44] font-semibold text-white hover:bg-[#0F4C39]"
                 >
                     Terima
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto rounded-2xl bg-card wrap-anywhere text-card-foreground">
+            <DialogContent className="rounded-2xl bg-card text-card-foreground">
                 <DialogHeader>
-                    <DialogTitle className="font-serif text-xl font-semibold text-heading">
+                    <DialogTitle>
                         Terima pengajuan dari {interest.counterpart.displayName}
                         ?
                     </DialogTitle>
@@ -78,20 +77,19 @@ export function AcceptDialog({
                 <DialogFooter>
                     <DialogClose asChild>
                         <Button
-                            size="touch"
                             type="button"
                             variant="outline"
                             disabled={processing}
-                            className="bg-card"
+                            className="rounded-xl bg-card"
                         >
                             Batal
                         </Button>
                     </DialogClose>
                     <Button
-                        size="touch"
                         type="button"
                         disabled={processing}
                         onClick={handleAccept}
+                        className="rounded-xl bg-[#125B44] text-white hover:bg-[#0F4C39]"
                     >
                         {processing ? 'Memproses...' : 'Ya, terima'}
                     </Button>

@@ -76,7 +76,7 @@ test('CV definitions contain only consistent questionnaire metadata', function (
             $keys = ['label', 'kind', 'source', 'required', $detail];
 
             expect($field)->toHaveKeys($keys)
-                ->and(array_diff_key($field, array_flip([...$keys, 'hideable', 'other'])))->toBeEmpty();
+                ->and(array_diff_key($field, array_flip([...$keys, 'hideable', 'other', 'min_length'])))->toBeEmpty();
 
             if ($isSelect) {
                 $options = $field['options'];
