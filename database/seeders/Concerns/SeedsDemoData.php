@@ -124,19 +124,24 @@ trait SeedsDemoData
     {
         [$level, $other] = array_pad(explode(': ', $education, 2), 2, null);
 
+        // Published answers must meet the minimum lengths in config/taaruf_cv.php.
+        if (mb_strlen($occupation) < 10) {
+            $occupation .= ' profesional';
+        }
+
         return array_filter([
             'maritalStatus' => $maritalStatus,
             'education' => $level,
             'educationOther' => $other,
             'occupation' => $occupation,
-            'about' => "Saya bekerja sebagai {$occupation} dan tinggal di {$city}.",
+            'about' => "Saya bekerja sebagai {$occupation} dan tinggal di {$city}. Saya senang belajar hal baru bersama keluarga.",
             'hobbies' => 'Membaca, bersepeda, dan mengikuti kajian.',
             'readiness' => 'Saya siap membahas rencana pernikahan bersama keluarga.',
             'timeline' => '6–12 bulan',
-            'criteria' => 'Terbuka dalam berkomunikasi dan menjaga ibadah.',
+            'criteria' => 'Terbuka dalam berkomunikasi, menjaga ibadah, dan dekat dengan keluarga.',
             'relocation' => 'Didiskusikan bersama',
-            'values' => 'Kejujuran dan tanggung jawab.',
-            'communication' => 'Langsung dan santun.',
+            'values' => 'Kejujuran, tanggung jawab, dan saling menghormati.',
+            'communication' => 'Langsung dan santun, terutama saat membahas masalah.',
             ...$overrides,
         ], fn (?string $value): bool => $value !== null);
     }

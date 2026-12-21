@@ -19,9 +19,9 @@ beforeEach(function () {
             'location' => 'Bandung', 'is_verified' => true,
         ]);
         $user->cvDraft()->create(['lock_version' => 1, 'answers' => [
-            'maritalStatus' => 'Belum pernah menikah', 'about' => 'Catatan pribadi',
-            'readiness' => 'Siap berdiskusi', 'criteria' => 'Saling menghormati',
-            'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek',
+            'maritalStatus' => 'Belum pernah menikah', 'about' => 'Catatan pribadi: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
+            'readiness' => 'Siap berdiskusi, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.', 'criteria' => 'Saling menghormati: pasangan yang beriman, setia, dan menghargai keluarga besar.',
+            'relocation' => 'Didiskusikan bersama', 'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
         ]]);
 
         return $user;

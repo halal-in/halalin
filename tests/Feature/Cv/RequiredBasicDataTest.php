@@ -9,8 +9,8 @@ beforeEach(function () {
     $this->owner = User::factory()->create(['name' => 'Peserta', 'location' => 'Bandung', 'date_of_birth' => '1999-05-04']);
     $this->actingAs($this->owner)->withHeader('X-CV-Editor-Owner', (string) $this->owner->id);
     $this->answers = [
-        'maritalStatus' => 'Belum pernah menikah', 'education' => 'Sarjana', 'occupation' => 'Arsitek',
-        'about' => 'Perkenalan', 'readiness' => 'Siap', 'criteria' => 'Saling menghormati',
+        'maritalStatus' => 'Belum pernah menikah', 'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
+        'about' => 'Perkenalan: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.', 'readiness' => 'Siap, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.', 'criteria' => 'Saling menghormati: pasangan yang beriman, setia, dan menghargai keluarga besar.',
         'relocation' => 'Didiskusikan bersama',
     ];
     $this->publish = function (array $answers, ?string $state = null) {
@@ -60,7 +60,7 @@ test('the draft accepts the follow-up input but still rejects long text', functi
     ]);
 
     $save(str_repeat('a', 61))->assertUnprocessable()->assertJsonValidationErrors('answers.educationOther');
-    $save('Pondok')->assertNoContent();
+    $save('Pondok pesantren tahfidz')->assertNoContent();
 });
 
 test('required basic data can still be hidden by its owner', function () {

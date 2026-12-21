@@ -60,11 +60,11 @@ function directoryFixturePublication(User $owner, array $answers = []): CvPublic
         'lock_version' => 1,
         'answers' => array_replace([
             'maritalStatus' => 'Belum pernah menikah',
-            'about' => 'Perkenalan yang disetujui',
+            'about' => 'Perkenalan yang disetujui: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
             'education' => 'Sarjana',
-            'occupation' => 'Arsitek',
-            'readiness' => 'Kesiapan pribadi',
-            'criteria' => 'Kriteria pribadi',
+            'occupation' => 'Arsitek profesional',
+            'readiness' => 'Kesiapan pribadi, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.',
+            'criteria' => 'Kriteria pribadi: pasangan yang beriman, setia, dan menghargai keluarga besar.',
             'relocation' => 'Didiskusikan bersama',
         ], $answers),
     ]);
@@ -156,9 +156,9 @@ test('the directory returns only approved snapshot fields and a minimal viewer i
                 'id' => $publication->id,
                 'displayName' => 'Calon yang disetujui',
                 'city' => 'Bandung',
-                'summary' => 'Perkenalan yang disetujui',
+                'summary' => 'Perkenalan yang disetujui: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
                 'education' => 'Sarjana',
-                'occupation' => 'Arsitek',
+                'occupation' => 'Arsitek profesional',
             ]])
             ->where('auth.user.id', $this->viewer->id)
             ->missing('auth.user.email')
@@ -166,7 +166,7 @@ test('the directory returns only approved snapshot fields and a minimal viewer i
         ->assertDontSee('Nama Saat Publikasi')
         ->assertDontSee('Nama Profil Terbaru')
         ->assertDontSee('Domisili Profil Terbaru')
-        ->assertDontSee('Kriteria pribadi')
+        ->assertDontSee('Kriteria pribadi: pasangan yang beriman, setia, dan menghargai keluarga besar.')
         ->assertDontSee('private-candidate@example.test')
         ->assertDontSee('081234567890')
         ->assertDontSee('1990-11-02')
@@ -184,7 +184,7 @@ test('the directory excludes self, ineligible targets, drafts, withdrawn and unp
     $unconfirmed = User::factory()->candidate()->unverified()->create();
     directoryFixturePublication($unconfirmed);
     $draft = User::factory()->candidate()->create();
-    $draft->cvDraft()->create(['lock_version' => 1, 'answers' => ['about' => 'Private draft']]);
+    $draft->cvDraft()->create(['lock_version' => 1, 'answers' => ['about' => 'Private draft: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.']]);
     $withdrawn = User::factory()->candidate()->create();
     $withdrawnPublication = directoryFixturePublication($withdrawn);
     app(CvPublicationLifecycle::class)->withdraw($withdrawn, $withdrawnPublication->stateToken());
@@ -209,7 +209,7 @@ test('the directory excludes self, ineligible targets, drafts, withdrawn and unp
 
 test('owner restrictions and current maximums hide fields without exposing contact text', function () {
     $owner = User::factory()->candidate()->create(['name' => 'Nama Disetujui', 'location' => 'Kota Terbatas']);
-    $publication = directoryFixturePublication($owner, ['about' => 'Hubungi hidden@example.test atau 0812-3456-7890']);
+    $publication = directoryFixturePublication($owner, ['about' => 'Silakan hubungi hidden@example.test atau 0812-3456-7890 untuk berkenalan lebih lanjut.']);
     $publication->setVisibilityPreferences(['education' => 'owner_only', 'occupation' => 'owner_only'], directoryFixtureMaximums());
     $publication->save();
     config(['taaruf_cv_visibility.maximum_visibility.city' => 'protected']);
@@ -363,7 +363,7 @@ test('search and education filters match only catalog-authorized projected value
 
 test('the detail route scopes by publication and uses the approved identity for its owner', function () {
     $owner = User::factory()->candidate()->create(['name' => 'Nama Legal Pribadi']);
-    $publication = directoryFixturePublication($owner, ['occupation' => 'Dokter Umum', 'about' => 'Bagian katalog']);
+    $publication = directoryFixturePublication($owner, ['occupation' => 'Dokter Umum', 'about' => 'Bagian katalog: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.']);
     $owner->userPhotos()->create(['photo_url' => 'https://example.test/protected-photo']);
     expect($publication->id)->not->toBe($owner->id);
     $this->eligibility->visibleTo[$this->viewer->id] = [$owner->id];

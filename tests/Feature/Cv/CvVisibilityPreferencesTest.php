@@ -39,12 +39,12 @@ function cvVisibilityPublish(User $owner): CvPublication
         'lock_version' => 1,
         'answers' => [
             'maritalStatus' => 'Belum pernah menikah',
-            'about' => 'Perkenalan privat untuk fixture',
-            'readiness' => 'Siap berdiskusi',
-            'criteria' => 'Saling menghormati',
+            'about' => 'Perkenalan privat untuk fixture: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.',
+            'readiness' => 'Siap berdiskusi, karena saya siap membangun rumah tangga yang sehat dan bertanggung jawab.',
+            'criteria' => 'Saling menghormati: pasangan yang beriman, setia, dan menghargai keluarga besar.',
             'relocation' => 'Didiskusikan bersama',
-            'education' => 'Sarjana', 'occupation' => 'Arsitek',
-            'hobbies' => 'Membaca',
+            'education' => 'Sarjana', 'occupation' => 'Arsitek profesional',
+            'hobbies' => 'Membaca buku dan bersepeda pagi',
         ],
     ]);
 
@@ -143,7 +143,7 @@ test('a stale browser settings dialog cannot read or write for a different sessi
 test('visibility entry keeps preferences outside page props and offers recovery for a restricted snapshot owner', function () {
     $state = cvVisibilityPublish($this->owner);
     $this->withoutVite()->actingAs($this->owner)->get(route('cv.edit'))
-        ->assertOk()->assertDontSee('Perkenalan privat untuk fixture')
+        ->assertOk()->assertDontSee('Perkenalan privat untuk fixture: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.')
         ->assertInertia(fn (Assert $page) => $page->component('cv/editor')->missing('preferences')->missing('fields')->missing('state_token'));
 
     $this->owner->forceFill(['date_of_birth' => User::ageCalendarDate()->subYears(18)->toDateString()])->save();
@@ -170,7 +170,7 @@ test('an audience outage preserves existing publication restrictions and fails c
     Config::set('taaruf_cv_visibility.maximum_visibility', null);
 
     $this->getJson(route('cv.visibility.edit'))->assertServiceUnavailable()
-        ->assertJsonMissingPath('fields')->assertDontSee('Perkenalan privat untuk fixture');
+        ->assertJsonMissingPath('fields')->assertDontSee('Perkenalan privat untuk fixture: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.');
     $this->putJson(route('cv.visibility.update'), [
         'state_token' => $state->stateToken(), 'preferences' => ['hobbies' => 'owner_only'],
     ])->assertServiceUnavailable();
@@ -361,7 +361,7 @@ test('withdrawal and republication invalidate stale visibility writes without ex
         'state_token' => $withdrawn->stateToken(), 'preferences' => ['hobbies' => 'owner_only'],
     ])->assertOk()->assertJsonPath('status', 'withdrawn')->assertJsonPath('publication_version', 1)
         ->assertJsonPath('fields.hobbies.effective_visibility', 'owner_only')
-        ->assertJsonMissingPath('snapshot')->assertJsonMissingPath('draft')->assertDontSee('Perkenalan privat untuk fixture')
+        ->assertJsonMissingPath('snapshot')->assertJsonMissingPath('draft')->assertDontSee('Perkenalan privat untuk fixture: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.')
         ->json('state_token');
     expect($state->refresh()->snapshot)->toBe($snapshot)
         ->and($state->withdrawn_at->equalTo($withdrawn->withdrawn_at))->toBeTrue();
@@ -382,7 +382,7 @@ test('visibility changes stay independent of draft writes and remain available a
     $this->owner->update(['is_verified' => false, 'location' => null]);
 
     $this->actingAs($this->owner)->putJson(route('cv.update'), [
-        'lock_version' => 1, 'answers' => ['about' => 'Edited private draft'],
+        'lock_version' => 1, 'answers' => ['about' => 'Edited private draft: saya ingin mengenal pasangan lewat komunikasi yang hangat dan terbuka.'],
     ])->assertNoContent();
     $this->getJson(route('cv.edit'))->assertOk()->assertJsonMissingPath('snapshot')
         ->assertJsonMissingPath('preferences')->assertJsonPath('draft.lock_version', 2);
